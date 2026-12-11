@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <defs>
+    <linearGradient id="navSpacesGrad" x1="10%" y1="10%" x2="90%" y2="90%">
+      <stop offset="0%" stop-color="#A594FF"/>
+      <stop offset="50%" stop-color="#7B74FF"/>
+      <stop offset="100%" stop-color="#4546B4"/>
+    </linearGradient>
+    <filter id="navGlow4" x="-25%" y="-25%" width="150%" height="150%">
+      <feDropShadow dx="0" dy="4" stdDeviation="4" flood-color="#5E60CE" flood-opacity="0.35"/>
+    </filter>
+  </defs>
+  <g fill="url(#navSpacesGrad)" stroke="rgba(255,255,255,0.4)" stroke-width="1.1" filter="url(#navGlow4)">
+    <rect x="12" y="12" width="17" height="17" rx="5.5"/>
+    <rect x="35" y="12" width="17" height="17" rx="5.5"/>
+    <rect x="12" y="35" width="17" height="17" rx="5.5"/>
+    <rect x="35" y="35" width="17" height="17" rx="5.5"/>
+  </g>
+</svg>

@@ -1,0 +1,159 @@
+import 'package:flutter/foundation.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../core/database/damchin_database.dart';
+import '../../../core/providers/damchin_providers.dart';
+
+enum TodayFilterMode { all, active, urgent, completed }
+
+@immutable
+class TodayFilterState {
+  final String searchQuery;
+  final TodayFilterMode mode;
+
+  const TodayFilterState({
+    this.searchQuery = '',
+    this.mode = TodayFilterMode.all,
+  });
+
+  TodayFilterState copyWith({
+    String? searchQuery,
+    TodayFilterMode? mode,
+  }) {
+    return TodayFilterState(
+      searchQuery: searchQuery ?? this.searchQuery,
+      mode: mode ?? this.mode,
+    );
+  }
+}
+
+class TodayFilterNotifier extends Notifier<TodayFilterState> {
+  @override
+  TodayFilterState build() => const TodayFilterState();
+
+  void setSearchQuery(String query) {
+    state = state.copyWith(searchQuery: query.trim());
+  }
+
+  void setFilterMode(TodayFilterMode mode) {
+    state = state.copyWith(mode: mode);
+  }
+
+  void cycleFilterMode() {
+    const values = TodayFilterMode.values;
+    final next = values[(state.mode.index + 1) % values.length];
+    state = state.copyWith(mode: next);
+  }
+}
+
+final todayFilterProvider =
+    NotifierProvider<TodayFilterNotifier, TodayFilterState>(
+  TodayFilterNotifier.new,
+);
+
+@immutable
+class TodayOverviewSummary {
+  final int totalCount;
+  final int completedCount;
+  final double progress;
+  final int totalPlannedMinutes;
+  final int activeStreakDays;
+
+  const TodayOverviewSummary({
+    required this.totalCount,
+    required this.completedCount,
+    required this.progress,
+    required this.totalPlannedMinutes,
+    required this.activeStreakDays,
+  });
+
+  int get plannedHours => totalPlannedMinutes ~/ 60;
+  int get plannedRemainderMinutes => totalPlannedMinutes % 60;
+}
+
+final todayOverviewProvider = Provider<TodayOverviewSummary>((ref) {
+  final tasks = ref.watch(todayTasksProvider).valueOrNull ?? const [];
+  final habits = ref.watch(habitsWithLogsProvider).valueOrNull ?? const [];
+
+  final total = tasks.length;
+  final done = tasks.where((t) => t.task.isCompleted).length;
+  final minutes = tasks.fold<int>(0, (sum, t) => sum + t.task.durationMinutes);
+  final maxStreak = habits.fold<int>(
+    0,
+    (best, h) => h.habit.streakDays > best ? h.habit.streakDays : best,
+  );
+
+  return TodayOverviewSummary(
+    totalCount: total,
+    completedCount: done,
+    progress: total == 0 ? 0.0 : done / total,
+    totalPlannedMinutes: minutes,
+    activeStreakDays: maxStreak,
+  );
+});
+
+@immutable
+class GroupedTodayTasks {
+  final List<TaskWithDetails> morning;
+  final List<TaskWithDetails> afternoon;
+  final List<TaskWithDetails> evening;
+
+  const GroupedTodayTasks({
+    required this.morning,
+    required this.afternoon,
+    required this.evening,
+  });
+
+  bool get isEmpty => morning.isEmpty && afternoon.isEmpty && evening.isEmpty;
+}
+
+final groupedTodayTasksProvider = Provider<AsyncValue<GroupedTodayTasks>>((ref) {
+  final filter = ref.watch(todayFilterProvider);
+  final todayAsync = ref.watch(todayTasksProvider);
+
+  return todayAsync.whenData((items) {
+    final q = filter.searchQuery.toLowerCase();
+
+    final filtered = items.where((item) {
+      final t = item.task;
+
+      final matchesMode = switch (filter.mode) {
+        TodayFilterMode.all => true,
+        TodayFilterMode.active => !t.isCompleted,
+        TodayFilterMode.urgent => t.priority == TaskPriority.urgent && !t.isCompleted,
+        TodayFilterMode.completed => t.isCompleted,
+      };
+      if (!matchesMode) return false;
+
+      if (q.isEmpty) return true;
+      return t.title.toLowerCase().contains(q) ||
+          t.note.toLowerCase().contains(q) ||
+          item.space.titleFa.toLowerCase().contains(q) ||
+          item.space.titleEn.toLowerCase().contains(q);
+    }).toList();
+
+    final morning = <TaskWithDetails>[];
+    final afternoon = <TaskWithDetails>[];
+    final evening = <TaskWithDetails>[];
+
+    for (final item in filtered) {
+      final minute = item.task.startMinuteOfDay ??
+          (item.task.alarmTime != null
+              ? item.task.alarmTime!.hour * 60 + item.task.alarmTime!.minute
+              : null);
+
+      if (minute == null || minute < 12 * 60) {
+        morning.add(item);
+      } else if (minute < 17 * 60) {
+        afternoon.add(item);
+      } else {
+        evening.add(item);
+      }
+    }
+
+    return GroupedTodayTasks(
+      morning: morning,
+      afternoon: afternoon,
+      evening: evening,
+    );
+  });
+});

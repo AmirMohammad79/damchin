@@ -1,0 +1,251 @@
+{
+  "@@locale": "fa",
+  "appName": "دم‌چین",
+  "statusOffline": "آفلاین",
+  "onDeviceOnly": "فقط روی گوشی",
+  "storedLocally": "ذخیره محلی",
+  "hundredPercentOnDevice": "۱۰۰٪ روی گوشی • بدون ابر",
+  "navToday": "امروز",
+  "navCalendar": "تقویم",
+  "navFocus": "تمرکز",
+  "navSpaces": "فضاها",
+  "navVault": "گاوصندوق",
+  "todayTitle": "امروز",
+  "todaySearchHint": "جستجو در کارها، یادداشت‌ها و برچسب‌های محلی...",
+  "todayCompletedSummary": "{done} از {total} کار انجام شد",
+  "@todayCompletedSummary": {
+    "placeholders": {
+      "done": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "todayPlannedDuration": "{hours} ساعت و {minutes} دقیقه برنامه‌ریزی محلی",
+  "@todayPlannedDuration": {
+    "placeholders": {
+      "hours": {
+        "type": "String"
+      },
+      "minutes": {
+        "type": "String"
+      }
+    }
+  },
+  "streakDays": "{count} روز",
+  "@streakDays": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "topThreePriorities": "۳ اولویت برتر امروز",
+  "groupMorning": "صبح",
+  "groupAfternoon": "ظهر",
+  "groupEvening": "عصر",
+  "priorityLow": "کم",
+  "priorityMedium": "متوسط",
+  "priorityHigh": "بالا",
+  "priorityUrgent": "فوری",
+  "badgeRoutine": "روتین",
+  "repeatDaily": "تکرار روزانه",
+  "subtasksProgress": "{done}/{total} زیرکار",
+  "@subtasksProgress": {
+    "placeholders": {
+      "done": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "durationMinutesShort": "{minutes} د",
+  "@durationMinutesShort": {
+    "placeholders": {
+      "minutes": {
+        "type": "String"
+      }
+    }
+  },
+  "completedAtTime": "انجام‌شده در {time}",
+  "@completedAtTime": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "taskTitleHint": "چه‌کاری می‌خواهید انجام دهید؟",
+  "taskNoteHint": "یادداشت محلی (ذخیره‌شده روی حافظه گوشی)...",
+  "subtasksHeader": "زیرکارها ({count})",
+  "@subtasksHeader": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "subtasksDoneOfTotal": "{done} از {total} انجام‌شده",
+  "@subtasksDoneOfTotal": {
+    "placeholders": {
+      "done": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "addSubtask": "افزودن زیرکار",
+  "scheduleAndAlarm": "زمان‌بندی و زنگ محلی",
+  "alarmPrefix": "زنگ: {time}",
+  "@alarmPrefix": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "snoozePrefix": "تعویق: {minutes} د",
+  "@snoozePrefix": {
+    "placeholders": {
+      "minutes": {
+        "type": "String"
+      }
+    }
+  },
+  "durationPrefix": "مدت: {minutes} د",
+  "@durationPrefix": {
+    "placeholders": {
+      "minutes": {
+        "type": "String"
+      }
+    }
+  },
+  "priorityLabel": "اولویت",
+  "spaceCategoryLabel": "فضا و دسته‌بندی",
+  "pinToTopThree": "سنجاق به ۳ اولویت",
+  "linkToPomodoro": "اتصال به پومودورو",
+  "localAttachment": "صوت / فایل گوشی",
+  "saveOnDevice": "ذخیره در گوشی",
+  "calendarMonthView": "ماه",
+  "calendarWeekView": "هفته",
+  "calendarInboxButton": "+ صندوق ({count})",
+  "@calendarInboxButton": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "hourlyScheduleTitle": "برنامه ساعتی امروز",
+  "unscheduledDragTitle": "بدون زمان‌بندی • بکشید به جدول",
+  "itemsCount": "{count} مورد",
+  "@itemsCount": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "focusTitle": "تمرکز عمیق",
+  "focusLocalBadge": "پومودورو محلی",
+  "presetClassic": "۲۵/۵ کلاسیک",
+  "presetDeep": "۵۰/۱۰ عمیق",
+  "presetFreeflow": "جریان آزاد",
+  "linkedTaskLabel": "وظیفه متصل‌شده",
+  "changeTask": "تغییر",
+  "toggleRainSound": "صدای باران",
+  "toggleHaptic": "لرزش لمسی",
+  "toggleKeepAwake": "روشن ماندن",
+  "focusSessionProgress": "جلسه تمرکز {current} از {total}",
+  "@focusSessionProgress": {
+    "placeholders": {
+      "current": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "spacesHabitsTitle": "فضاها و عادت‌ها",
+  "spacesSummary": "{spaces} فضا • {habits} عادت فعال روی گوشی",
+  "@spacesSummary": {
+    "placeholders": {
+      "spaces": {
+        "type": "String"
+      },
+      "habits": {
+        "type": "String"
+      }
+    }
+  },
+  "newButton": "+ جدید",
+  "spaceInbox": "صندوق",
+  "spaceWork": "کار",
+  "spaceStudy": "مطالعه",
+  "spaceHealth": "سلامت",
+  "spacePersonal": "شخصی",
+  "spaceArchive": "بایگانی",
+  "tasksCount": "{count} کار",
+  "@tasksCount": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "archivedCount": "{count} انجام‌شده",
+  "@archivedCount": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "dailyHabitsTitle": "عادت‌ها و روتین‌های روزانه",
+  "currentWeek": "هفته جاری",
+  "templateMorningPower": "شروع پرقدرت صبح",
+  "templateNightCalm": "آرامش شبانه",
+  "vaultTitle": "آمار و گاوصندوق",
+  "weeklyCompletion": "تکمیل هفتگی",
+  "totalFocusTime": "مجموع زمان تمرکز",
+  "weeklyProductivityTitle": "بهره‌وری هفتگی (محاسبه محلی)",
+  "peakDayLabel": "اوج: {day}",
+  "@peakDayLabel": {
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "timeBySpaceTitle": "زمان بر اساس فضا",
+  "exportBackupTitle": "خروجی پشتیبان محلی",
+  "lastSavedSubtitle": "آخرین ذخیره در گوشی: {time}",
+  "@lastSavedSubtitle": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "restoreBackupTitle": "بازیابی از فایل گوشی",
+  "restoreBackupSubtitle": "وارد کردن آفلاین کارها و آمار",
+  "appLockTitle": "قفل برنامه (پین / بیومتریک)",
+  "appLockSubtitle": "اثر انگشت و تشخیص چهره",
+  "localAlarmsTitle": "زنگ‌ها و اعلان‌های محلی",
+  "localAlarmsSubtitle": "یادآورهای آفلاین گوشی فعال است",
+  "deviceStorageTitle": "حافظه استفاده‌شده گوشی",
+  "settingsAppearanceTitle": "ظاهر و تم برنامه",
+  "themeLight": "روشن دوگانه",
+  "themeDark": "تاریک کامل",
+  "themeSystem": "هماهنگ با سیستم",
+  "settingsLanguageTitle": "زبان برنامه",
+  "languageFa": "فارسی (تقویم شمسی)",
+  "languageEn": "English (Gregorian)"
+}

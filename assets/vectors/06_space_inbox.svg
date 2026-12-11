@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" width="96" height="96">
+  <defs>
+    <linearGradient id="cyanTileGrad" x1="15%" y1="10%" x2="85%" y2="90%">
+      <stop offset="0%" stop-color="#22D3EE"/>
+      <stop offset="100%" stop-color="#0891B2"/>
+    </linearGradient>
+    <filter id="cyanDrop" x="-20%" y="-20%" width="140%" height="145%">
+      <feDropShadow dx="0" dy="8" stdDeviation="6" flood-color="#06B6D4" flood-opacity="0.30"/>
+    </filter>
+  </defs>
+  <rect x="12" y="10" width="72" height="72" rx="22" fill="url(#cyanTileGrad)" stroke="rgba(255,255,255,0.45)" stroke-width="1.5" filter="url(#cyanDrop)"/>
+  <path d="M32 30 H64 C66.2 30 68 31.8 68 34 V58 C68 60.2 66.2 62 64 62 H32 C29.8 62 28 60.2 28 58 V34 C28 31.8 29.8 30 32 30 Z M33 35 V48 H41 C41.6 51.4 44.5 54 48 54 C51.5 54 54.4 51.4 55 48 H63 V35 H33 Z" fill="#FFFFFF"/>
+</svg>

@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" width="96" height="96">
+  <defs>
+    <linearGradient id="orbBaseGrad" x1="15%" y1="10%" x2="85%" y2="90%">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="100%" stop-color="#ECEEF9"/>
+    </linearGradient>
+    <linearGradient id="plusGlyphGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#7B74FF"/>
+      <stop offset="100%" stop-color="#4546B4"/>
+    </linearGradient>
+    <filter id="orbDrop" x="-25%" y="-25%" width="150%" height="150%">
+      <feDropShadow dx="0" dy="8" stdDeviation="7" flood-color="#5E60CE" flood-opacity="0.32"/>
+    </filter>
+  </defs>
+  <circle cx="48" cy="48" r="40" fill="url(#orbBaseGrad)" stroke="#FFFFFF" stroke-width="2" filter="url(#orbDrop)"/>
+  <rect x="43.5" y="27" width="9" height="42" rx="4.5" fill="url(#plusGlyphGrad)"/>
+  <rect x="27" y="43.5" width="42" height="9" rx="4.5" fill="url(#plusGlyphGrad)"/>
+</svg>

@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120">
+  <defs>
+    <linearGradient id="damchinRingGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#5E60CE"/>
+      <stop offset="50%" stop-color="#7B74FF"/>
+      <stop offset="100%" stop-color="#A594FF"/>
+    </linearGradient>
+    <filter id="ringGlow" x="-25%" y="-25%" width="150%" height="150%">
+      <feGaussianBlur stdDeviation="4" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+  </defs>
+  <circle cx="60" cy="60" r="46" fill="none" stroke="rgba(255,255,255,0.12)" stroke-width="11"/>
+  <circle cx="60" cy="60" r="46" fill="none" stroke="url(#damchinRingGrad)" stroke-width="11"
+          stroke-linecap="round" stroke-dasharray="289" stroke-dashoffset="92"
+          transform="rotate(-90 60 60)" filter="url(#ringGlow)"/>
+  <circle cx="102.5" cy="42.5" r="2.6" fill="#FFFFFF" opacity="0.85"/>
+</svg>

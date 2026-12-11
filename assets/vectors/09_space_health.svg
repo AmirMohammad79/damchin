@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" width="96" height="96">
+  <defs>
+    <linearGradient id="coralTileGrad" x1="15%" y1="10%" x2="85%" y2="90%">
+      <stop offset="0%" stop-color="#FB7185"/>
+      <stop offset="100%" stop-color="#E11D48"/>
+    </linearGradient>
+    <filter id="coralDrop" x="-20%" y="-20%" width="140%" height="145%">
+      <feDropShadow dx="0" dy="8" stdDeviation="6" flood-color="#E11D48" flood-opacity="0.30"/>
+    </filter>
+  </defs>
+  <rect x="12" y="10" width="72" height="72" rx="22" fill="url(#coralTileGrad)" stroke="rgba(255,255,255,0.45)" stroke-width="1.5" filter="url(#coralDrop)"/>
+  <path d="M48 63.5 C47.3 63.5 46.6 63.2 46 62.7 C35.2 53.3 29 47.7 29 40.2 C29 34.3 33.6 29.8 39.4 29.8 C42.8 29.8 46 31.4 48 34 C50 31.4 53.2 29.8 56.6 29.8 C62.4 29.8 67 34.3 67 40.2 C67 47.7 60.8 53.3 50 62.7 C49.4 63.2 48.7 63.5 48 63.5 Z" fill="#FFFFFF"/>
+</svg>

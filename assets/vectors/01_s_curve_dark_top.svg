@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 390 48" width="390" height="48" preserveAspectRatio="none">
+  <defs>
+    <filter id="seamShadowDark" x="-10%" y="-30%" width="120%" height="160%">
+      <feDropShadow dx="0" dy="-4" stdDeviation="6" flood-color="#0E0E1E" flood-opacity="0.32"/>
+    </filter>
+  </defs>
+  <rect width="390" height="48" fill="#21244A"/>
+  <path d="M0,36 C110,48 250,4 390,14 L390,48 L0,48 Z" fill="#F5F6FC" filter="url(#seamShadowDark)"/>
+  <path d="M0,36 C110,48 250,4 390,14" fill="none" stroke="rgba(255,255,255,0.55)" stroke-width="1.5" stroke-linecap="round"/>
+</svg>

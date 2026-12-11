@@ -1,0 +1,12 @@
+<key>NSFaceIDUsageDescription</key>
+<string>برای باز کردن قفل گاوصندوق محلی دم‌چین از تشخیص چهره استفاده می‌شود.</string>
+
+<key>UISupportedInterfaceOrientations</key>
+<array>
+    <string>UIInterfaceOrientationPortrait</string>
+</array>
+
+<key>UIBackgroundModes</key>
+<array>
+    <string>audio</string>
+</array>
