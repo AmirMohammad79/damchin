@@ -1,4 +1,3 @@
-import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'damchin_tokens.dart';
 
@@ -300,7 +299,13 @@ abstract final class DamchinTypography {
 }
 
 abstract final class DamchinTheme {
-  static ThemeData light() {
+  static final ThemeData _lightTheme = _buildLight();
+  static final ThemeData _darkTheme = _buildDark();
+
+  static ThemeData light() => _lightTheme;
+  static ThemeData dark() => _darkTheme;
+
+  static ThemeData _buildLight() {
     const colorScheme = ColorScheme.light(
       primary: DamchinColors.lightPrimary,
       onPrimary: DamchinColors.pureWhite,
@@ -333,7 +338,7 @@ abstract final class DamchinTheme {
     );
   }
 
-  static ThemeData dark() {
+  static ThemeData _buildDark() {
     const colorScheme = ColorScheme.dark(
       primary: DamchinColors.darkPrimary,
       onPrimary: DamchinColors.darkOnPrimary,

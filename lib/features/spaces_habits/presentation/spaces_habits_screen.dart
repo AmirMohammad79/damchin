@@ -251,6 +251,8 @@ class SpacesHabitsScreen extends ConsumerWidget {
 
     final spacesAsync = ref.watch(spacesWithCountsProvider);
     final habitsAsync = ref.watch(habitsWithLogsProvider);
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
     final weekDates = _currentWeekDates(isFa: isFa);
 
     final spacesCount = spacesAsync.valueOrNull?.length ?? 6;
@@ -424,12 +426,12 @@ class SpacesHabitsScreen extends ConsumerWidget {
 
               return Column(
                 children: habits.map((item) {
-                  final today = DateTime.now();
                   final isDoneToday = item.isCompletedOn(today);
 
                   return Padding(
                     padding: const EdgeInsets.only(bottom: 12),
-                    child: DarkGlassCard(
+                    child: RepaintBoundary(
+                      child: DarkGlassCard(
                       padding: const EdgeInsets.all(14),
                       child: Row(
                         children: [
@@ -540,6 +542,7 @@ class SpacesHabitsScreen extends ConsumerWidget {
                           ),
                         ],
                       ),
+                    ),
                     ),
                   );
                 }).toList(),

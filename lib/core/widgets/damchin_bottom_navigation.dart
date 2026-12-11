@@ -111,35 +111,36 @@ class DamchinBottomNavBar extends StatelessWidget {
     final inactiveColor =
         effectiveDark ? DamchinColors.lavenderMuted : DamchinColors.coolSlate;
 
-    return Stack(
-      clipBehavior: Clip.none,
-      alignment: Alignment.topCenter,
-      children: [
-        ClipRRect(
-          borderRadius: const BorderRadius.vertical(
-            top: Radius.circular(DamchinRadius.xl),
-          ),
-          child: BackdropFilter(
-            filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
-            child: Container(
-              decoration: BoxDecoration(
-                color: barBg,
-                borderRadius: const BorderRadius.vertical(
-                  top: Radius.circular(DamchinRadius.xl),
+    return RepaintBoundary(
+      child: Stack(
+        clipBehavior: Clip.none,
+        alignment: Alignment.topCenter,
+        children: [
+          ClipRRect(
+            borderRadius: const BorderRadius.vertical(
+              top: Radius.circular(DamchinRadius.xl),
+            ),
+            child: BackdropFilter(
+              filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
+              child: Container(
+                decoration: BoxDecoration(
+                  color: barBg,
+                  borderRadius: const BorderRadius.vertical(
+                    top: Radius.circular(DamchinRadius.xl),
+                  ),
+                  border: Border(
+                    top: BorderSide(color: topBorderColor, width: 1),
+                  ),
+                  boxShadow: effectiveDark
+                      ? null
+                      : const [
+                          BoxShadow(
+                            color: Color(0x14181E4A),
+                            blurRadius: 16,
+                            offset: Offset(0, -6),
+                          ),
+                        ],
                 ),
-                border: Border(
-                  top: BorderSide(color: topBorderColor, width: 1),
-                ),
-                boxShadow: effectiveDark
-                    ? null
-                    : const [
-                        BoxShadow(
-                          color: Color(0x14181E4A),
-                          blurRadius: 28,
-                          offset: Offset(0, -8),
-                        ),
-                      ],
-              ),
               child: SafeArea(
                 top: false,
                 child: Padding(
@@ -205,18 +206,19 @@ class DamchinBottomNavBar extends StatelessWidget {
                   ),
                 ),
               ),
+              ),
             ),
           ),
-        ),
-        if (onFabPressed != null)
-          Positioned(
-            top: -28,
-            child: DamchinOrbFab(
-              onPressed: onFabPressed!,
-              tooltip: fabTooltip,
+          if (onFabPressed != null)
+            Positioned(
+              top: -28,
+              child: DamchinOrbFab(
+                onPressed: onFabPressed!,
+                tooltip: fabTooltip,
+              ),
             ),
-          ),
-      ],
+        ],
+      ),
     );
   }
 }

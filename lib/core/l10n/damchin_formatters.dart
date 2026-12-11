@@ -3,21 +3,34 @@ import 'package:intl/intl.dart';
 import 'package:shamsi_date/shamsi_date.dart';
 
 abstract final class DamchinFormatters {
-  static const _faDigits = ['۰', '۱', '۲', '۳', '۴', '۵', '۶', '۷', '۸', '۹'];
+  static const _faZero = 0x06F0;
 
   static String formatDigits(BuildContext context, Object input) {
-    final raw = input.toString();
     final isFa = Localizations.localeOf(context).languageCode == 'fa';
-    if (!isFa) return raw;
-    final buffer = StringBuffer();
-    for (final rune in raw.runes) {
-      if (rune >= 48 && rune <= 57) {
-        buffer.write(_faDigits[rune - 48]);
-      } else {
-        buffer.writeCharCode(rune);
+    return formatDigitsByLocale(input, isFa: isFa);
+  }
+
+  static String formatDigitsByLocale(Object input, {required bool isFa}) {
+    final raw = input.toString();
+    if (!isFa || raw.isEmpty) return raw;
+
+    final len = raw.length;
+    var hasAsciiDigit = false;
+    for (var i = 0; i < len; i++) {
+      final code = raw.codeUnitAt(i);
+      if (code >= 48 && code <= 57) {
+        hasAsciiDigit = true;
+        break;
       }
     }
-    return buffer.toString();
+    if (!hasAsciiDigit) return raw;
+
+    final codes = List<int>.filled(len, 0);
+    for (var i = 0; i < len; i++) {
+      final code = raw.codeUnitAt(i);
+      codes[i] = (code >= 48 && code <= 57) ? _faZero + (code - 48) : code;
+    }
+    return String.fromCharCodes(codes);
   }
 
   static String formatFullDayDate(BuildContext context, DateTime date) {

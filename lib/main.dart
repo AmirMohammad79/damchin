@@ -8,6 +8,7 @@ import 'core/providers/damchin_providers.dart';
 import 'core/router/damchin_router.dart';
 import 'core/settings/app_settings_provider.dart';
 import 'core/theme/damchin_theme.dart';
+import 'core/widgets/damchin_asset_icon.dart';
 import 'features/vault_stats/presentation/app_lock_gate.dart';
 
 Future<void> main() async {
@@ -40,27 +41,30 @@ class _DamchinAppState extends ConsumerState<DamchinApp> {
   @override
   void initState() {
     super.initState();
-    Future.microtask(() async {
-      await ref.read(localAlarmServiceProvider).initialize();
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      if (!mounted) return;
       final prefs = ref.read(sharedPreferencesProvider);
       final db = ref.read(damchinDatabaseProvider);
       final isFa = ref.read(appSettingsProvider).locale.languageCode == 'fa';
       await DamchinSeedData.seedIfFirstLaunch(db: db, prefs: prefs, isPersian: isFa);
+      // Pre-compile SVG vectors in background isolates after first frame.
+      DamchinAssets.precacheCoreVectors();
     });
   }
 
   @override
   Widget build(BuildContext context) {
-    final settings = ref.watch(appSettingsProvider);
-    final router = ref.watch(damchinRouterProvider);
+    final themeMode = ref.watch(appSettingsProvider.select((s) => s.themeMode));
+    final locale = ref.watch(appSettingsProvider.select((s) => s.locale));
+    final router = ref.read(damchinRouterProvider);
 
     return MaterialApp.router(
       debugShowCheckedModeBanner: false,
       onGenerateTitle: (context) => AppLocalizations.of(context).appName,
       theme: DamchinTheme.light(),
       darkTheme: DamchinTheme.dark(),
-      themeMode: settings.themeMode,
-      locale: settings.locale,
+      themeMode: themeMode,
+      locale: locale,
       supportedLocales: AppLocalizations.supportedLocales,
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       routerConfig: router,

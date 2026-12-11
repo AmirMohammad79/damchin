@@ -1,4 +1,3 @@
-import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../theme/damchin_theme.dart';
@@ -78,6 +77,27 @@ class NeoCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final tokens = context.damchinTokens;
 
+    final Widget body = accentStripColor == null
+        ? Padding(padding: padding, child: child)
+        : ClipRRect(
+            borderRadius: BorderRadius.circular(borderRadius),
+            child: Stack(
+              children: [
+                Padding(
+                  padding: padding.add(const EdgeInsetsDirectional.only(start: 4)),
+                  child: child,
+                ),
+                PositionedDirectional(
+                  top: 0,
+                  bottom: 0,
+                  start: 0,
+                  width: 4,
+                  child: ColoredBox(color: accentStripColor!),
+                ),
+              ],
+            ),
+          );
+
     final card = Container(
       decoration: BoxDecoration(
         color: tokens.neoCardBg,
@@ -86,24 +106,12 @@ class NeoCard extends StatelessWidget {
         boxShadow: [
           BoxShadow(
             color: tokens.neoCardShadow,
-            blurRadius: 24,
-            offset: const Offset(0, 10),
+            blurRadius: 16,
+            offset: const Offset(0, 6),
           ),
         ],
       ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(borderRadius),
-        child: IntrinsicHeight(
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              if (accentStripColor != null)
-                Container(width: 4, color: accentStripColor),
-              Expanded(child: Padding(padding: padding, child: child)),
-            ],
-          ),
-        ),
-      ),
+      child: body,
     );
 
     if (onTap == null) return card;
@@ -132,31 +140,27 @@ class DarkGlassCard extends StatelessWidget {
     final tokens = context.damchinTokens;
 
     final glass = Container(
+      padding: padding,
       decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [
+            tokens.darkGlassBg.withValues(alpha: 0.88),
+            tokens.darkZoneTopStart.withValues(alpha: 0.92),
+          ],
+        ),
         borderRadius: BorderRadius.circular(borderRadius),
+        border: Border.all(color: tokens.darkGlassBorder, width: 1),
         boxShadow: const [
           BoxShadow(
-            color: Color(0x73080A1A),
-            blurRadius: 32,
-            offset: Offset(0, 12),
+            color: Color(0x52080A1A),
+            blurRadius: 18,
+            offset: Offset(0, 8),
           ),
         ],
       ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(borderRadius),
-        child: BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: blurSigma, sigmaY: blurSigma),
-          child: Container(
-            padding: padding,
-            decoration: BoxDecoration(
-              color: tokens.darkGlassBg,
-              borderRadius: BorderRadius.circular(borderRadius),
-              border: Border.all(color: tokens.darkGlassBorder, width: 1),
-            ),
-            child: child,
-          ),
-        ),
-      ),
+      child: child,
     );
 
     if (onTap == null) return glass;
@@ -230,9 +234,9 @@ class Damchin3DButton extends StatelessWidget {
         ),
         boxShadow: [
           BoxShadow(
-            color: DamchinColors.lightPrimary.withValues(alpha: 0.36),
-            blurRadius: 24,
-            offset: const Offset(0, 10),
+            color: DamchinColors.lightPrimary.withValues(alpha: 0.30),
+            blurRadius: 16,
+            offset: const Offset(0, 8),
           ),
         ],
       ),

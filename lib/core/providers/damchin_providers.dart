@@ -136,7 +136,7 @@ final localVaultStatsProvider = Provider<LocalVaultStats>((ref) {
   );
 });
 
-final databaseSizeBytesProvider = FutureProvider<int>((ref) {
+final databaseSizeBytesProvider = FutureProvider.autoDispose<int>((ref) {
   ref.watch(allActiveTasksProvider);
   return ref.watch(damchinDatabaseProvider).getDatabaseSizeBytes();
 });

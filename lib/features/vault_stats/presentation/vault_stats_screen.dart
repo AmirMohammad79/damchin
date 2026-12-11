@@ -318,8 +318,9 @@ class VaultStatsScreen extends ConsumerWidget {
             ],
           ),
           const SizedBox(height: 14),
-          DarkGlassCard(
-            padding: const EdgeInsets.all(16),
+          RepaintBoundary(
+            child: DarkGlassCard(
+              padding: const EdgeInsets.all(16),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -402,6 +403,7 @@ class VaultStatsScreen extends ConsumerWidget {
                   ),
                 ),
               ],
+            ),
             ),
           ),
         ],

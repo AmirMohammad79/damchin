@@ -66,17 +66,10 @@ class CalendarScreen extends ConsumerWidget {
 
     final calState = ref.watch(calendarControllerProvider);
     final calNotifier = ref.read(calendarControllerProvider.notifier);
-    final tasksByDate = ref.watch(tasksByDateKeyProvider);
+    final calendarCells = ref.watch(calendarCellsProvider(isFa));
     final scheduledTasks = ref.watch(selectedDayScheduledTasksProvider);
     final unscheduledTasks = ref.watch(unscheduledTasksProvider);
     final inboxCount = ref.watch(inboxCountProvider);
-
-    final calendarCells = DamchinCalendarGridBuilder.buildCells(
-      anchorDate: calState.selectedDate,
-      mode: calState.viewMode,
-      isFa: isFa,
-      tasksByDateKey: tasksByDate,
-    );
 
     final timelineHours = _resolveTimelineHours(scheduledTasks);
 
@@ -165,9 +158,10 @@ class CalendarScreen extends ConsumerWidget {
             ],
           ),
           const SizedBox(height: DamchinSpacing.gutterLg),
-          NeoCard(
-            borderRadius: DamchinRadius.xl,
-            padding: const EdgeInsets.all(14),
+          RepaintBoundary(
+            child: NeoCard(
+              borderRadius: DamchinRadius.xl,
+              padding: const EdgeInsets.all(14),
             child: Column(
               children: [
                 Row(
@@ -263,6 +257,7 @@ class CalendarScreen extends ConsumerWidget {
                   ),
                 ),
               ],
+            ),
             ),
           ),
           const SizedBox(height: DamchinSpacing.gutterLg),
@@ -363,10 +358,12 @@ class CalendarScreen extends ConsumerWidget {
       bottomZoneChild: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          _VerticalDateRibbon(
-            selectedDate: calState.selectedDate,
-            isFa: isFa,
-            onSelectDate: calNotifier.selectDate,
+          RepaintBoundary(
+            child: _VerticalDateRibbon(
+              selectedDate: calState.selectedDate,
+              isFa: isFa,
+              onSelectDate: calNotifier.selectDate,
+            ),
           ),
           const SizedBox(height: DamchinSpacing.gutterLg),
           DarkGlassCard(

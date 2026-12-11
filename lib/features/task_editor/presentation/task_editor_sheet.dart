@@ -1,4 +1,3 @@
-import 'dart:ui';
 import 'package:drift/drift.dart' as drift;
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
@@ -283,15 +282,13 @@ class _DamchinTaskEditorSheetState extends ConsumerState<DamchinTaskEditorSheet>
       padding: EdgeInsets.only(bottom: bottomInset),
       child: ClipRRect(
         borderRadius: const BorderRadius.vertical(top: Radius.circular(DamchinRadius.sheet)),
-        child: BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: 24, sigmaY: 24),
-          child: Container(
-            constraints: BoxConstraints(maxHeight: MediaQuery.of(context).size.height * 0.90),
-            decoration: BoxDecoration(
-              color: sheetBg,
-              borderRadius: const BorderRadius.vertical(top: Radius.circular(DamchinRadius.sheet)),
-              border: Border(top: BorderSide(color: tokens.neoCardBorder, width: 1.2)),
-            ),
+        child: Container(
+          constraints: BoxConstraints(maxHeight: MediaQuery.of(context).size.height * 0.90),
+          decoration: BoxDecoration(
+            color: sheetBg,
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(DamchinRadius.sheet)),
+            border: Border(top: BorderSide(color: tokens.neoCardBorder, width: 1.2)),
+          ),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
@@ -713,8 +710,7 @@ class _DamchinTaskEditorSheetState extends ConsumerState<DamchinTaskEditorSheet>
                     ),
                   ),
                 ),
-              ],
-            ),
+            ],
           ),
         ),
       ),

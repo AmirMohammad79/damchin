@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:isolate';
 import 'package:drift/drift.dart';
 import 'package:drift_flutter/drift_flutter.dart';
 import 'package:path/path.dart' as p;
@@ -146,9 +147,40 @@ class DamchinDatabase extends _$DamchinDatabase {
   MigrationStrategy get migration => MigrationStrategy(
         onCreate: (m) async {
           await m.createAll();
+          await _createIndexes();
           await _seedDefaultSpaces();
         },
+        beforeOpen: (details) async {
+          await customStatement('PRAGMA foreign_keys = ON;');
+          await customStatement('PRAGMA temp_store = MEMORY;');
+          await customStatement('PRAGMA cache_size = -4000;');
+          await customStatement('PRAGMA synchronous = NORMAL;');
+          await customStatement('PRAGMA journal_mode = WAL;');
+          await _createIndexes();
+        },
       );
+
+  Future<void> _createIndexes() async {
+    await customStatement(
+      'CREATE INDEX IF NOT EXISTS idx_tasks_archived_sched '
+      'ON tasks (is_archived, is_completed, scheduled_date);',
+    );
+    await customStatement(
+      'CREATE INDEX IF NOT EXISTS idx_tasks_space_id ON tasks (space_id);',
+    );
+    await customStatement(
+      'CREATE INDEX IF NOT EXISTS idx_subtasks_task_sort '
+      'ON subtasks (task_id, sort_order);',
+    );
+    await customStatement(
+      'CREATE INDEX IF NOT EXISTS idx_habit_logs_habit_date '
+      'ON habit_logs (habit_id, date_key);',
+    );
+    await customStatement(
+      'CREATE INDEX IF NOT EXISTS idx_focus_sessions_completed '
+      'ON focus_sessions (completed_at);',
+    );
+  }
 
   Future<void> _seedDefaultSpaces() async {
     final defaults = [
@@ -229,7 +261,11 @@ class DamchinDatabase extends _$DamchinDatabase {
       ]);
 
     return query.watch().asyncMap((rows) async {
+      if (rows.isEmpty) return const <TaskWithDetails>[];
+
+      final taskIds = [for (final row in rows) row.readTable(tasks).id];
       final allSubtasks = await (select(subtasks)
+            ..where((s) => s.taskId.isIn(taskIds))
             ..orderBy([(t) => OrderingTerm(expression: t.sortOrder)]))
           .get();
 
@@ -251,31 +287,45 @@ class DamchinDatabase extends _$DamchinDatabase {
   }
 
   Stream<List<SpaceWithCount>> watchSpacesWithCounts() {
-    return select(spaces).watch().asyncMap((spaceList) async {
-      final allTasks = await select(tasks).get();
-      final result = <SpaceWithCount>[];
+    const sql = '''
+      SELECT
+        s.*,
+        CASE
+          WHEN s.system_key = 'archive' THEN (
+            SELECT COUNT(*) FROM tasks t
+            WHERE t.is_completed = 1 OR t.is_archived = 1
+          )
+          ELSE (
+            SELECT COUNT(*) FROM tasks t
+            WHERE t.space_id = s.id AND t.is_archived = 0 AND t.is_completed = 0
+          )
+        END AS task_count
+      FROM spaces s
+      ORDER BY s.sort_order ASC
+    ''';
 
-      for (final sp in spaceList..sort((a, b) => a.sortOrder.compareTo(b.sortOrder))) {
-        final count = sp.systemKey == 'archive'
-            ? allTasks.where((t) => t.isCompleted || t.isArchived).length
-            : allTasks
-                .where((t) => t.spaceId == sp.id && !t.isArchived && !t.isCompleted)
-                .length;
-        result.add(SpaceWithCount(space: sp, taskCount: count));
-      }
-      return result;
-    });
+    return customSelect(sql, readsFrom: {spaces, tasks}).watch().map(
+          (rows) => rows
+              .map(
+                (row) => SpaceWithCount(
+                  space: spaces.map(row.data),
+                  taskCount: row.read<int>('task_count'),
+                ),
+              )
+              .toList(),
+        );
   }
 
   Stream<List<HabitWithLogs>> watchHabitsWithLogs() {
     return select(habits).watch().asyncMap((habitList) async {
+      if (habitList.isEmpty) return const <HabitWithLogs>[];
       final logs = await select(habitLogs).get();
       final byHabit = <String, Set<String>>{};
       for (final log in logs) {
         byHabit.putIfAbsent(log.habitId, () => <String>{}).add(log.dateKey);
       }
       return habitList
-          .map((h) => HabitWithLogs(habit: h, completedDateKeys: byHabit[h.id] ?? {}))
+          .map((h) => HabitWithLogs(habit: h, completedDateKeys: byHabit[h.id] ?? const {}))
           .toList();
     });
   }
@@ -372,26 +422,63 @@ class DamchinDatabase extends _$DamchinDatabase {
       into(focusSessions).insert(companion);
 
   Future<String> exportAllToJsonString() async {
-    final payload = {
-      'app': 'DamchinLocalTaskManager',
-      'schemaVersion': schemaVersion,
-      'exportedAt': DateTime.now().toIso8601String(),
-      'spaces': (await select(spaces).get()).map((e) => e.toJson()).toList(),
-      'tasks': (await select(tasks).get()).map((e) => e.toJson()).toList(),
-      'subtasks': (await select(subtasks).get()).map((e) => e.toJson()).toList(),
-      'habits': (await select(habits).get()).map((e) => e.toJson()).toList(),
-      'habitLogs': (await select(habitLogs).get()).map((e) => e.toJson()).toList(),
-      'focusSessions':
-          (await select(focusSessions).get()).map((e) => e.toJson()).toList(),
-    };
-    return const JsonEncoder.withIndent('  ').convert(payload);
+    final results = await Future.wait([
+      select(spaces).get(),
+      select(tasks).get(),
+      select(subtasks).get(),
+      select(habits).get(),
+      select(habitLogs).get(),
+      select(focusSessions).get(),
+    ]);
+    final spacesList = results[0] as List<Space>;
+    final tasksList = results[1] as List<Task>;
+    final subtasksList = results[2] as List<Subtask>;
+    final habitsList = results[3] as List<Habit>;
+    final logsList = results[4] as List<HabitLog>;
+    final sessionsList = results[5] as List<FocusSession>;
+    final version = schemaVersion;
+
+    return _runEncodeBackup(
+      version: version,
+      spaces: spacesList,
+      tasks: tasksList,
+      subtasks: subtasksList,
+      habits: habitsList,
+      logs: logsList,
+      sessions: sessionsList,
+    );
   }
 
+  static Future<String> _runEncodeBackup({
+    required int version,
+    required List<Space> spaces,
+    required List<Task> tasks,
+    required List<Subtask> subtasks,
+    required List<Habit> habits,
+    required List<HabitLog> logs,
+    required List<FocusSession> sessions,
+  }) {
+    return Isolate.run(() {
+      final payload = {
+        'app': 'DamchinLocalTaskManager',
+        'schemaVersion': version,
+        'exportedAt': DateTime.now().toIso8601String(),
+        'spaces': spaces.map((e) => e.toJson()).toList(),
+        'tasks': tasks.map((e) => e.toJson()).toList(),
+        'subtasks': subtasks.map((e) => e.toJson()).toList(),
+        'habits': habits.map((e) => e.toJson()).toList(),
+        'habitLogs': logs.map((e) => e.toJson()).toList(),
+        'focusSessions': sessions.map((e) => e.toJson()).toList(),
+      };
+      return const JsonEncoder.withIndent('  ').convert(payload);
+    });
+  }
+
+  static Future<_ParsedBackupPayload> _runParseBackup(String rawJson) =>
+      Isolate.run(() => _parseBackupPayload(rawJson));
+
   Future<void> restoreFromJsonString(String rawJson) async {
-    final decoded = jsonDecode(rawJson) as Map<String, dynamic>;
-    if (decoded['app'] != 'DamchinLocalTaskManager') {
-      throw const FormatException('Invalid Damchin backup file');
-    }
+    final parsed = await _runParseBackup(rawJson);
 
     await transaction(() async {
       await delete(habitLogs).go();
@@ -401,34 +488,45 @@ class DamchinDatabase extends _$DamchinDatabase {
       await delete(tasks).go();
       await delete(spaces).go();
 
-      final spRows = (decoded['spaces'] as List<dynamic>? ?? [])
-          .map((e) => Space.fromJson(e as Map<String, dynamic>))
-          .toList();
-      final taskRows = (decoded['tasks'] as List<dynamic>? ?? [])
-          .map((e) => Task.fromJson(e as Map<String, dynamic>))
-          .toList();
-      final subRows = (decoded['subtasks'] as List<dynamic>? ?? [])
-          .map((e) => Subtask.fromJson(e as Map<String, dynamic>))
-          .toList();
-      final habitRows = (decoded['habits'] as List<dynamic>? ?? [])
-          .map((e) => Habit.fromJson(e as Map<String, dynamic>))
-          .toList();
-      final logRows = (decoded['habitLogs'] as List<dynamic>? ?? [])
-          .map((e) => HabitLog.fromJson(e as Map<String, dynamic>))
-          .toList();
-      final focusRows = (decoded['focusSessions'] as List<dynamic>? ?? [])
-          .map((e) => FocusSession.fromJson(e as Map<String, dynamic>))
-          .toList();
-
       await batch((b) {
-        if (spRows.isNotEmpty) b.insertAll(spaces, spRows);
-        if (taskRows.isNotEmpty) b.insertAll(tasks, taskRows);
-        if (subRows.isNotEmpty) b.insertAll(subtasks, subRows);
-        if (habitRows.isNotEmpty) b.insertAll(habits, habitRows);
-        if (logRows.isNotEmpty) b.insertAll(habitLogs, logRows);
-        if (focusRows.isNotEmpty) b.insertAll(focusSessions, focusRows);
+        if (parsed.spaces.isNotEmpty) b.insertAll(spaces, parsed.spaces);
+        if (parsed.tasks.isNotEmpty) b.insertAll(tasks, parsed.tasks);
+        if (parsed.subtasks.isNotEmpty) b.insertAll(subtasks, parsed.subtasks);
+        if (parsed.habits.isNotEmpty) b.insertAll(habits, parsed.habits);
+        if (parsed.habitLogs.isNotEmpty) b.insertAll(habitLogs, parsed.habitLogs);
+        if (parsed.focusSessions.isNotEmpty) {
+          b.insertAll(focusSessions, parsed.focusSessions);
+        }
       });
     });
+  }
+
+  static _ParsedBackupPayload _parseBackupPayload(String rawJson) {
+    final decoded = jsonDecode(rawJson) as Map<String, dynamic>;
+    if (decoded['app'] != 'DamchinLocalTaskManager') {
+      throw const FormatException('Invalid Damchin backup file');
+    }
+
+    return _ParsedBackupPayload(
+      spaces: (decoded['spaces'] as List<dynamic>? ?? const [])
+          .map((e) => Space.fromJson(e as Map<String, dynamic>))
+          .toList(),
+      tasks: (decoded['tasks'] as List<dynamic>? ?? const [])
+          .map((e) => Task.fromJson(e as Map<String, dynamic>))
+          .toList(),
+      subtasks: (decoded['subtasks'] as List<dynamic>? ?? const [])
+          .map((e) => Subtask.fromJson(e as Map<String, dynamic>))
+          .toList(),
+      habits: (decoded['habits'] as List<dynamic>? ?? const [])
+          .map((e) => Habit.fromJson(e as Map<String, dynamic>))
+          .toList(),
+      habitLogs: (decoded['habitLogs'] as List<dynamic>? ?? const [])
+          .map((e) => HabitLog.fromJson(e as Map<String, dynamic>))
+          .toList(),
+      focusSessions: (decoded['focusSessions'] as List<dynamic>? ?? const [])
+          .map((e) => FocusSession.fromJson(e as Map<String, dynamic>))
+          .toList(),
+    );
   }
 
   Future<int> getDatabaseSizeBytes() async {
@@ -443,4 +541,22 @@ class DamchinDatabase extends _$DamchinDatabase {
       return 0;
     }
   }
+}
+
+class _ParsedBackupPayload {
+  final List<Space> spaces;
+  final List<Task> tasks;
+  final List<Subtask> subtasks;
+  final List<Habit> habits;
+  final List<HabitLog> habitLogs;
+  final List<FocusSession> focusSessions;
+
+  const _ParsedBackupPayload({
+    required this.spaces,
+    required this.tasks,
+    required this.subtasks,
+    required this.habits,
+    required this.habitLogs,
+    required this.focusSessions,
+  });
 }

@@ -28,16 +28,20 @@ class DamchinSCurveDivider extends StatelessWidget {
     final bottomColor =
         isDarkTop ? tokens.lightZoneBg : tokens.darkZoneBottomStart;
 
-    return SizedBox(
-      width: double.infinity,
-      height: height,
-      child: CustomPaint(
-        painter: _SCurveWavePainter(
-          topColor: topColor,
-          bottomColor: bottomColor,
-          highlightColor: tokens.seamHighlight,
-          isDarkTop: isDarkTop,
-          isRtl: isRtl,
+    return RepaintBoundary(
+      child: SizedBox(
+        width: double.infinity,
+        height: height,
+        child: CustomPaint(
+          isComplex: true,
+          willChange: false,
+          painter: _SCurveWavePainter(
+            topColor: topColor,
+            bottomColor: bottomColor,
+            highlightColor: tokens.seamHighlight,
+            isDarkTop: isDarkTop,
+            isRtl: isRtl,
+          ),
         ),
       ),
     );
@@ -107,10 +111,18 @@ class _SCurveWavePainter extends CustomPainter {
     canvas.drawPath(
       wavePath,
       Paint()
-        ..color = const Color(0x4D0E0E1E)
+        ..color = const Color(0x1E0E0E1E)
         ..style = PaintingStyle.stroke
-        ..strokeWidth = 7
-        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 5),
+        ..strokeWidth = 8
+        ..strokeCap = StrokeCap.round,
+    );
+    canvas.drawPath(
+      wavePath,
+      Paint()
+        ..color = const Color(0x2E0E0E1E)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 4
+        ..strokeCap = StrokeCap.round,
     );
     canvas.restore();
 
@@ -140,7 +152,8 @@ class _SCurveWavePainter extends CustomPainter {
 class DamchinDualToneScaffold extends StatelessWidget {
   final DualTonePolarity polarity;
   final Widget topZoneChild;
-  final Widget bottomZoneChild;
+  final Widget? bottomZoneChild;
+  final List<Widget>? bottomSlivers;
   final Widget? bottomNavigationBar;
   final double bottomSafePadding;
 
@@ -148,10 +161,11 @@ class DamchinDualToneScaffold extends StatelessWidget {
     super.key,
     required this.polarity,
     required this.topZoneChild,
-    required this.bottomZoneChild,
+    this.bottomZoneChild,
+    this.bottomSlivers,
     this.bottomNavigationBar,
     this.bottomSafePadding = 120,
-  });
+  }) : assert(bottomZoneChild != null || bottomSlivers != null);
 
   @override
   Widget build(BuildContext context) {
@@ -232,31 +246,45 @@ class DamchinDualToneScaffold extends StatelessWidget {
                     child: DamchinSCurveDivider(polarity: polarity),
                   ),
                 ),
-                SliverFillRemaining(
-                  hasScrollBody: false,
-                  child: Container(
+                if (bottomSlivers != null)
+                  DecoratedSliver(
                     decoration: bottomDecoration,
-                    child: Stack(
-                      children: [
-                        if (!isDarkTop)
-                          const Positioned(
-                            top: 20,
-                            right: -50,
-                            child: _AmbientRadialGlow(size: 280),
+                    sliver: SliverPadding(
+                      padding: EdgeInsets.fromLTRB(
+                        DamchinSpacing.pageMargin,
+                        DamchinSpacing.gutterSm,
+                        DamchinSpacing.pageMargin,
+                        bottomSafePadding,
+                      ),
+                      sliver: SliverMainAxisGroup(slivers: bottomSlivers!),
+                    ),
+                  )
+                else
+                  SliverFillRemaining(
+                    hasScrollBody: false,
+                    child: Container(
+                      decoration: bottomDecoration,
+                      child: Stack(
+                        children: [
+                          if (!isDarkTop)
+                            const Positioned(
+                              top: 20,
+                              right: -50,
+                              child: _AmbientRadialGlow(size: 280),
+                            ),
+                          Padding(
+                            padding: EdgeInsets.fromLTRB(
+                              DamchinSpacing.pageMargin,
+                              DamchinSpacing.gutterSm,
+                              DamchinSpacing.pageMargin,
+                              bottomSafePadding,
+                            ),
+                            child: bottomZoneChild!,
                           ),
-                        Padding(
-                          padding: EdgeInsets.fromLTRB(
-                            DamchinSpacing.pageMargin,
-                            DamchinSpacing.gutterSm,
-                            DamchinSpacing.pageMargin,
-                            bottomSafePadding,
-                          ),
-                          child: bottomZoneChild,
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
                   ),
-                ),
               ],
             ),
             if (bottomNavigationBar != null)

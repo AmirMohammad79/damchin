@@ -240,14 +240,14 @@ final focusControllerProvider =
     NotifierProvider<FocusController, FocusState>(FocusController.new);
 
 final linkedFocusTaskProvider = Provider<TaskWithDetails?>((ref) {
-  final focusState = ref.watch(focusControllerProvider);
+  final linkedTaskId = ref.watch(focusControllerProvider.select((s) => s.linkedTaskId));
   final tasks = ref.watch(allActiveTasksProvider).valueOrNull ?? const [];
   final activeTasks = tasks.where((t) => !t.task.isCompleted).toList();
   if (activeTasks.isEmpty) return null;
 
-  if (focusState.linkedTaskId != null) {
+  if (linkedTaskId != null) {
     for (final t in activeTasks) {
-      if (t.task.id == focusState.linkedTaskId) return t;
+      if (t.task.id == linkedTaskId) return t;
     }
   }
   for (final t in activeTasks) {

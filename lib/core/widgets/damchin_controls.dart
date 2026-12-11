@@ -146,12 +146,16 @@ class DamchinAnimatedProgressRing extends StatelessWidget {
           child: Stack(
             alignment: Alignment.center,
             children: [
-              CustomPaint(
-                size: Size(size, size),
-                painter: _RingPainter(
-                  progress: animatedValue,
-                  strokeWidth: strokeWidth,
-                  isRtl: isRtl,
+              RepaintBoundary(
+                child: CustomPaint(
+                  size: Size(size, size),
+                  isComplex: true,
+                  willChange: true,
+                  painter: _RingPainter(
+                    progress: animatedValue,
+                    strokeWidth: strokeWidth,
+                    isRtl: isRtl,
+                  ),
                 ),
               ),
               if (child != null) child,
@@ -175,6 +179,31 @@ class _RingPainter extends CustomPainter {
     required this.isRtl,
   });
 
+  static Size? _cachedSize;
+  static double? _cachedStroke;
+  static Shader? _cachedShader;
+
+  static Shader _resolveShader(Size size, double strokeWidth, Rect rect) {
+    if (_cachedShader != null &&
+        _cachedSize == size &&
+        _cachedStroke == strokeWidth) {
+      return _cachedShader!;
+    }
+    _cachedSize = size;
+    _cachedStroke = strokeWidth;
+    _cachedShader = const SweepGradient(
+      colors: [
+        DamchinColors.periwinkleStart,
+        DamchinColors.violetMid,
+        DamchinColors.violetBloom,
+        DamchinColors.periwinkleStart,
+      ],
+      stops: [0.0, 0.45, 0.85, 1.0],
+      transform: GradientRotation(-math.pi / 2),
+    ).createShader(rect);
+    return _cachedShader!;
+  }
+
   @override
   void paint(Canvas canvas, Size size) {
     final center = Offset(size.width / 2, size.height / 2);
@@ -194,29 +223,19 @@ class _RingPainter extends CustomPainter {
 
     const startAngle = -math.pi / 2;
     final sweepAngle = (isRtl ? -1 : 1) * 2 * math.pi * progress;
+    final shader = _resolveShader(size, strokeWidth, rect);
 
-    final shader = const SweepGradient(
-      colors: [
-        DamchinColors.periwinkleStart,
-        DamchinColors.violetMid,
-        DamchinColors.violetBloom,
-        DamchinColors.periwinkleStart,
-      ],
-      stops: [0.0, 0.45, 0.85, 1.0],
-      transform: GradientRotation(-math.pi / 2),
-    ).createShader(rect);
-
+    // Lightweight translucent outer glow instead of expensive MaskFilter.blur.
     canvas.drawArc(
       rect,
       startAngle,
       sweepAngle,
       false,
       Paint()
-        ..shader = shader
+        ..color = DamchinColors.violetBloom.withValues(alpha: 0.22)
         ..style = PaintingStyle.stroke
-        ..strokeWidth = strokeWidth
-        ..strokeCap = StrokeCap.round
-        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 8),
+        ..strokeWidth = strokeWidth + 5
+        ..strokeCap = StrokeCap.round,
     );
 
     canvas.drawArc(

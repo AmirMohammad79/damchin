@@ -55,10 +55,114 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final overview = ref.watch(todayOverviewProvider);
     final topThree = ref.watch(topThreePrioritiesProvider);
     final groupedAsync = ref.watch(groupedTodayTasksProvider);
-    final filterState = ref.watch(todayFilterProvider);
+    final filterMode = ref.watch(todayFilterProvider.select((s) => s.mode));
+    final hasSearchQuery = ref.watch(todayFilterProvider.select((s) => s.searchQuery.isNotEmpty));
+    final dateSubtitle =
+        '${DamchinFormatters.formatFullDayDate(context, DateTime.now())} • ${l10n.onDeviceOnly}';
+
+    final bottomSlivers = <Widget>[
+      if (topThree.isNotEmpty)
+        SliverToBoxAdapter(
+          child: Padding(
+            padding: const EdgeInsets.only(bottom: DamchinSpacing.gutterLg),
+            child: RepaintBoundary(
+              child: _TopThreePrioritiesStrip(
+                items: topThree,
+                onItemTap: (item) => showDamchinTaskEditorSheet(
+                  context,
+                  existingTask: item,
+                ),
+              ),
+            ),
+          ),
+        ),
+      if (filterMode != TodayFilterMode.all)
+        SliverToBoxAdapter(
+          child: Padding(
+            padding: const EdgeInsets.only(bottom: DamchinSpacing.gutterMd),
+            child: _ActiveFilterBanner(
+              mode: filterMode,
+              onClear: () => ref
+                  .read(todayFilterProvider.notifier)
+                  .setFilterMode(TodayFilterMode.all),
+            ),
+          ),
+        ),
+      ...groupedAsync.when(
+        loading: () => const [
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: EdgeInsets.symmetric(vertical: 40),
+              child: Center(child: CircularProgressIndicator()),
+            ),
+          ),
+        ],
+        error: (err, _) => [
+          SliverToBoxAdapter(
+            child: NeoCard(
+              child: Text(
+                err.toString(),
+                style: context.textTheme.bodyMedium?.copyWith(
+                  color: context.colorScheme.error,
+                ),
+              ),
+            ),
+          ),
+        ],
+        data: (grouped) {
+          if (grouped.isEmpty) {
+            return [
+              SliverToBoxAdapter(
+                child: _EmptyTodayState(
+                  onCreateTask: () => showDamchinTaskEditorSheet(context),
+                ),
+              ),
+            ];
+          }
+
+          final entries = _flattenGroupedTasks(l10n, grouped);
+          return [
+            SliverList.builder(
+              itemCount: entries.length,
+              itemBuilder: (context, index) {
+                final entry = entries[index];
+                if (entry.headerLabel != null) {
+                  return Padding(
+                    padding: EdgeInsets.only(
+                      top: entry.hasTopGap ? DamchinSpacing.gutterLg - 10 : 0,
+                      bottom: 10,
+                    ),
+                    child: Text(
+                      entry.headerLabel!,
+                      style: context.textTheme.labelMedium?.copyWith(
+                        color: context.damchinTokens.lightZoneTextSecondary,
+                      ),
+                    ),
+                  );
+                }
+                final item = entry.task!;
+                return Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: RepaintBoundary(
+                    child: _TodayTaskCard(
+                      key: ValueKey(item.task.id),
+                      item: item,
+                      onToggle: (done) => _toggleTask(item, done),
+                      onTap: () => showDamchinTaskEditorSheet(
+                        context,
+                        existingTask: item,
+                      ),
+                    ),
+                  ),
+                );
+              },
+            ),
+          ];
+        },
+      ),
+    ];
 
     return DamchinDualToneScaffold(
       polarity: DualTonePolarity.darkTopLightBottom,
@@ -98,7 +202,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
                         const SizedBox(width: 6),
                         Flexible(
                           child: Text(
-                            '${DamchinFormatters.formatFullDayDate(context, DateTime.now())} • ${l10n.onDeviceOnly}',
+                            dateSubtitle,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: context.textTheme.bodySmall?.copyWith(
@@ -119,7 +223,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
                 icon: Icon(
                   Icons.tune_rounded,
                   size: 20,
-                  color: filterState.mode == TodayFilterMode.all
+                  color: filterMode == TodayFilterMode.all
                       ? DamchinColors.pureWhite
                       : DamchinColors.violetBloom,
                 ),
@@ -169,7 +273,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
                     ),
                   ),
                 ),
-                if (filterState.searchQuery.isNotEmpty)
+                if (hasSearchQuery)
                   GestureDetector(
                     onTap: () {
                       _searchController.clear();
@@ -201,104 +305,52 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
             ),
           ),
           const SizedBox(height: DamchinSpacing.gutterLg),
-          _DailyOverviewHeroCard(overview: overview),
+          const RepaintBoundary(child: _DailyOverviewHeroCard()),
         ],
       ),
-      bottomZoneChild: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          if (topThree.isNotEmpty) ...[
-            _TopThreePrioritiesStrip(
-              items: topThree,
-              onItemTap: (item) => showDamchinTaskEditorSheet(
-                context,
-                existingTask: item,
-              ),
-            ),
-            const SizedBox(height: DamchinSpacing.gutterLg),
-          ],
-          if (filterState.mode != TodayFilterMode.all) ...[
-            _ActiveFilterBanner(
-              mode: filterState.mode,
-              onClear: () => ref
-                  .read(todayFilterProvider.notifier)
-                  .setFilterMode(TodayFilterMode.all),
-            ),
-            const SizedBox(height: DamchinSpacing.gutterMd),
-          ],
-          groupedAsync.when(
-            loading: () => const Padding(
-              padding: EdgeInsets.symmetric(vertical: 40),
-              child: Center(child: CircularProgressIndicator()),
-            ),
-            error: (err, _) => NeoCard(
-              child: Text(
-                err.toString(),
-                style: context.textTheme.bodyMedium?.copyWith(
-                  color: context.colorScheme.error,
-                ),
-              ),
-            ),
-            data: (grouped) {
-              if (grouped.isEmpty) {
-                return _EmptyTodayState(
-                  onCreateTask: () => showDamchinTaskEditorSheet(context),
-                );
-              }
-              return Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  if (grouped.morning.isNotEmpty)
-                    _TaskTimeGroup(
-                      label: l10n.groupMorning,
-                      tasks: grouped.morning,
-                      onToggle: _toggleTask,
-                      onTapTask: (t) => showDamchinTaskEditorSheet(
-                        context,
-                        existingTask: t,
-                      ),
-                    ),
-                  if (grouped.afternoon.isNotEmpty) ...[
-                    const SizedBox(height: DamchinSpacing.gutterLg),
-                    _TaskTimeGroup(
-                      label: l10n.groupAfternoon,
-                      tasks: grouped.afternoon,
-                      onToggle: _toggleTask,
-                      onTapTask: (t) => showDamchinTaskEditorSheet(
-                        context,
-                        existingTask: t,
-                      ),
-                    ),
-                  ],
-                  if (grouped.evening.isNotEmpty) ...[
-                    const SizedBox(height: DamchinSpacing.gutterLg),
-                    _TaskTimeGroup(
-                      label: l10n.groupEvening,
-                      tasks: grouped.evening,
-                      onToggle: _toggleTask,
-                      onTapTask: (t) => showDamchinTaskEditorSheet(
-                        context,
-                        existingTask: t,
-                      ),
-                    ),
-                  ],
-                ],
-              );
-            },
-          ),
-        ],
-      ),
+      bottomSlivers: bottomSlivers,
     );
+  }
+
+  List<_TodaySliverEntry> _flattenGroupedTasks(
+    AppLocalizations l10n,
+    GroupedTodayTasks grouped,
+  ) {
+    final entries = <_TodaySliverEntry>[];
+    void addGroup(String label, List<TaskWithDetails> items) {
+      if (items.isEmpty) return;
+      entries.add(_TodaySliverEntry.header(label, hasTopGap: entries.isNotEmpty));
+      for (final item in items) {
+        entries.add(_TodaySliverEntry.task(item));
+      }
+    }
+
+    addGroup(l10n.groupMorning, grouped.morning);
+    addGroup(l10n.groupAfternoon, grouped.afternoon);
+    addGroup(l10n.groupEvening, grouped.evening);
+    return entries;
   }
 }
 
-class _DailyOverviewHeroCard extends StatelessWidget {
-  final TodayOverviewSummary overview;
+class _TodaySliverEntry {
+  final String? headerLabel;
+  final bool hasTopGap;
+  final TaskWithDetails? task;
 
-  const _DailyOverviewHeroCard({required this.overview});
+  const _TodaySliverEntry.header(this.headerLabel, {required this.hasTopGap})
+      : task = null;
+
+  const _TodaySliverEntry.task(this.task)
+      : headerLabel = null,
+        hasTopGap = false;
+}
+
+class _DailyOverviewHeroCard extends ConsumerWidget {
+  const _DailyOverviewHeroCard();
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final overview = ref.watch(todayOverviewProvider);
     final l10n = AppLocalizations.of(context);
     final percentText = DamchinFormatters.formatDigits(
       context,
@@ -500,54 +552,13 @@ class _TopThreePrioritiesStrip extends StatelessWidget {
   }
 }
 
-class _TaskTimeGroup extends StatelessWidget {
-  final String label;
-  final List<TaskWithDetails> tasks;
-  final Future<void> Function(TaskWithDetails, bool) onToggle;
-  final ValueChanged<TaskWithDetails> onTapTask;
-
-  const _TaskTimeGroup({
-    required this.label,
-    required this.tasks,
-    required this.onToggle,
-    required this.onTapTask,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final tokens = context.damchinTokens;
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Text(
-          label,
-          style: context.textTheme.labelMedium?.copyWith(
-            color: tokens.lightZoneTextSecondary,
-          ),
-        ),
-        const SizedBox(height: 10),
-        ...tasks.map(
-          (item) => Padding(
-            padding: const EdgeInsets.only(bottom: 10),
-            child: _TodayTaskCard(
-              item: item,
-              onToggle: (done) => onToggle(item, done),
-              onTap: () => onTapTask(item),
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-}
-
 class _TodayTaskCard extends StatelessWidget {
   final TaskWithDetails item;
   final ValueChanged<bool> onToggle;
   final VoidCallback onTap;
 
   const _TodayTaskCard({
+    super.key,
     required this.item,
     required this.onToggle,
     required this.onTap,

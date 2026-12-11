@@ -76,4 +76,24 @@ void main() {
     expect(restoredHabits.length, 1);
     expect(restoredHabits.first.habit.streakDays, 1);
   });
+
+  test('watchSpacesWithCounts reacts accurately to task creation and completion', () async {
+    await db.upsertTaskWithSubtasks(
+      TasksCompanion.insert(
+        id: 't_space_1',
+        title: 'Task in work',
+        spaceId: 'space_work',
+      ),
+      const [],
+    );
+
+    var spaces = await db.watchSpacesWithCounts().first;
+    expect(spaces.firstWhere((s) => s.space.id == 'space_work').taskCount, 1);
+    expect(spaces.firstWhere((s) => s.space.systemKey == 'archive').taskCount, 0);
+
+    await db.toggleTaskCompletion('t_space_1', true);
+    spaces = await db.watchSpacesWithCounts().first;
+    expect(spaces.firstWhere((s) => s.space.id == 'space_work').taskCount, 0);
+    expect(spaces.firstWhere((s) => s.space.systemKey == 'archive').taskCount, 1);
+  });
 }

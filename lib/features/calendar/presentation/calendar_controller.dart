@@ -124,16 +124,47 @@ abstract final class DamchinCalendarGridBuilder {
   }) {
     if (mode == CalendarViewMode.week) {
       final offsetToStart = isFa ? (anchorDate.weekday + 1) % 7 : anchorDate.weekday - 1;
-      final weekStart = anchorDate.subtract(Duration(days: offsetToStart));
+      final weekStart = DateTime(anchorDate.year, anchorDate.month, anchorDate.day - offsetToStart);
+
+      if (!isFa) {
+        return List.generate(7, (i) {
+          final d = DateTime(weekStart.year, weekStart.month, weekStart.day + i);
+          final key = DamchinDatabase.toDateKey(d);
+          return CalendarDayCell(
+            date: d,
+            displayDay: d.day,
+            isCurrentMonth: true,
+            isWeekend: i == 5 || i == 6,
+            indicatorDotColor: resolveDotColor(tasksByDateKey[key] ?? const []),
+          );
+        });
+      }
+
+      final jStart = Jalali.fromDateTime(weekStart);
+      var jYear = jStart.year;
+      var jMonth = jStart.month;
+      var jDay = jStart.day;
+      var jMonthLen = jStart.monthLength;
 
       return List.generate(7, (i) {
         final d = DateTime(weekStart.year, weekStart.month, weekStart.day + i);
         final key = DamchinDatabase.toDateKey(d);
+        final displayDay = jDay;
+        jDay++;
+        if (jDay > jMonthLen) {
+          jDay = 1;
+          jMonth++;
+          if (jMonth > 12) {
+            jMonth = 1;
+            jYear++;
+          }
+          jMonthLen = Jalali(jYear, jMonth, 1).monthLength;
+        }
         return CalendarDayCell(
           date: d,
-          displayDay: isFa ? Jalali.fromDateTime(d).day : d.day,
+          displayDay: displayDay,
           isCurrentMonth: true,
-          isWeekend: isFa ? i == 6 : (i == 5 || i == 6),
+          isWeekend: i == 6,
           indicatorDotColor: resolveDotColor(tasksByDateKey[key] ?? const []),
         );
       });
@@ -147,14 +178,30 @@ abstract final class DamchinCalendarGridBuilder {
       final daysInMonth = firstOfMonth.monthLength;
       final totalCells = ((leadingEmpty + daysInMonth + 6) ~/ 7) * 7;
 
+      final prevYear = jAnchor.month == 1 ? jAnchor.year - 1 : jAnchor.year;
+      final prevMonth = jAnchor.month == 1 ? 12 : jAnchor.month - 1;
+      final prevMonthLen = Jalali(prevYear, prevMonth, 1).monthLength;
+
       return List.generate(totalCells, (i) {
-        final d = firstDate.add(Duration(days: i - leadingEmpty));
-        final j = Jalali.fromDateTime(d);
+        final offsetFromFirst = i - leadingEmpty;
+        final d = DateTime(firstDate.year, firstDate.month, firstDate.day + offsetFromFirst);
         final key = DamchinDatabase.toDateKey(d);
+        final int displayDay;
+        final bool isCurrentMonth;
+        if (offsetFromFirst < 0) {
+          displayDay = prevMonthLen + 1 + offsetFromFirst;
+          isCurrentMonth = false;
+        } else if (offsetFromFirst < daysInMonth) {
+          displayDay = offsetFromFirst + 1;
+          isCurrentMonth = true;
+        } else {
+          displayDay = offsetFromFirst - daysInMonth + 1;
+          isCurrentMonth = false;
+        }
         return CalendarDayCell(
           date: d,
-          displayDay: j.day,
-          isCurrentMonth: j.month == jAnchor.month,
+          displayDay: displayDay,
+          isCurrentMonth: isCurrentMonth,
           isWeekend: (i % 7) == 6,
           indicatorDotColor: resolveDotColor(tasksByDateKey[key] ?? const []),
         );
@@ -180,6 +227,32 @@ abstract final class DamchinCalendarGridBuilder {
   }
 }
 
+final calendarCellsProvider = Provider.family<List<CalendarDayCell>, bool>((ref, isFa) {
+  final viewMode = ref.watch(calendarControllerProvider.select((s) => s.viewMode));
+  final periodAnchor = ref.watch(
+    calendarControllerProvider.select((s) {
+      final d = s.selectedDate;
+      if (s.viewMode == CalendarViewMode.week) {
+        final offset = isFa ? (d.weekday + 1) % 7 : d.weekday - 1;
+        return DateTime(d.year, d.month, d.day - offset);
+      }
+      if (isFa) {
+        final j = Jalali.fromDateTime(d);
+        return Jalali(j.year, j.month, 1).toDateTime();
+      }
+      return DateTime(d.year, d.month, 1);
+    }),
+  );
+  final tasksByDate = ref.watch(tasksByDateKeyProvider);
+
+  return DamchinCalendarGridBuilder.buildCells(
+    anchorDate: periodAnchor,
+    mode: viewMode,
+    isFa: isFa,
+    tasksByDateKey: tasksByDate,
+  );
+});
+
 final tasksByDateKeyProvider = Provider<Map<String, List<TaskWithDetails>>>((ref) {
   final allTasks = ref.watch(allActiveTasksProvider).valueOrNull ?? const [];
   final map = <String, List<TaskWithDetails>>{};
@@ -192,7 +265,7 @@ final tasksByDateKeyProvider = Provider<Map<String, List<TaskWithDetails>>>((ref
 });
 
 final selectedDayScheduledTasksProvider = Provider<List<TaskWithDetails>>((ref) {
-  final selected = ref.watch(calendarControllerProvider).selectedDate;
+  final selected = ref.watch(calendarControllerProvider.select((s) => s.selectedDate));
   final byDate = ref.watch(tasksByDateKeyProvider);
   final list = (byDate[DamchinDatabase.toDateKey(selected)] ?? const [])
       .where((e) => e.task.startMinuteOfDay != null)

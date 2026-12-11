@@ -33,6 +33,41 @@ abstract final class DamchinAssets {
   static const String streakFlame = '$_base/23_streak_flame.svg';
   static const String focusRain = '$_base/24_focus_rain.svg';
   static const String priorityPin = '$_base/25_priority_pin.svg';
+
+  static const List<String> _precacheList = [
+    brandVaultLogo,
+    navToday,
+    navCalendar,
+    navFocus,
+    navSpaces,
+    taskAlarm,
+    taskRepeat,
+    streakFlame,
+    focusRain,
+    spaceInbox,
+    spaceWork,
+    spaceStudy,
+    spaceHealth,
+    spacePersonal,
+    spaceArchive,
+    vaultShieldLock,
+    vaultFingerprint,
+    vaultBackupExport,
+    vaultBackupRestore,
+    vaultLocalStorage,
+  ];
+
+  static bool _precached = false;
+
+  static Future<void> precacheCoreVectors() async {
+    if (_precached) return;
+    _precached = true;
+    await Future.wait(
+      _precacheList.map((asset) => SvgAssetLoader(asset).loadBytes(null).catchError((_) => throw StateError('ignore'))).map(
+        (f) => f.then<void>((_) {}, onError: (_) {}),
+      ),
+    );
+  }
 }
 
 class DamchinVectorIcon extends StatelessWidget {

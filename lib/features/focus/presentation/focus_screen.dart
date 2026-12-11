@@ -1,4 +1,3 @@
-import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:damchin/core/l10n/app_localizations.dart';
@@ -115,7 +114,11 @@ class FocusScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final tokens = context.damchinTokens;
-    final focus = ref.watch(focusControllerProvider);
+    final preset = ref.watch(focusControllerProvider.select((s) => s.preset));
+    final isRunning = ref.watch(focusControllerProvider.select((s) => s.isRunning));
+    final rainSoundEnabled = ref.watch(focusControllerProvider.select((s) => s.rainSoundEnabled));
+    final hapticEnabled = ref.watch(focusControllerProvider.select((s) => s.hapticEnabled));
+    final keepAwakeEnabled = ref.watch(focusControllerProvider.select((s) => s.keepAwakeEnabled));
     final controller = ref.read(focusControllerProvider.notifier);
     final linkedTask = ref.watch(linkedFocusTaskProvider);
 
@@ -170,19 +173,19 @@ class FocusScreen extends ConsumerWidget {
               children: [
                 _PresetPill(
                   label: l10n.presetClassic,
-                  isSelected: focus.preset == FocusPreset.classic25,
+                  isSelected: preset == FocusPreset.classic25,
                   onTap: () => controller.selectPreset(FocusPreset.classic25),
                 ),
                 const SizedBox(width: 8),
                 _PresetPill(
                   label: l10n.presetDeep,
-                  isSelected: focus.preset == FocusPreset.deep50,
+                  isSelected: preset == FocusPreset.deep50,
                   onTap: () => controller.selectPreset(FocusPreset.deep50),
                 ),
                 const SizedBox(width: 8),
                 _PresetPill(
                   label: l10n.presetFreeflow,
-                  isSelected: focus.preset == FocusPreset.freeflow,
+                  isSelected: preset == FocusPreset.freeflow,
                   onTap: () => controller.selectPreset(FocusPreset.freeflow),
                 ),
               ],
@@ -273,7 +276,7 @@ class FocusScreen extends ConsumerWidget {
               Expanded(
                 child: _FocusOfflineToggleTile(
                   label: l10n.toggleRainSound,
-                  isActive: focus.rainSoundEnabled,
+                  isActive: rainSoundEnabled,
                   activeIcon: const DamchinVectorIcon(DamchinAssets.focusRain, size: 20),
                   inactiveIcon: const DamchinVectorIcon(DamchinAssets.focusRain, size: 20),
                   onTap: controller.toggleRainSound,
@@ -283,7 +286,7 @@ class FocusScreen extends ConsumerWidget {
               Expanded(
                 child: _FocusOfflineToggleTile(
                   label: l10n.toggleHaptic,
-                  isActive: focus.hapticEnabled,
+                  isActive: hapticEnabled,
                   activeIcon: const Icon(Icons.vibration_rounded, size: 19, color: DamchinColors.pureWhite),
                   inactiveIcon: Icon(Icons.vibration_rounded, size: 19, color: context.colorScheme.primary),
                   onTap: controller.toggleHaptic,
@@ -293,7 +296,7 @@ class FocusScreen extends ConsumerWidget {
               Expanded(
                 child: _FocusOfflineToggleTile(
                   label: l10n.toggleKeepAwake,
-                  isActive: focus.keepAwakeEnabled,
+                  isActive: keepAwakeEnabled,
                   activeIcon: const Icon(Icons.light_mode_rounded, size: 19, color: DamchinColors.pureWhite),
                   inactiveIcon: Icon(Icons.light_mode_rounded, size: 19, color: tokens.routineBadgeText),
                   onTap: controller.toggleKeepAwake,
@@ -307,46 +310,7 @@ class FocusScreen extends ConsumerWidget {
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
           const SizedBox(height: 8),
-          ClipOval(
-            child: BackdropFilter(
-              filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
-              child: Container(
-                width: 240,
-                height: 240,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: const Color(0xB8181B38),
-                  border: Border.all(color: const Color(0x29FFFFFF), width: 1),
-                  boxShadow: const [
-                    BoxShadow(color: Color(0xA6080A1A), blurRadius: 48, offset: Offset(0, 18)),
-                  ],
-                ),
-                alignment: Alignment.center,
-                child: DamchinAnimatedProgressRing(
-                  progress: focus.progress,
-                  size: 220,
-                  strokeWidth: 12,
-                  centerChild: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        DamchinFormatters.formatTimerSeconds(context, focus.remainingSeconds),
-                        style: context.textTheme.displayLarge?.copyWith(color: DamchinColors.pureWhite),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        l10n.focusSessionProgress(
-                          DamchinFormatters.formatDigits(context, focus.currentSession),
-                          DamchinFormatters.formatDigits(context, focus.totalSessions),
-                        ),
-                        style: context.textTheme.labelMedium?.copyWith(color: DamchinColors.lavenderMuted),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ),
+          const RepaintBoundary(child: _FocusTimerOrb()),
           const SizedBox(height: 28),
           Row(
             mainAxisAlignment: MainAxisAlignment.center,
@@ -369,15 +333,15 @@ class FocusScreen extends ConsumerWidget {
                     border: Border.all(color: DamchinColors.pureWhite.withValues(alpha: 0.35), width: 1.2),
                     boxShadow: [
                       BoxShadow(
-                        color: DamchinColors.violetMid.withValues(alpha: 0.48),
-                        blurRadius: 32,
-                        offset: const Offset(0, 14),
+                        color: DamchinColors.violetMid.withValues(alpha: 0.42),
+                        blurRadius: 20,
+                        offset: const Offset(0, 10),
                       ),
                     ],
                   ),
                   alignment: Alignment.center,
                   child: Icon(
-                    focus.isRunning ? Icons.pause_rounded : Icons.play_arrow_rounded,
+                    isRunning ? Icons.pause_rounded : Icons.play_arrow_rounded,
                     size: 34,
                     color: DamchinColors.pureWhite,
                   ),
@@ -524,6 +488,57 @@ class _RecessedControlOrb extends StatelessWidget {
         ),
         alignment: Alignment.center,
         child: Icon(icon, size: 22, color: DamchinColors.lavenderMuted),
+      ),
+    );
+  }
+}
+
+class _FocusTimerOrb extends ConsumerWidget {
+  const _FocusTimerOrb();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final remainingSeconds = ref.watch(focusControllerProvider.select((s) => s.remainingSeconds));
+    final progress = ref.watch(focusControllerProvider.select((s) => s.progress));
+    final currentSession = ref.watch(focusControllerProvider.select((s) => s.currentSession));
+    final totalSessions = ref.watch(focusControllerProvider.select((s) => s.totalSessions));
+
+    return Container(
+      width: 240,
+      height: 240,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        gradient: const RadialGradient(
+          colors: [Color(0xE61F2347), Color(0xF2141730)],
+        ),
+        border: Border.all(color: const Color(0x29FFFFFF), width: 1),
+        boxShadow: const [
+          BoxShadow(color: Color(0x80080A1A), blurRadius: 28, offset: Offset(0, 14)),
+        ],
+      ),
+      alignment: Alignment.center,
+      child: DamchinAnimatedProgressRing(
+        progress: progress,
+        size: 220,
+        strokeWidth: 12,
+        centerChild: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              DamchinFormatters.formatTimerSeconds(context, remainingSeconds),
+              style: context.textTheme.displayLarge?.copyWith(color: DamchinColors.pureWhite),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              l10n.focusSessionProgress(
+                DamchinFormatters.formatDigits(context, currentSession),
+                DamchinFormatters.formatDigits(context, totalSessions),
+              ),
+              style: context.textTheme.labelMedium?.copyWith(color: DamchinColors.lavenderMuted),
+            ),
+          ],
+        ),
       ),
     );
   }
