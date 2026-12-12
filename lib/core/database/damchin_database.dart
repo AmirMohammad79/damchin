@@ -109,6 +109,14 @@ class TaskWithDetails {
   });
 
   int get completedSubtasksCount => subtasks.where((s) => s.isCompleted).length;
+
+  double get progressRatio {
+    if (task.isCompleted) return 1.0;
+    if (subtasks.isEmpty) return 0.0;
+    return (completedSubtasksCount / subtasks.length).clamp(0.0, 1.0);
+  }
+
+  int get progressPercent => (progressRatio * 100).round();
 }
 
 class SpaceWithCount {
@@ -253,7 +261,7 @@ class DamchinDatabase extends _$DamchinDatabase {
     await batch((b) => b.insertAllOnConflictUpdate(spaces, defaults));
   }
 
-  Stream<List<TaskWithDetails>> watchAllActiveTasks() {
+  Future<List<TaskWithDetails>> _fetchAllActiveTasks() async {
     final query = select(tasks).join([
       innerJoin(spaces, spaces.id.equalsExp(tasks.spaceId)),
     ])
@@ -264,30 +272,36 @@ class DamchinDatabase extends _$DamchinDatabase {
         OrderingTerm(expression: tasks.priority, mode: OrderingMode.desc),
       ]);
 
-    return query.watch().asyncMap((rows) async {
-      if (rows.isEmpty) return const <TaskWithDetails>[];
+    final rows = await query.get();
+    if (rows.isEmpty) return const <TaskWithDetails>[];
 
-      final taskIds = [for (final row in rows) row.readTable(tasks).id];
-      final allSubtasks = await (select(subtasks)
-            ..where((s) => s.taskId.isIn(taskIds))
-            ..orderBy([(t) => OrderingTerm(expression: t.sortOrder)]))
-          .get();
+    final taskIds = [for (final row in rows) row.readTable(tasks).id];
+    final allSubtasks = await (select(subtasks)
+          ..where((s) => s.taskId.isIn(taskIds))
+          ..orderBy([(t) => OrderingTerm(expression: t.sortOrder)]))
+        .get();
 
-      final groupedSubs = <String, List<Subtask>>{};
-      for (final sub in allSubtasks) {
-        groupedSubs.putIfAbsent(sub.taskId, () => []).add(sub);
-      }
+    final groupedSubs = <String, List<Subtask>>{};
+    for (final sub in allSubtasks) {
+      groupedSubs.putIfAbsent(sub.taskId, () => []).add(sub);
+    }
 
-      return rows.map((row) {
-        final task = row.readTable(tasks);
-        final space = row.readTable(spaces);
-        return TaskWithDetails(
-          task: task,
-          space: space,
-          subtasks: groupedSubs[task.id] ?? const [],
-        );
-      }).toList();
-    });
+    return rows.map((row) {
+      final task = row.readTable(tasks);
+      final space = row.readTable(spaces);
+      return TaskWithDetails(
+        task: task,
+        space: space,
+        subtasks: groupedSubs[task.id] ?? const [],
+      );
+    }).toList();
+  }
+
+  Stream<List<TaskWithDetails>> watchAllActiveTasks() {
+    return customSelect(
+      'SELECT 1',
+      readsFrom: {tasks, spaces, subtasks},
+    ).watch().asyncMap((_) => _fetchAllActiveTasks());
   }
 
   Stream<List<SpaceWithCount>> watchSpacesWithCounts() {

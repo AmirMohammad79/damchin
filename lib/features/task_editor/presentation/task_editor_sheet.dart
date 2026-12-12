@@ -9,12 +9,14 @@ import 'package:uuid/uuid.dart';
 import '../../../core/database/damchin_database.dart';
 import '../../../core/l10n/damchin_formatters.dart';
 import '../../../core/providers/damchin_providers.dart';
+import '../../../core/services/local_alarm_service.dart';
 import '../../../core/settings/app_settings_provider.dart';
 import '../../../core/theme/damchin_theme.dart';
 import '../../../core/theme/damchin_tokens.dart';
 import '../../../core/widgets/damchin_asset_icon.dart';
 import '../../../core/widgets/damchin_surfaces.dart';
 import '../../today/presentation/today_controller.dart';
+import 'task_copy_actions.dart';
 
 Future<DamchinTaskSaveResult?> showDamchinTaskEditorSheet(
   BuildContext context, {
@@ -24,8 +26,6 @@ Future<DamchinTaskSaveResult?> showDamchinTaskEditorSheet(
 }) async {
   final messenger = ScaffoldMessenger.maybeOf(context);
   final container = ProviderScope.containerOf(context, listen: false);
-  final l10n = AppLocalizations.of(context);
-  final isFa = Localizations.localeOf(context).languageCode == 'fa';
 
   final result = await showModalBottomSheet<DamchinTaskSaveResult>(
     context: context,
@@ -43,82 +43,12 @@ Future<DamchinTaskSaveResult?> showDamchinTaskEditorSheet(
   if (result == null) return null;
 
   container.read(recentlySavedTaskProvider.notifier).notifySaved(result);
-
-  if (messenger != null) {
-    final now = DateTime.now();
-    final today = DateTime(now.year, now.month, now.day);
-    final String message;
-
-    if (result.isDeleted) {
-      message = isFa
-          ? 'کار «${result.title}» حذف شد'
-          : 'Deleted "${result.title}"';
-    } else {
-      final d = result.scheduledDate!;
-      final targetDay = DateTime(d.year, d.month, d.day);
-      final isToday = targetDay == today;
-      final minute = result.startMinuteOfDay;
-      final groupName = minute == null || minute < 12 * 60
-          ? l10n.groupMorning
-          : minute < 17 * 60
-              ? l10n.groupAfternoon
-              : l10n.groupEvening;
-
-      if (isToday) {
-        message = isFa
-            ? '«${result.title}» در لیست امروز ($groupName) ثبت شد'
-            : 'Saved "${result.title}" to Today ($groupName)';
-      } else {
-        final dateText = isFa
-            ? DamchinFormatters.formatDigitsByLocale(
-                '${targetDay.year}/${targetDay.month}/${targetDay.day}',
-                isFa: true,
-              )
-            : '${targetDay.month}/${targetDay.day}';
-        message = isFa
-            ? '«${result.title}» برای $dateText ثبت شد'
-            : 'Scheduled "${result.title}" for $dateText';
-      }
-    }
-
-    messenger
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          behavior: SnackBarBehavior.floating,
-          margin: const EdgeInsets.fromLTRB(16, 0, 16, 92),
-          duration: const Duration(milliseconds: 2600),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(DamchinRadius.lg),
-          ),
-          backgroundColor: DamchinColors.midnightNavy,
-          content: Row(
-            children: [
-              Icon(
-                result.isDeleted
-                    ? Icons.delete_outline_rounded
-                    : Icons.check_circle_rounded,
-                size: 20,
-                color: result.isDeleted
-                    ? DamchinColors.urgentCoral
-                    : DamchinColors.doneEmerald,
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Text(
-                  message,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    color: DamchinColors.pureWhite,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      );
+  if (context.mounted) {
+    showDamchinTaskFeedbackSnackBar(
+      context,
+      result: result,
+      messenger: messenger,
+    );
   }
 
   return result;
@@ -173,11 +103,11 @@ class _DamchinTaskEditorSheetState extends ConsumerState<DamchinTaskEditorSheet>
   bool _showSubtaskInput = false;
   bool _isSaving = false;
   bool _showTitleError = false;
+  String? _inlineCopyNotice;
 
   final List<_EditableSubtask> _subtasks = [];
 
   bool get _isEditing => widget.existingTask != null;
-
   @override
   void initState() {
     super.initState();
@@ -216,7 +146,6 @@ class _DamchinTaskEditorSheetState extends ConsumerState<DamchinTaskEditorSheet>
       }
     }
   }
-
   @override
   void dispose() {
     _titleController.dispose();
@@ -225,7 +154,6 @@ class _DamchinTaskEditorSheetState extends ConsumerState<DamchinTaskEditorSheet>
     _titleFocusNode.dispose();
     super.dispose();
   }
-
   Future<void> _pickDate() async {
     final picked = await showDatePicker(
       context: context,
@@ -241,9 +169,11 @@ class _DamchinTaskEditorSheetState extends ConsumerState<DamchinTaskEditorSheet>
       context: context,
       initialTime: _alarmTime ?? TimeOfDay.now(),
     );
-    if (picked != null) setState(() => _alarmTime = picked);
+    if (picked != null) {
+      setState(() => _alarmTime = picked);
+      unawaited(ref.read(localAlarmServiceProvider).ensurePermissions());
+    }
   }
-
   Future<void> _pickLocalAttachment() async {
     final result = await FilePicker.platform.pickFiles();
     final path = result?.files.single.path;
@@ -275,10 +205,48 @@ class _DamchinTaskEditorSheetState extends ConsumerState<DamchinTaskEditorSheet>
     });
   }
 
-  Future<void> _saveTask({bool asDuplicate = false}) async {
-    if (_isSaving) return;
+  Future<void> _handleCopyAction() async {
     final title = _titleController.text.trim();
     if (title.isEmpty) {
+      HapticFeedback.vibrate();
+      setState(() => _showTitleError = true);
+      _titleFocusNode.requestFocus();
+      return;
+    }
+
+    final option = await showTaskCopyOptionsSheet(context, taskTitle: title);
+    if (option == null || !mounted) return;
+
+    switch (option) {
+      case TaskCopyOption.duplicateSameDay:
+        await _saveTask(asDuplicate: true, duplicateForTomorrow: false);
+      case TaskCopyOption.duplicateTomorrow:
+        await _saveTask(asDuplicate: true, duplicateForTomorrow: true);
+      case TaskCopyOption.copyToClipboard:
+        final l10n = AppLocalizations.of(context);
+        final clipboardText = buildTaskClipboardText(
+          title: title,
+          note: _noteController.text.trim(),
+          subtasks: _subtasks
+              .map((s) => (title: s.title, isCompleted: s.isCompleted))
+              .toList(),
+        );
+        await Clipboard.setData(ClipboardData(text: clipboardText));
+        HapticFeedback.lightImpact();
+        if (!mounted) return;
+        setState(() {
+          _inlineCopyNotice = l10n.copyClipboardSuccess(title);
+        });
+    }
+  }
+
+  Future<void> _saveTask({
+    bool asDuplicate = false,
+    bool duplicateForTomorrow = false,
+  }) async {
+    if (_isSaving) return;
+    final rawTitle = _titleController.text.trim();
+    if (rawTitle.isEmpty) {
       HapticFeedback.vibrate();
       setState(() => _showTitleError = true);
       _titleFocusNode.requestFocus();
@@ -291,16 +259,24 @@ class _DamchinTaskEditorSheetState extends ConsumerState<DamchinTaskEditorSheet>
     });
 
     try {
+      final isFa = Localizations.localeOf(context).languageCode == 'fa';
       final isNew = !_isEditing || asDuplicate;
       final taskId = isNew ? _uuid.v4() : widget.existingTask!.task.id;
+      final effectiveTitle = (asDuplicate && !duplicateForTomorrow)
+          ? formatTaskCopyTitle(rawTitle, isFa: isFa)
+          : rawTitle;
+      final now = DateTime.now();
+      final targetDate = duplicateForTomorrow
+          ? DateTime(now.year, now.month, now.day).add(const Duration(days: 1))
+          : _scheduledDate;
 
       DateTime? alarmDateTime;
       int? startMinute;
       if (_alarmTime != null) {
         alarmDateTime = DateTime(
-          _scheduledDate.year,
-          _scheduledDate.month,
-          _scheduledDate.day,
+          targetDate.year,
+          targetDate.month,
+          targetDate.day,
           _alarmTime!.hour,
           _alarmTime!.minute,
         );
@@ -309,7 +285,7 @@ class _DamchinTaskEditorSheetState extends ConsumerState<DamchinTaskEditorSheet>
 
       final companion = TasksCompanion(
         id: drift.Value(taskId),
-        title: drift.Value(title),
+        title: drift.Value(effectiveTitle),
         note: drift.Value(_noteController.text.trim()),
         spaceId: drift.Value(_selectedSpaceId),
         priority: drift.Value(_priority),
@@ -318,7 +294,7 @@ class _DamchinTaskEditorSheetState extends ConsumerState<DamchinTaskEditorSheet>
         isCompleted: drift.Value(
           asDuplicate ? false : (widget.existingTask?.task.isCompleted ?? false),
         ),
-        scheduledDate: drift.Value(_scheduledDate),
+        scheduledDate: drift.Value(targetDate),
         startMinuteOfDay: drift.Value(startMinute),
         durationMinutes: drift.Value(_durationMinutes),
         alarmTime: drift.Value(alarmDateTime),
@@ -342,17 +318,21 @@ class _DamchinTaskEditorSheetState extends ConsumerState<DamchinTaskEditorSheet>
       final db = ref.read(damchinDatabaseProvider);
       final alarms = ref.read(localAlarmServiceProvider);
       final alarmsEnabled = ref.read(appSettingsProvider).localAlarmsEnabled;
+      final noteText = _noteController.text.trim();
 
       await db.upsertTaskWithSubtasks(companion, subCompanions);
 
       // Schedule or cancel alarm without blocking sheet dismissal.
       if (alarmsEnabled && alarmDateTime != null) {
         unawaited(
-          alarms.scheduleTaskAlarm(
+          _scheduleAlarmInBackground(
+            alarms: alarms,
             taskId: taskId,
-            title: title,
-            body: _noteController.text.trim(),
+            title: effectiveTitle,
+            body: noteText,
             alarmTime: alarmDateTime,
+            repeatRule: _repeatRule,
+            isPersian: isFa,
           ),
         );
       } else if (_isEditing && !asDuplicate) {
@@ -364,11 +344,13 @@ class _DamchinTaskEditorSheetState extends ConsumerState<DamchinTaskEditorSheet>
         Navigator.of(context).pop(
           DamchinTaskSaveResult(
             taskId: taskId,
-            title: title,
-            scheduledDate: _scheduledDate,
+            title: effectiveTitle,
+            scheduledDate: targetDate,
             startMinuteOfDay: startMinute,
             spaceId: _selectedSpaceId,
             isNew: isNew,
+            isDuplicate: asDuplicate,
+            isForTomorrow: duplicateForTomorrow,
           ),
         );
       }
@@ -377,6 +359,26 @@ class _DamchinTaskEditorSheetState extends ConsumerState<DamchinTaskEditorSheet>
         setState(() => _isSaving = false);
       }
     }
+  }
+
+  Future<void> _scheduleAlarmInBackground({
+    required LocalAlarmService alarms,
+    required String taskId,
+    required String title,
+    required String body,
+    required DateTime alarmTime,
+    required String repeatRule,
+    required bool isPersian,
+  }) async {
+    await alarms.ensurePermissions();
+    await alarms.scheduleTaskAlarm(
+      taskId: taskId,
+      title: title,
+      body: body,
+      alarmTime: alarmTime,
+      repeatRule: repeatRule,
+      isPersian: isPersian,
+    );
   }
 
   Future<void> _deleteTask() async {
@@ -395,6 +397,53 @@ class _DamchinTaskEditorSheetState extends ConsumerState<DamchinTaskEditorSheet>
         ),
       );
     }
+  }
+
+  InputDecoration _borderedDecoration(
+    BuildContext context, {
+    required String hintText,
+    required IconData prefixIcon,
+    bool hasError = false,
+    EdgeInsetsGeometry contentPadding = const EdgeInsets.symmetric(
+      horizontal: 14,
+      vertical: 14,
+    ),
+  }) {
+    final tokens = context.damchinTokens;
+    final restBorder = OutlineInputBorder(
+      borderRadius: BorderRadius.circular(DamchinRadius.lg),
+      borderSide: BorderSide(
+        color: hasError ? DamchinColors.urgentCoral : tokens.neoCardBorder,
+        width: 1.3,
+      ),
+    );
+    final focusBorder = OutlineInputBorder(
+      borderRadius: BorderRadius.circular(DamchinRadius.lg),
+      borderSide: BorderSide(
+        color: hasError ? DamchinColors.urgentCoral : DamchinColors.violetMid,
+        width: 1.8,
+      ),
+    );
+
+    return InputDecoration(
+      filled: true,
+      fillColor: tokens.neoCardBg,
+      contentPadding: contentPadding,
+      hintText: hintText,
+      hintStyle: context.textTheme.bodyMedium?.copyWith(
+        color: hasError
+            ? DamchinColors.urgentCoral.withValues(alpha: 0.8)
+            : tokens.lightZoneTextSecondary.withValues(alpha: 0.72),
+      ),
+      prefixIcon: Icon(
+        prefixIcon,
+        size: 19,
+        color: hasError ? DamchinColors.urgentCoral : DamchinColors.violetMid,
+      ),
+      border: restBorder,
+      enabledBorder: restBorder,
+      focusedBorder: focusBorder,
+    );
   }
 
   @override
@@ -454,15 +503,36 @@ class _DamchinTaskEditorSheetState extends ConsumerState<DamchinTaskEditorSheet>
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
                             Expanded(
-                              child: Text(
-                                _isEditing
-                                    ? (isFa ? 'ویرایش کار' : 'Edit Task')
-                                    : (isFa ? 'کار جدید' : 'New Task'),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: context.textTheme.titleLarge?.copyWith(
-                                  color: tokens.lightZoneTextPrimary,
-                                ),
+                              child: Row(
+                                children: [
+                                  Container(
+                                    width: 34,
+                                    height: 34,
+                                    decoration: BoxDecoration(
+                                      gradient: DamchinColors.brandGradient,
+                                      borderRadius: BorderRadius.circular(DamchinRadius.md),
+                                    ),
+                                    child: Icon(
+                                      _isEditing ? Icons.edit_note_rounded : Icons.add_task_rounded,
+                                      size: 19,
+                                      color: DamchinColors.pureWhite,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 10),
+                                  Expanded(
+                                    child: Text(
+                                      _isEditing
+                                          ? (isFa ? 'ویرایش کار' : 'Edit Task')
+                                          : (isFa ? 'کار جدید' : 'New Task'),
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: context.textTheme.titleLarge?.copyWith(
+                                        color: tokens.lightZoneTextPrimary,
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                    ),
+                                  ),
+                                ],
                               ),
                             ),
                             const SizedBox(width: 8),
@@ -473,7 +543,15 @@ class _DamchinTaskEditorSheetState extends ConsumerState<DamchinTaskEditorSheet>
                             ),
                           ],
                         ),
-                        const SizedBox(height: 8),
+                        const SizedBox(height: 14),
+                        Text(
+                          l10n.taskTitleLabel,
+                          style: context.textTheme.labelMedium?.copyWith(
+                            color: tokens.lightZoneTextPrimary,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        const SizedBox(height: 6),
                         TextField(
                           key: const ValueKey('task_editor_title_field'),
                           controller: _titleController,
@@ -484,20 +562,20 @@ class _DamchinTaskEditorSheetState extends ConsumerState<DamchinTaskEditorSheet>
                               setState(() => _showTitleError = false);
                             }
                           },
-                          style: context.textTheme.headlineMedium?.copyWith(color: tokens.lightZoneTextPrimary),
-                          decoration: InputDecoration(
-                            border: InputBorder.none,
+                          style: context.textTheme.titleMedium?.copyWith(
+                            color: tokens.lightZoneTextPrimary,
+                            fontWeight: FontWeight.w600,
+                          ),
+                          decoration: _borderedDecoration(
+                            context,
                             hintText: l10n.taskTitleHint,
-                            hintStyle: context.textTheme.headlineMedium?.copyWith(
-                              color: _showTitleError
-                                  ? DamchinColors.urgentCoral
-                                  : tokens.lightZoneTextSecondary,
-                            ),
+                            prefixIcon: Icons.edit_outlined,
+                            hasError: _showTitleError,
                           ),
                         ),
                         if (_showTitleError)
                           Padding(
-                            padding: const EdgeInsets.only(bottom: 6),
+                            padding: const EdgeInsets.only(top: 6),
                             child: Text(
                               isFa
                                   ? 'لطفاً ابتدا عنوان کار را بنویسید'
@@ -508,20 +586,34 @@ class _DamchinTaskEditorSheetState extends ConsumerState<DamchinTaskEditorSheet>
                               ),
                             ),
                           ),
+                        const SizedBox(height: 12),
+                        Text(
+                          l10n.taskNoteLabel,
+                          style: context.textTheme.labelMedium?.copyWith(
+                            color: tokens.lightZoneTextPrimary,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        const SizedBox(height: 6),
                         TextField(
+                          key: const ValueKey('task_editor_note_field'),
                           controller: _noteController,
-                          maxLines: 2,
-                          style: context.textTheme.bodyMedium?.copyWith(color: tokens.lightZoneTextSecondary),
-                          decoration: InputDecoration(
-                            border: InputBorder.none,
-                            isDense: true,
+                          minLines: 2,
+                          maxLines: 4,
+                          style: context.textTheme.bodyMedium?.copyWith(
+                            color: tokens.lightZoneTextPrimary,
+                          ),
+                          decoration: _borderedDecoration(
+                            context,
                             hintText: l10n.taskNoteHint,
-                            hintStyle: context.textTheme.bodyMedium?.copyWith(
-                              color: tokens.lightZoneTextSecondary.withValues(alpha: 0.7),
+                            prefixIcon: Icons.notes_rounded,
+                            contentPadding: const EdgeInsets.symmetric(
+                              horizontal: 14,
+                              vertical: 12,
                             ),
                           ),
                         ),
-                        const SizedBox(height: 12),
+                        const SizedBox(height: 14),
                         RecessedContainer(
                           isDarkSurface: false,
                           borderRadius: DamchinRadius.lg,
@@ -594,26 +686,52 @@ class _DamchinTaskEditorSheetState extends ConsumerState<DamchinTaskEditorSheet>
                                 );
                               }),
                               if (_showSubtaskInput)
-                                Row(
-                                  children: [
-                                    Expanded(
-                                      child: TextField(
-                                        controller: _newSubtaskController,
-                                        autofocus: true,
-                                        onSubmitted: (_) => _addSubtaskFromInput(),
-                                        style: context.textTheme.bodyMedium,
-                                        decoration: InputDecoration(
-                                          isDense: true,
-                                          border: InputBorder.none,
-                                          hintText: l10n.addSubtask,
+                                Padding(
+                                  padding: const EdgeInsets.only(top: 6),
+                                  child: Row(
+                                    children: [
+                                      Expanded(
+                                        child: TextField(
+                                          controller: _newSubtaskController,
+                                          autofocus: true,
+                                          onSubmitted: (_) => _addSubtaskFromInput(),
+                                          style: context.textTheme.bodyMedium?.copyWith(
+                                            color: tokens.lightZoneTextPrimary,
+                                          ),
+                                          decoration: InputDecoration(
+                                            isDense: true,
+                                            filled: true,
+                                            fillColor: tokens.neoCardBg,
+                                            contentPadding: const EdgeInsets.symmetric(
+                                              horizontal: 12,
+                                              vertical: 10,
+                                            ),
+                                            hintText: l10n.addSubtask,
+                                            border: OutlineInputBorder(
+                                              borderRadius: BorderRadius.circular(DamchinRadius.md),
+                                              borderSide: BorderSide(color: tokens.neoCardBorder),
+                                            ),
+                                            enabledBorder: OutlineInputBorder(
+                                              borderRadius: BorderRadius.circular(DamchinRadius.md),
+                                              borderSide: BorderSide(color: tokens.neoCardBorder),
+                                            ),
+                                            focusedBorder: OutlineInputBorder(
+                                              borderRadius: BorderRadius.circular(DamchinRadius.md),
+                                              borderSide: const BorderSide(
+                                                color: DamchinColors.violetMid,
+                                                width: 1.5,
+                                              ),
+                                            ),
+                                          ),
                                         ),
                                       ),
-                                    ),
-                                    IconButton(
-                                      onPressed: _addSubtaskFromInput,
-                                      icon: Icon(Icons.check_circle_rounded, color: context.colorScheme.primary),
-                                    ),
-                                  ],
+                                      const SizedBox(width: 4),
+                                      IconButton(
+                                        onPressed: _addSubtaskFromInput,
+                                        icon: Icon(Icons.check_circle_rounded, color: context.colorScheme.primary),
+                                      ),
+                                    ],
+                                  ),
                                 )
                               else
                                 InkWell(
@@ -850,26 +968,71 @@ class _DamchinTaskEditorSheetState extends ConsumerState<DamchinTaskEditorSheet>
                   ),
                   child: SafeArea(
                     top: false,
-                    child: Row(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        DamchinCircleIconButton(
-                          isDarkGlass: false,
-                          onTap: _deleteTask,
-                          icon: Icon(Icons.delete_outline_rounded, size: 20, color: tokens.urgentBadgeText),
-                        ),
-                        const SizedBox(width: 8),
-                        DamchinCircleIconButton(
-                          isDarkGlass: false,
-                          onTap: () => _saveTask(asDuplicate: true),
-                          icon: Icon(Icons.content_copy_rounded, size: 19, color: tokens.lightZoneTextSecondary),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Damchin3DButton(
-                            label: l10n.saveOnDevice,
-                            icon: const Icon(Icons.save_outlined, size: 20, color: DamchinColors.pureWhite),
-                            onPressed: () => _saveTask(),
+                        if (_inlineCopyNotice != null)
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: 10),
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 12,
+                                vertical: 8,
+                              ),
+                              decoration: BoxDecoration(
+                                color: tokens.doneBadgeBg,
+                                borderRadius: BorderRadius.circular(DamchinRadius.md),
+                              ),
+                              child: Row(
+                                children: [
+                                  Icon(
+                                    Icons.assignment_turned_in_rounded,
+                                    size: 16,
+                                    color: tokens.doneBadgeText,
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Expanded(
+                                    child: Text(
+                                      _inlineCopyNotice!,
+                                      maxLines: 2,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: context.textTheme.labelSmall?.copyWith(
+                                        color: tokens.doneBadgeText,
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
                           ),
+                        Row(
+                          children: [
+                            if (_isEditing) ...[
+                              DamchinCircleIconButton(
+                                isDarkGlass: false,
+                                onTap: _deleteTask,
+                                icon: Icon(Icons.delete_outline_rounded, size: 20, color: tokens.urgentBadgeText),
+                              ),
+                              const SizedBox(width: 8),
+                              DamchinCircleIconButton(
+                                key: const ValueKey('task_editor_copy_btn'),
+                                isDarkGlass: false,
+                                tooltip: l10n.copyTaskTooltip,
+                                onTap: _handleCopyAction,
+                                icon: const Icon(Icons.content_copy_rounded, size: 19, color: DamchinColors.violetMid),
+                              ),
+                              const SizedBox(width: 12),
+                            ],
+                            Expanded(
+                              child: Damchin3DButton(
+                                label: l10n.saveOnDevice,
+                                icon: const Icon(Icons.save_outlined, size: 20, color: DamchinColors.pureWhite),
+                                onPressed: () => _saveTask(),
+                              ),
+                            ),
+                          ],
                         ),
                       ],
                     ),
