@@ -36,13 +36,19 @@ class SpacesHabitsScreen extends ConsumerWidget {
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (ctx) {
-        return Container(
-          constraints: BoxConstraints(maxHeight: MediaQuery.of(context).size.height * 0.72),
-          padding: const EdgeInsets.fromLTRB(20, 14, 20, 24),
-          decoration: BoxDecoration(
-            color: tokens.lightZoneBg,
-            borderRadius: const BorderRadius.vertical(top: Radius.circular(DamchinRadius.sheet)),
-          ),
+        return Align(
+          alignment: Alignment.bottomCenter,
+          child: ConstrainedBox(
+            constraints: BoxConstraints(
+              maxWidth: 600,
+              maxHeight: MediaQuery.sizeOf(context).height * 0.72,
+            ),
+            child: Container(
+              padding: const EdgeInsets.fromLTRB(20, 14, 20, 24),
+              decoration: BoxDecoration(
+                color: tokens.lightZoneBg,
+                borderRadius: const BorderRadius.vertical(top: Radius.circular(DamchinRadius.sheet)),
+              ),
           child: SafeArea(
             top: false,
             child: Column(
@@ -136,6 +142,8 @@ class SpacesHabitsScreen extends ConsumerWidget {
                   ),
               ],
             ),
+            ),
+          ),
           ),
         );
       },
@@ -154,13 +162,17 @@ class SpacesHabitsScreen extends ConsumerWidget {
       backgroundColor: Colors.transparent,
       builder: (ctx) {
         return Padding(
-          padding: EdgeInsets.only(bottom: MediaQuery.of(ctx).viewInsets.bottom),
-          child: Container(
-            padding: const EdgeInsets.fromLTRB(20, 14, 20, 24),
-            decoration: BoxDecoration(
-              color: tokens.lightZoneBg,
-              borderRadius: const BorderRadius.vertical(top: Radius.circular(DamchinRadius.sheet)),
-            ),
+          padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(ctx).bottom),
+          child: Align(
+            alignment: Alignment.bottomCenter,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 600),
+              child: Container(
+                padding: const EdgeInsets.fromLTRB(20, 14, 20, 24),
+                decoration: BoxDecoration(
+                  color: tokens.lightZoneBg,
+                  borderRadius: const BorderRadius.vertical(top: Radius.circular(DamchinRadius.sheet)),
+                ),
             child: SafeArea(
               top: false,
               child: Column(
@@ -193,7 +205,7 @@ class SpacesHabitsScreen extends ConsumerWidget {
                       style: context.textTheme.titleMedium?.copyWith(color: tokens.lightZoneTextPrimary),
                       decoration: InputDecoration(
                         border: InputBorder.none,
-                        hintText: isFa ? 'مثال: مطالعه ۲۰ صفحه آفلاین' : 'e.g., Read 20 pages offline',
+                        hintText: isFa ? 'مثال: ۲۰ صفحه کتاب‌خوانی' : 'e.g., Read 20 pages',
                       ),
                     ),
                   ),
@@ -211,6 +223,8 @@ class SpacesHabitsScreen extends ConsumerWidget {
                   ),
                 ],
               ),
+              ),
+            ),
             ),
           ),
         );
@@ -265,14 +279,6 @@ class SpacesHabitsScreen extends ConsumerWidget {
       topZoneChild: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              DamchinOfflinePill(label: l10n.statusOffline, onDarkSurface: false),
-              Icon(Icons.shield_outlined, size: 18, color: tokens.lightZoneTextPrimary),
-            ],
-          ),
-          const SizedBox(height: DamchinSpacing.gutterMd),
           Row(
             children: [
               Expanded(
@@ -331,48 +337,60 @@ class SpacesHabitsScreen extends ConsumerWidget {
             ),
             error: (e, _) => Text(e.toString()),
             data: (spaces) {
-              return GridView.builder(
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                itemCount: spaces.length,
-                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                  crossAxisCount: 3,
-                  mainAxisSpacing: 12,
-                  crossAxisSpacing: 12,
-                  childAspectRatio: 0.88,
-                ),
-                itemBuilder: (context, index) {
-                  final entry = spaces[index];
-                  final sp = entry.space;
-                  final title = isFa ? sp.titleFa : sp.titleEn;
-                  final countLabel = sp.systemKey == 'archive'
-                      ? l10n.archivedCount(DamchinFormatters.formatDigits(context, entry.taskCount))
-                      : l10n.tasksCount(DamchinFormatters.formatDigits(context, entry.taskCount));
+              final textScale = MediaQuery.textScalerOf(context).scale(14) / 14.0;
+              return LayoutBuilder(
+                builder: (context, constraints) {
+                  final maxW = constraints.maxWidth;
+                  final crossAxisCount = maxW < 300 ? 2 : (maxW >= 540 ? 4 : 3);
+                  const spacing = 12.0;
+                  final cellWidth = (maxW - spacing * (crossAxisCount - 1)) / crossAxisCount;
+                  final iconSize = cellWidth < 102 ? 40.0 : 50.0;
+                  final tileHeight = (iconSize + 36 + textScale * 36).clamp(112.0, 174.0);
 
-                  return NeoCard(
-                    borderRadius: 24,
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
-                    onTap: () => _openSpaceTasksSheet(context, ref, sp),
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        DamchinVectorIcon(sp.iconAsset, size: 52),
-                        const SizedBox(height: 6),
-                        Text(
-                          title,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: context.textTheme.titleMedium?.copyWith(color: tokens.lightZoneTextPrimary),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          countLabel,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: context.textTheme.labelSmall?.copyWith(color: tokens.lightZoneTextSecondary),
-                        ),
-                      ],
+                  return GridView.builder(
+                    shrinkWrap: true,
+                    physics: const NeverScrollableScrollPhysics(),
+                    itemCount: spaces.length,
+                    gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                      crossAxisCount: crossAxisCount,
+                      mainAxisSpacing: spacing,
+                      crossAxisSpacing: spacing,
+                      mainAxisExtent: tileHeight,
                     ),
+                    itemBuilder: (context, index) {
+                      final entry = spaces[index];
+                      final sp = entry.space;
+                      final title = isFa ? sp.titleFa : sp.titleEn;
+                      final countLabel = sp.systemKey == 'archive'
+                          ? l10n.archivedCount(DamchinFormatters.formatDigits(context, entry.taskCount))
+                          : l10n.tasksCount(DamchinFormatters.formatDigits(context, entry.taskCount));
+
+                      return NeoCard(
+                        borderRadius: 24,
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
+                        onTap: () => _openSpaceTasksSheet(context, ref, sp),
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            DamchinVectorIcon(sp.iconAsset, size: iconSize),
+                            const SizedBox(height: 6),
+                            Text(
+                              title,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: context.textTheme.titleMedium?.copyWith(color: tokens.lightZoneTextPrimary),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              countLabel,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: context.textTheme.labelSmall?.copyWith(color: tokens.lightZoneTextSecondary),
+                            ),
+                          ],
+                        ),
+                      );
+                    },
                   );
                 },
               );
@@ -384,12 +402,16 @@ class SpacesHabitsScreen extends ConsumerWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(
-                l10n.dailyHabitsTitle,
-                style: context.textTheme.titleLarge?.copyWith(color: DamchinColors.pureWhite),
+              Expanded(
+                child: Text(
+                  l10n.dailyHabitsTitle,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: context.textTheme.titleLarge?.copyWith(color: DamchinColors.pureWhite),
+                ),
               ),
+              const SizedBox(width: 8),
               Text(
                 l10n.currentWeek,
                 style: context.textTheme.labelSmall?.copyWith(color: DamchinColors.lavenderMuted),
@@ -415,7 +437,7 @@ class SpacesHabitsScreen extends ConsumerWidget {
                         child: Text(
                           isFa
                               ? 'اولین عادت روزانه خود را بسازید یا از قالب‌های زیر انتخاب کنید'
-                              : 'Create your first local habit or tap a template below',
+                              : 'Create your first habit or pick a template below',
                           style: context.textTheme.bodySmall?.copyWith(color: DamchinColors.lavenderMuted),
                         ),
                       ),
@@ -472,7 +494,9 @@ class SpacesHabitsScreen extends ConsumerWidget {
                                   ],
                                 ),
                                 const SizedBox(height: 10),
-                                Row(
+                                Wrap(
+                                  spacing: 8,
+                                  runSpacing: 6,
                                   children: weekDates.map((d) {
                                     final checked = item.isCompletedOn(d);
                                     return GestureDetector(
@@ -480,27 +504,24 @@ class SpacesHabitsScreen extends ConsumerWidget {
                                         HapticFeedback.selectionClick();
                                         ref.read(damchinDatabaseProvider).toggleHabitForDate(item.habit.id, d);
                                       },
-                                      child: Padding(
-                                        padding: const EdgeInsetsDirectional.only(end: 8),
-                                        child: AnimatedContainer(
-                                          duration: DamchinMotion.tabSwitch,
-                                          width: 13,
-                                          height: 13,
-                                          decoration: BoxDecoration(
-                                            shape: BoxShape.circle,
-                                            color: checked ? DamchinColors.violetMid : DamchinColors.midnightDeep,
-                                            border: checked
-                                                ? null
-                                                : Border.all(color: DamchinColors.darkOutlineVariant, width: 1.2),
-                                            boxShadow: checked
-                                                ? [
-                                                    BoxShadow(
-                                                      color: DamchinColors.violetMid.withValues(alpha: 0.80),
-                                                      blurRadius: 8,
-                                                    ),
-                                                  ]
-                                                : null,
-                                          ),
+                                      child: AnimatedContainer(
+                                        duration: DamchinMotion.tabSwitch,
+                                        width: 13,
+                                        height: 13,
+                                        decoration: BoxDecoration(
+                                          shape: BoxShape.circle,
+                                          color: checked ? DamchinColors.violetMid : DamchinColors.midnightDeep,
+                                          border: checked
+                                              ? null
+                                              : Border.all(color: DamchinColors.darkOutlineVariant, width: 1.2),
+                                          boxShadow: checked
+                                              ? [
+                                                  BoxShadow(
+                                                    color: DamchinColors.violetMid.withValues(alpha: 0.80),
+                                                    blurRadius: 8,
+                                                  ),
+                                                ]
+                                              : null,
                                         ),
                                       ),
                                     );

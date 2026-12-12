@@ -130,37 +130,39 @@ class FocusScreen extends ConsumerWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              DamchinOfflinePill(label: l10n.statusOffline, onDarkSurface: false),
-              Icon(Icons.shield_outlined, size: 18, color: tokens.lightZoneTextPrimary),
-            ],
-          ),
-          const SizedBox(height: DamchinSpacing.gutterMd),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(
-                l10n.focusTitle,
-                style: context.textTheme.headlineLarge?.copyWith(color: tokens.lightZoneTextPrimary),
-              ),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                decoration: BoxDecoration(
-                  color: tokens.neoCardBg,
-                  borderRadius: BorderRadius.circular(DamchinRadius.full),
-                  border: Border.all(color: tokens.neoCardBorder),
+              Expanded(
+                child: Text(
+                  l10n.focusTitle,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: context.textTheme.headlineLarge?.copyWith(color: tokens.lightZoneTextPrimary),
                 ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Icon(Icons.offline_pin_rounded, size: 14, color: DamchinColors.doneEmerald),
-                    const SizedBox(width: 5),
-                    Text(
-                      l10n.focusLocalBadge,
-                      style: context.textTheme.labelSmall?.copyWith(color: tokens.lightZoneTextSecondary),
-                    ),
-                  ],
+              ),
+              const SizedBox(width: 8),
+              Flexible(
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                  decoration: BoxDecoration(
+                    color: tokens.neoCardBg,
+                    borderRadius: BorderRadius.circular(DamchinRadius.full),
+                    border: Border.all(color: tokens.neoCardBorder),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(Icons.timer_outlined, size: 14, color: context.colorScheme.primary),
+                      const SizedBox(width: 5),
+                      Flexible(
+                        child: Text(
+                          l10n.focusLocalBadge,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: context.textTheme.labelSmall?.copyWith(color: tokens.lightZoneTextSecondary),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ],
@@ -311,7 +313,7 @@ class FocusScreen extends ConsumerWidget {
         children: [
           const SizedBox(height: 8),
           const RepaintBoundary(child: _FocusTimerOrb()),
-          const SizedBox(height: 28),
+          SizedBox(height: MediaQuery.sizeOf(context).height < 700 ? 18 : 28),
           Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
@@ -499,14 +501,18 @@ class _FocusTimerOrb extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
+    final size = MediaQuery.sizeOf(context);
+    final double orbSize = size.height < 700
+        ? (size.shortestSide * 0.50).clamp(176.0, 210.0)
+        : (size.shortestSide * 0.58).clamp(192.0, 240.0);
     final remainingSeconds = ref.watch(focusControllerProvider.select((s) => s.remainingSeconds));
     final progress = ref.watch(focusControllerProvider.select((s) => s.progress));
     final currentSession = ref.watch(focusControllerProvider.select((s) => s.currentSession));
     final totalSessions = ref.watch(focusControllerProvider.select((s) => s.totalSessions));
 
     return Container(
-      width: 240,
-      height: 240,
+      width: orbSize,
+      height: orbSize,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
         gradient: const RadialGradient(
@@ -520,24 +526,30 @@ class _FocusTimerOrb extends ConsumerWidget {
       alignment: Alignment.center,
       child: DamchinAnimatedProgressRing(
         progress: progress,
-        size: 220,
+        size: orbSize - 20,
         strokeWidth: 12,
-        centerChild: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              DamchinFormatters.formatTimerSeconds(context, remainingSeconds),
-              style: context.textTheme.displayLarge?.copyWith(color: DamchinColors.pureWhite),
+        centerChild: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  DamchinFormatters.formatTimerSeconds(context, remainingSeconds),
+                  style: context.textTheme.displayLarge?.copyWith(color: DamchinColors.pureWhite),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  l10n.focusSessionProgress(
+                    DamchinFormatters.formatDigits(context, currentSession),
+                    DamchinFormatters.formatDigits(context, totalSessions),
+                  ),
+                  style: context.textTheme.labelMedium?.copyWith(color: DamchinColors.lavenderMuted),
+                ),
+              ],
             ),
-            const SizedBox(height: 4),
-            Text(
-              l10n.focusSessionProgress(
-                DamchinFormatters.formatDigits(context, currentSession),
-                DamchinFormatters.formatDigits(context, totalSessions),
-              ),
-              style: context.textTheme.labelMedium?.copyWith(color: DamchinColors.lavenderMuted),
-            ),
-          ],
+          ),
         ),
       ),
     );

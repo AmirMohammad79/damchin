@@ -111,7 +111,10 @@ class DamchinBottomNavBar extends StatelessWidget {
     final inactiveColor =
         effectiveDark ? DamchinColors.lavenderMuted : DamchinColors.coolSlate;
 
-    return RepaintBoundary(
+    final screenWidth = MediaQuery.sizeOf(context).width;
+    final horizontalPad = screenWidth < 360 ? 8.0 : 16.0;
+
+    Widget bar = RepaintBoundary(
       child: Stack(
         clipBehavior: Clip.none,
         alignment: Alignment.topCenter,
@@ -145,9 +148,9 @@ class DamchinBottomNavBar extends StatelessWidget {
                 top: false,
                 child: Padding(
                   padding: EdgeInsets.fromLTRB(
-                    16,
+                    horizontalPad,
                     onFabPressed != null ? 16 : 10,
-                    16,
+                    horizontalPad,
                     8,
                   ),
                   child: Row(
@@ -220,5 +223,15 @@ class DamchinBottomNavBar extends StatelessWidget {
         ],
       ),
     );
+
+    if (screenWidth > 620) {
+      return Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 580),
+          child: bar,
+        ),
+      );
+    }
+    return bar;
   }
 }

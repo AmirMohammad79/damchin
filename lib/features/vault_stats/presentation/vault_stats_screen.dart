@@ -62,8 +62,8 @@ class VaultStatsScreen extends ConsumerWidget {
           SnackBar(
             content: Text(
               isFa
-                  ? 'فایل پشتیبان .JSON با موفقیت روی گوشی ذخیره شد.'
-                  : 'Local .JSON backup saved successfully on device.',
+                  ? 'فایل پشتیبان با موفقیت ذخیره شد.'
+                  : 'Backup file saved successfully.',
             ),
           ),
         );
@@ -73,7 +73,7 @@ class VaultStatsScreen extends ConsumerWidget {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
-              isFa ? 'خطا در تهیه نسخه پشتیبان محلی.' : 'Could not export local backup.',
+              isFa ? 'خطا در تهیه نسخه پشتیبان.' : 'Could not export backup.',
             ),
           ),
         );
@@ -91,7 +91,7 @@ class VaultStatsScreen extends ConsumerWidget {
           content: Text(
             isFa
                 ? 'کارها، عادت‌ها و آمار با موفقیت بازیابی شدند.'
-                : 'Tasks, habits, and stats restored offline.',
+                : 'Tasks, habits, and stats restored.',
           ),
         ),
       );
@@ -121,8 +121,8 @@ class VaultStatsScreen extends ConsumerWidget {
     if (hasBio) {
       final ok = await auth.authenticateBiometric(
         localizedReason: isFa
-            ? 'تایید هویت برای فعال‌سازی قفل محلی دم‌چین'
-            : 'Authenticate to enable Damchin local lock',
+            ? 'برای فعال‌سازی قفل برنامه هویت خود را تایید کنید'
+            : 'Authenticate to enable app lock',
       );
       if (ok) {
         await ref.read(appSettingsProvider.notifier).toggleAppLock(true);
@@ -143,7 +143,7 @@ class VaultStatsScreen extends ConsumerWidget {
     final result = await showDialog<String>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text(isFa ? 'تنظیم پین ۴ رقمی محلی' : 'Set 4-Digit Local PIN'),
+        title: Text(isFa ? 'تنظیم پین ۴ رقمی' : 'Set 4-Digit PIN'),
         content: TextField(
           controller: controller,
           keyboardType: TextInputType.number,
@@ -221,101 +221,135 @@ class VaultStatsScreen extends ConsumerWidget {
               Expanded(
                 child: Text(
                   l10n.vaultTitle,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                   style: context.textTheme.headlineLarge?.copyWith(color: DamchinColors.pureWhite),
                 ),
               ),
               const SizedBox(width: 8),
-              DarkGlassCard(
-                borderRadius: DamchinRadius.full,
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Icon(Icons.verified_user_rounded, size: 14, color: DamchinColors.doneEmerald),
-                    const SizedBox(width: 5),
-                    Text(
-                      l10n.hundredPercentOnDevice,
-                      style: context.textTheme.labelSmall?.copyWith(color: DamchinColors.pureWhite),
-                    ),
-                  ],
+              Flexible(
+                child: DarkGlassCard(
+                  borderRadius: DamchinRadius.full,
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(Icons.verified_user_rounded, size: 14, color: DamchinColors.doneEmerald),
+                      const SizedBox(width: 5),
+                      Flexible(
+                        child: Text(
+                          l10n.hundredPercentOnDevice,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: context.textTheme.labelSmall?.copyWith(color: DamchinColors.pureWhite),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ],
           ),
           const SizedBox(height: DamchinSpacing.gutterLg),
-          Row(
-            children: [
-              Expanded(
-                child: DarkGlassCard(
-                  padding: const EdgeInsets.all(14),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        l10n.weeklyCompletion,
-                        style: context.textTheme.labelSmall?.copyWith(color: DamchinColors.lavenderMuted),
-                      ),
-                      const SizedBox(height: 6),
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        crossAxisAlignment: CrossAxisAlignment.baseline,
-                        textBaseline: TextBaseline.alphabetic,
-                        children: [
-                          Text(
-                            completionPercent,
-                            style: context.textTheme.headlineLarge?.copyWith(color: DamchinColors.pureWhite),
-                          ),
-                          Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              const Icon(Icons.trending_up_rounded, size: 14, color: DamchinColors.doneEmerald),
-                              const SizedBox(width: 2),
-                              Text(
-                                DamchinFormatters.formatDigits(context, '+12%'),
-                                style: context.textTheme.labelSmall?.copyWith(
-                                  color: DamchinColors.doneEmerald,
-                                  fontWeight: FontWeight.w600,
-                                ),
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final textScale = MediaQuery.textScalerOf(context).scale(14) / 14.0;
+              final stackVertically = constraints.maxWidth < 310 || textScale >= 1.35;
+
+              final completionCard = DarkGlassCard(
+                padding: const EdgeInsets.all(14),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      l10n.weeklyCompletion,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: context.textTheme.labelSmall?.copyWith(color: DamchinColors.lavenderMuted),
+                    ),
+                    const SizedBox(height: 6),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 4,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        Text(
+                          completionPercent,
+                          style: context.textTheme.headlineLarge?.copyWith(color: DamchinColors.pureWhite),
+                        ),
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(Icons.trending_up_rounded, size: 14, color: DamchinColors.doneEmerald),
+                            const SizedBox(width: 2),
+                            Text(
+                              DamchinFormatters.formatDigits(context, '+12%'),
+                              style: context.textTheme.labelSmall?.copyWith(
+                                color: DamchinColors.doneEmerald,
+                                fontWeight: FontWeight.w600,
                               ),
-                            ],
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: DarkGlassCard(
-                  padding: const EdgeInsets.all(14),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        l10n.totalFocusTime,
-                        style: context.textTheme.labelSmall?.copyWith(color: DamchinColors.lavenderMuted),
-                      ),
-                      const SizedBox(height: 6),
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Flexible(
-                            child: Text(
-                              _formatFocusDuration(context, stats.totalFocusMinutes),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: context.textTheme.titleLarge?.copyWith(color: DamchinColors.pureWhite),
                             ),
-                          ),
-                          const Icon(Icons.schedule_rounded, size: 18, color: DamchinColors.violetBloom),
-                        ],
-                      ),
-                    ],
-                  ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ],
                 ),
-              ),
-            ],
+              );
+
+              final focusCard = DarkGlassCard(
+                padding: const EdgeInsets.all(14),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      l10n.totalFocusTime,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: context.textTheme.labelSmall?.copyWith(color: DamchinColors.lavenderMuted),
+                    ),
+                    const SizedBox(height: 6),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Flexible(
+                          child: Text(
+                            _formatFocusDuration(context, stats.totalFocusMinutes),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: context.textTheme.titleLarge?.copyWith(color: DamchinColors.pureWhite),
+                          ),
+                        ),
+                        const SizedBox(width: 4),
+                        const Icon(Icons.schedule_rounded, size: 18, color: DamchinColors.violetBloom),
+                      ],
+                    ),
+                  ],
+                ),
+              );
+
+              if (stackVertically) {
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    completionCard,
+                    const SizedBox(height: 12),
+                    focusCard,
+                  ],
+                );
+              }
+
+              return IntrinsicHeight(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Expanded(child: completionCard),
+                    const SizedBox(width: 12),
+                    Expanded(child: focusCard),
+                  ],
+                ),
+              );
+            },
           ),
           const SizedBox(height: 14),
           RepaintBoundary(
@@ -429,12 +463,15 @@ class VaultStatsScreen extends ConsumerWidget {
                   final hoursStr = (mins / 60).toStringAsFixed(1);
                   final unit = isFa ? 'س' : 'h';
 
+                  final textScale =
+                      (MediaQuery.textScalerOf(context).scale(14) / 14.0).clamp(1.0, 1.35);
+
                   return Padding(
                     padding: const EdgeInsets.only(bottom: 10),
                     child: Row(
                       children: [
                         SizedBox(
-                          width: 58,
+                          width: 58 * textScale,
                           child: Text(
                             isFa ? sp.titleFa : sp.titleEn,
                             maxLines: 1,
@@ -464,9 +501,10 @@ class VaultStatsScreen extends ConsumerWidget {
                         ),
                         const SizedBox(width: 10),
                         SizedBox(
-                          width: 44,
+                          width: 44 * textScale,
                           child: Text(
                             '${DamchinFormatters.formatDigits(context, hoursStr)} $unit',
+                            maxLines: 1,
                             textAlign: TextAlign.end,
                             style: context.textTheme.labelSmall?.copyWith(
                               color: tokens.lightZoneTextPrimary,

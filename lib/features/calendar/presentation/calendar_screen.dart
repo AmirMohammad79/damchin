@@ -73,6 +73,83 @@ class CalendarScreen extends ConsumerWidget {
 
     final timelineHours = _resolveTimelineHours(scheduledTasks);
 
+    final screenWidth = MediaQuery.sizeOf(context).width;
+    final textScale = MediaQuery.textScalerOf(context).scale(14) / 14.0;
+    final isCompactHeader = screenWidth < 460 || textScale > 1.15;
+
+    final monthHeaderControls = Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Flexible(
+          child: Text(
+            DamchinFormatters.formatMonthYear(context, calState.selectedDate),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: context.textTheme.headlineLarge?.copyWith(color: tokens.lightZoneTextPrimary),
+          ),
+        ),
+        const SizedBox(width: 4),
+        IconButton(
+          visualDensity: VisualDensity.compact,
+          onPressed: () => calNotifier.shiftPeriod(-1, isJalali: isFa),
+          icon: Icon(Icons.chevron_left_rounded, size: 20, color: tokens.lightZoneTextSecondary),
+        ),
+        IconButton(
+          visualDensity: VisualDensity.compact,
+          onPressed: () => calNotifier.shiftPeriod(1, isJalali: isFa),
+          icon: Icon(Icons.chevron_right_rounded, size: 20, color: tokens.lightZoneTextSecondary),
+        ),
+      ],
+    );
+
+    final viewModeAndInboxControls = Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          padding: const EdgeInsets.all(3),
+          decoration: BoxDecoration(
+            color: tokens.neoCardBg,
+            borderRadius: BorderRadius.circular(DamchinRadius.full),
+            border: Border.all(color: tokens.neoCardBorder),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              _ViewModeTab(
+                label: l10n.calendarMonthView,
+                isActive: calState.viewMode == CalendarViewMode.month,
+                onTap: () => calNotifier.setViewMode(CalendarViewMode.month),
+              ),
+              _ViewModeTab(
+                label: l10n.calendarWeekView,
+                isActive: calState.viewMode == CalendarViewMode.week,
+                onTap: () => calNotifier.setViewMode(CalendarViewMode.week),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(width: 6),
+        NeoCard(
+          borderRadius: DamchinRadius.full,
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+          onTap: () => showDamchinTaskEditorSheet(
+            context,
+            initialDate: calState.selectedDate,
+            initialSpaceId: 'space_inbox',
+          ),
+          child: Text(
+            l10n.calendarInboxButton(DamchinFormatters.formatDigits(context, inboxCount)),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: context.textTheme.labelSmall?.copyWith(
+              color: context.colorScheme.primary,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ),
+      ],
+    );
+
     return DamchinDualToneScaffold(
       polarity: DualTonePolarity.lightTopDarkBottom,
       bottomSafePadding: 118,
@@ -80,83 +157,24 @@ class CalendarScreen extends ConsumerWidget {
       topZoneChild: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              DamchinOfflinePill(label: l10n.statusOffline, onDarkSurface: false),
-              Icon(Icons.shield_outlined, size: 18, color: tokens.lightZoneTextPrimary),
-            ],
-          ),
-          const SizedBox(height: DamchinSpacing.gutterMd),
-          Row(
-            children: [
-              Expanded(
-                child: Row(
-                  children: [
-                    Flexible(
-                      child: Text(
-                        DamchinFormatters.formatMonthYear(context, calState.selectedDate),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: context.textTheme.headlineLarge?.copyWith(color: tokens.lightZoneTextPrimary),
-                      ),
-                    ),
-                    const SizedBox(width: 4),
-                    IconButton(
-                      visualDensity: VisualDensity.compact,
-                      onPressed: () => calNotifier.shiftPeriod(-1, isJalali: isFa),
-                      icon: Icon(Icons.chevron_left_rounded, size: 20, color: tokens.lightZoneTextSecondary),
-                    ),
-                    IconButton(
-                      visualDensity: VisualDensity.compact,
-                      onPressed: () => calNotifier.shiftPeriod(1, isJalali: isFa),
-                      icon: Icon(Icons.chevron_right_rounded, size: 20, color: tokens.lightZoneTextSecondary),
-                    ),
-                  ],
-                ),
+          if (isCompactHeader) ...[
+            monthHeaderControls,
+            const SizedBox(height: 8),
+            Align(
+              alignment: AlignmentDirectional.centerEnd,
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: viewModeAndInboxControls,
               ),
-              Container(
-                padding: const EdgeInsets.all(3),
-                decoration: BoxDecoration(
-                  color: tokens.neoCardBg,
-                  borderRadius: BorderRadius.circular(DamchinRadius.full),
-                  border: Border.all(color: tokens.neoCardBorder),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    _ViewModeTab(
-                      label: l10n.calendarMonthView,
-                      isActive: calState.viewMode == CalendarViewMode.month,
-                      onTap: () => calNotifier.setViewMode(CalendarViewMode.month),
-                    ),
-                    _ViewModeTab(
-                      label: l10n.calendarWeekView,
-                      isActive: calState.viewMode == CalendarViewMode.week,
-                      onTap: () => calNotifier.setViewMode(CalendarViewMode.week),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 6),
-              NeoCard(
-                borderRadius: DamchinRadius.full,
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-                onTap: () => showDamchinTaskEditorSheet(
-                  context,
-                  initialDate: calState.selectedDate,
-                  initialSpaceId: 'space_inbox',
-                ),
-                child: Text(
-                  l10n.calendarInboxButton(DamchinFormatters.formatDigits(context, inboxCount)),
-                  style: context.textTheme.labelSmall?.copyWith(
-                    color: context.colorScheme.primary,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              ),
-            ],
-          ),
+            ),
+          ] else
+            Row(
+              children: [
+                Expanded(child: monthHeaderControls),
+                const SizedBox(width: 8),
+                viewModeAndInboxControls,
+              ],
+            ),
           const SizedBox(height: DamchinSpacing.gutterLg),
           RepaintBoundary(
             child: NeoCard(
@@ -193,11 +211,11 @@ class CalendarScreen extends ConsumerWidget {
                     shrinkWrap: true,
                     physics: const NeverScrollableScrollPhysics(),
                     itemCount: calendarCells.length,
-                    gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                    gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
                       crossAxisCount: 7,
                       mainAxisSpacing: 6,
                       crossAxisSpacing: 4,
-                      childAspectRatio: 0.92,
+                      mainAxisExtent: (textScale * 30 + 18).clamp(44.0, 68.0),
                     ),
                     itemBuilder: (context, index) {
                       final cell = calendarCells[index];
@@ -409,7 +427,7 @@ class CalendarScreen extends ConsumerWidget {
                         feedback: Material(
                           color: Colors.transparent,
                           child: SizedBox(
-                            width: MediaQuery.of(context).size.width - 64,
+                            width: (screenWidth - 64).clamp(200.0, 480.0),
                             child: DarkGlassCard(
                               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                               borderRadius: DamchinRadius.lg,
@@ -556,6 +574,8 @@ class _VerticalDateRibbon extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final screenWidth = MediaQuery.sizeOf(context).width;
+    final horizontalGap = screenWidth < 360 ? 2.5 : 4.0;
     final days = List.generate(
       5,
       (i) => DateTime(selectedDate.year, selectedDate.month, selectedDate.day + (i - 2)),
@@ -573,7 +593,7 @@ class _VerticalDateRibbon extends StatelessWidget {
 
         return Expanded(
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 4),
+            padding: EdgeInsets.symmetric(horizontal: horizontalGap),
             child: DamchinTapScale(
               onTap: () => onSelectDate(date),
               child: Transform.translate(
@@ -616,12 +636,14 @@ class _VerticalDateRibbon extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(height: 3),
-                      Text(
-                        weekdayName,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: context.textTheme.labelSmall?.copyWith(
-                          color: isCenter ? DamchinColors.pureWhite : DamchinColors.lavenderMuted,
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          weekdayName,
+                          maxLines: 1,
+                          style: context.textTheme.labelSmall?.copyWith(
+                            color: isCenter ? DamchinColors.pureWhite : DamchinColors.lavenderMuted,
+                          ),
                         ),
                       ),
                     ],

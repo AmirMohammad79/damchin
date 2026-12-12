@@ -245,11 +245,15 @@ class Damchin3DButton extends StatelessWidget {
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
           if (icon != null) ...[icon!, const SizedBox(width: 8)],
-          Text(
-            label,
-            style: context.textTheme.labelLarge?.copyWith(
-              color: DamchinColors.pureWhite,
-              fontWeight: FontWeight.w700,
+          Flexible(
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: context.textTheme.labelLarge?.copyWith(
+                color: DamchinColors.pureWhite,
+                fontWeight: FontWeight.w700,
+              ),
             ),
           ),
         ],

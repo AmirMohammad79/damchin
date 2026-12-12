@@ -156,6 +156,7 @@ class DamchinDualToneScaffold extends StatelessWidget {
   final List<Widget>? bottomSlivers;
   final Widget? bottomNavigationBar;
   final double bottomSafePadding;
+  final ScrollController? scrollController;
 
   const DamchinDualToneScaffold({
     super.key,
@@ -165,6 +166,7 @@ class DamchinDualToneScaffold extends StatelessWidget {
     this.bottomSlivers,
     this.bottomNavigationBar,
     this.bottomSafePadding = 120,
+    this.scrollController,
   }) : assert(bottomZoneChild != null || bottomSlivers != null);
 
   @override
@@ -201,6 +203,21 @@ class DamchinDualToneScaffold extends StatelessWidget {
             ),
           );
 
+    final screenWidth = MediaQuery.sizeOf(context).width;
+    final horizontalMargin =
+        screenWidth < 360 ? 14.0 : DamchinSpacing.pageMargin;
+    const maxContentWidth = 680.0;
+
+    Widget wrapResponsiveWidth(Widget child) {
+      if (screenWidth <= maxContentWidth) return child;
+      return Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: maxContentWidth),
+          child: child,
+        ),
+      );
+    }
+
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: statusOverlay,
       child: Scaffold(
@@ -209,6 +226,7 @@ class DamchinDualToneScaffold extends StatelessWidget {
         body: Stack(
           children: [
             CustomScrollView(
+              controller: scrollController,
               physics: const BouncingScrollPhysics(
                 parent: AlwaysScrollableScrollPhysics(),
               ),
@@ -227,13 +245,13 @@ class DamchinDualToneScaffold extends StatelessWidget {
                         SafeArea(
                           bottom: false,
                           child: Padding(
-                            padding: const EdgeInsets.fromLTRB(
-                              DamchinSpacing.pageMargin,
+                            padding: EdgeInsets.fromLTRB(
+                              horizontalMargin,
                               DamchinSpacing.gutterMd,
-                              DamchinSpacing.pageMargin,
+                              horizontalMargin,
                               DamchinSpacing.gutterLg,
                             ),
-                            child: topZoneChild,
+                            child: wrapResponsiveWidth(topZoneChild),
                           ),
                         ),
                       ],
@@ -247,18 +265,22 @@ class DamchinDualToneScaffold extends StatelessWidget {
                   ),
                 ),
                 if (bottomSlivers != null)
-                  DecoratedSliver(
-                    decoration: bottomDecoration,
-                    sliver: SliverPadding(
+                  ...List.generate(bottomSlivers!.length, (index) {
+                    final sidePadding = screenWidth > maxContentWidth
+                        ? (screenWidth - maxContentWidth) / 2 + horizontalMargin
+                        : horizontalMargin;
+                    final isFirst = index == 0;
+                    final isLast = index == bottomSlivers!.length - 1;
+                    return SliverPadding(
                       padding: EdgeInsets.fromLTRB(
-                        DamchinSpacing.pageMargin,
-                        DamchinSpacing.gutterSm,
-                        DamchinSpacing.pageMargin,
-                        bottomSafePadding,
+                        sidePadding,
+                        isFirst ? DamchinSpacing.gutterSm : 0,
+                        sidePadding,
+                        isLast ? bottomSafePadding : 0,
                       ),
-                      sliver: SliverMainAxisGroup(slivers: bottomSlivers!),
-                    ),
-                  )
+                      sliver: bottomSlivers![index],
+                    );
+                  })
                 else
                   SliverFillRemaining(
                     hasScrollBody: false,
@@ -274,12 +296,12 @@ class DamchinDualToneScaffold extends StatelessWidget {
                             ),
                           Padding(
                             padding: EdgeInsets.fromLTRB(
-                              DamchinSpacing.pageMargin,
+                              horizontalMargin,
                               DamchinSpacing.gutterSm,
-                              DamchinSpacing.pageMargin,
+                              horizontalMargin,
                               bottomSafePadding,
                             ),
-                            child: bottomZoneChild!,
+                            child: wrapResponsiveWidth(bottomZoneChild!),
                           ),
                         ],
                       ),

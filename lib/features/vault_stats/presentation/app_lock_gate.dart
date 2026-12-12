@@ -107,22 +107,34 @@ class _DamchinAppLockGateState extends ConsumerState<DamchinAppLockGate>
             color: DamchinColors.midnightDeep,
             child: Container(
               decoration: const BoxDecoration(gradient: DamchinColors.darkAmbientTopGradient),
-              padding: const EdgeInsets.all(28),
               child: SafeArea(
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
+                child: LayoutBuilder(
+                  builder: (context, constraints) {
+                    return SingleChildScrollView(
+                      padding: EdgeInsets.fromLTRB(
+                        24,
+                        24,
+                        24,
+                        24 + MediaQuery.viewInsetsOf(context).bottom,
+                      ),
+                      child: ConstrainedBox(
+                        constraints: BoxConstraints(
+                          minHeight: constraints.maxHeight - 48,
+                        ),
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
                     const DamchinVectorIcon(DamchinAssets.brandVaultLogo, size: 72),
                     const SizedBox(height: 16),
                     Text(
-                      isFa ? 'گاوصندوق محلی دم‌چین قفل است' : 'Damchin Vault is Locked',
+                      isFa ? 'دم‌چین قفل است' : 'Damchin is Locked',
                       style: context.textTheme.headlineMedium?.copyWith(color: DamchinColors.pureWhite),
                     ),
                     const SizedBox(height: 8),
                     Text(
                       isFa
-                          ? 'داده‌های شما فقط روی حافظه این گوشی نگهداری می‌شوند'
-                          : 'Your data stays strictly on this device',
+                          ? 'برای ادامه هویت خود را تایید کنید'
+                          : 'Authenticate to continue',
                       textAlign: TextAlign.center,
                       style: context.textTheme.bodySmall?.copyWith(color: DamchinColors.lavenderMuted),
                     ),
@@ -190,6 +202,10 @@ class _DamchinAppLockGateState extends ConsumerState<DamchinAppLockGate>
                       ),
                     ),
                   ],
+                        ),
+                      ),
+                    );
+                  },
                 ),
               ),
             ),
