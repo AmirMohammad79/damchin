@@ -1,7 +1,63 @@
+import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/database/damchin_database.dart';
 import '../../../core/providers/damchin_providers.dart';
+
+@immutable
+class DamchinTaskSaveResult {
+  final String taskId;
+  final String title;
+  final DateTime? scheduledDate;
+  final int? startMinuteOfDay;
+  final String spaceId;
+  final bool isNew;
+  final bool isDeleted;
+
+  const DamchinTaskSaveResult({
+    required this.taskId,
+    required this.title,
+    required DateTime this.scheduledDate,
+    required this.startMinuteOfDay,
+    required this.spaceId,
+    required this.isNew,
+    this.isDeleted = false,
+  });
+
+  const DamchinTaskSaveResult.deleted({
+    required this.taskId,
+    required this.title,
+  })  : scheduledDate = null,
+        startMinuteOfDay = null,
+        spaceId = '',
+        isNew = false,
+        isDeleted = true;
+}
+
+class RecentlySavedTaskNotifier extends Notifier<DamchinTaskSaveResult?> {
+  Timer? _clearTimer;
+
+  @override
+  DamchinTaskSaveResult? build() {
+    ref.onDispose(() => _clearTimer?.cancel());
+    return null;
+  }
+
+  void notifySaved(DamchinTaskSaveResult result) {
+    _clearTimer?.cancel();
+    state = result;
+    if (!result.isDeleted) {
+      _clearTimer = Timer(const Duration(milliseconds: 2600), () {
+        state = null;
+      });
+    }
+  }
+}
+
+final recentlySavedTaskProvider =
+    NotifierProvider<RecentlySavedTaskNotifier, DamchinTaskSaveResult?>(
+  RecentlySavedTaskNotifier.new,
+);
 
 enum TodayFilterMode { all, active, urgent, completed }
 

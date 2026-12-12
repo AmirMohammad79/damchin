@@ -28,6 +28,8 @@ class LocalAlarmService {
         const InitializationSettings(android: androidInit, iOS: iosInit),
       );
       _initialized = true;
+    } catch (_) {
+      // Ignore on unsupported platforms or when notification channel init fails.
     } finally {
       _initializing = null;
     }
@@ -39,34 +41,52 @@ class LocalAlarmService {
     required String body,
     required DateTime alarmTime,
   }) async {
-    await initialize();
-    if (alarmTime.isBefore(DateTime.now())) return;
+    try {
+      await initialize();
+      if (!_initialized || alarmTime.isBefore(DateTime.now())) return;
 
-    final notifId = taskId.hashCode & 0x7FFFFFFF;
-    final scheduledTz = tz.TZDateTime.from(alarmTime, tz.local);
+      final notifId = taskId.hashCode & 0x7FFFFFFF;
+      final scheduledTz = tz.TZDateTime.from(alarmTime, tz.local);
 
-    const details = NotificationDetails(
-      android: AndroidNotificationDetails(
-        'damchin_local_alarms',
-        'Damchin Local Alarms',
-        channelDescription: 'Offline on-device task alarms and reminders',
-        importance: Importance.max,
-        priority: Priority.high,
-        enableVibration: true,
-      ),
-      iOS: DarwinNotificationDetails(presentAlert: true, presentSound: true),
-    );
+      const details = NotificationDetails(
+        android: AndroidNotificationDetails(
+          'damchin_local_alarms',
+          'Damchin Local Alarms',
+          channelDescription: 'Offline on-device task alarms and reminders',
+          importance: Importance.max,
+          priority: Priority.high,
+          enableVibration: true,
+        ),
+        iOS: DarwinNotificationDetails(presentAlert: true, presentSound: true),
+      );
 
-    await _plugin.zonedSchedule(
-      notifId,
-      title,
-      body,
-      scheduledTz,
-      details,
-      androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
-      uiLocalNotificationDateInterpretation:
-          UILocalNotificationDateInterpretation.absoluteTime,
-    );
+      try {
+        await _plugin.zonedSchedule(
+          notifId,
+          title,
+          body,
+          scheduledTz,
+          details,
+          androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
+          uiLocalNotificationDateInterpretation:
+              UILocalNotificationDateInterpretation.absoluteTime,
+        );
+      } catch (_) {
+        // Fallback when exact alarm permission is not granted on Android 12+.
+        await _plugin.zonedSchedule(
+          notifId,
+          title,
+          body,
+          scheduledTz,
+          details,
+          androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+          uiLocalNotificationDateInterpretation:
+              UILocalNotificationDateInterpretation.absoluteTime,
+        );
+      }
+    } catch (_) {
+      // Never block task saving if platform alarm scheduling fails.
+    }
   }
 
   Future<void> snoozeTaskAlarm({
@@ -85,7 +105,12 @@ class LocalAlarmService {
   }
 
   Future<void> cancelTaskAlarm(String taskId) async {
-    await initialize();
-    await _plugin.cancel(taskId.hashCode & 0x7FFFFFFF);
+    try {
+      await initialize();
+      if (!_initialized) return;
+      await _plugin.cancel(taskId.hashCode & 0x7FFFFFFF);
+    } catch (_) {
+      // Ignore cancellation errors on unsupported platforms.
+    }
   }
 }

@@ -29,10 +29,43 @@ class TodayScreen extends ConsumerStatefulWidget {
 
 class _TodayScreenState extends ConsumerState<TodayScreen> {
   final TextEditingController _searchController = TextEditingController();
+  final ScrollController _scrollController = ScrollController();
+
+  @override
+  void initState() {
+    super.initState();
+    ref.listenManual<DamchinTaskSaveResult?>(
+      recentlySavedTaskProvider,
+      (previous, next) {
+        if (next == null || next.isDeleted) return;
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (!mounted || !_scrollController.hasClients) return;
+          final grouped = ref.read(groupedTodayTasksProvider).valueOrNull;
+          if (grouped == null || grouped.isEmpty) return;
+
+          final l10n = AppLocalizations.of(context);
+          final entries = _flattenGroupedTasks(l10n, grouped);
+          final idx = entries.indexWhere((e) => e.task?.task.id == next.taskId);
+          if (idx == -1) return;
+
+          final targetOffset = (280.0 + idx * 72.0).clamp(
+            0.0,
+            _scrollController.position.maxScrollExtent,
+          );
+          _scrollController.animateTo(
+            targetOffset,
+            duration: const Duration(milliseconds: 460),
+            curve: Curves.easeOutCubic,
+          );
+        });
+      },
+    );
+  }
 
   @override
   void dispose() {
     _searchController.dispose();
+    _scrollController.dispose();
     super.dispose();
   }
 
@@ -59,8 +92,8 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
     final groupedAsync = ref.watch(groupedTodayTasksProvider);
     final filterMode = ref.watch(todayFilterProvider.select((s) => s.mode));
     final hasSearchQuery = ref.watch(todayFilterProvider.select((s) => s.searchQuery.isNotEmpty));
-    final dateSubtitle =
-        '${DamchinFormatters.formatFullDayDate(context, DateTime.now())} • ${l10n.onDeviceOnly}';
+    final recentlySavedId = ref.watch(recentlySavedTaskProvider.select((s) => s?.taskId));
+    final dateSubtitle = DamchinFormatters.formatFullDayDate(context, DateTime.now());
 
     final bottomSlivers = <Widget>[
       if (topThree.isNotEmpty)
@@ -149,6 +182,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
                     child: _TodayTaskCard(
                       key: ValueKey(item.task.id),
                       item: item,
+                      isHighlighted: recentlySavedId == item.task.id,
                       onToggle: (done) => _toggleTask(item, done),
                       onTap: () => showDamchinTaskEditorSheet(
                         context,
@@ -167,37 +201,36 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
     return DamchinDualToneScaffold(
       polarity: DualTonePolarity.darkTopLightBottom,
       bottomSafePadding: 136,
+      scrollController: _scrollController,
       bottomNavigationBar: widget.bottomNavigationBar,
       topZoneChild: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              DamchinOfflinePill(label: l10n.statusOffline, onDarkSurface: true),
-              const DamchinVectorIcon(DamchinAssets.brandVaultLogo, size: 24),
-            ],
-          ),
-          const SizedBox(height: DamchinSpacing.gutterMd),
           Row(
             children: [
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      l10n.todayTitle,
-                      style: context.textTheme.headlineLarge?.copyWith(
-                        color: DamchinColors.pureWhite,
-                      ),
+                    Row(
+                      children: [
+                        const DamchinVectorIcon(DamchinAssets.brandVaultLogo, size: 22),
+                        const SizedBox(width: 8),
+                        Text(
+                          l10n.todayTitle,
+                          style: context.textTheme.headlineLarge?.copyWith(
+                            color: DamchinColors.pureWhite,
+                          ),
+                        ),
+                      ],
                     ),
-                    const SizedBox(height: 2),
+                    const SizedBox(height: 4),
                     Row(
                       children: [
                         const Icon(
-                          Icons.verified_user_rounded,
-                          size: 14,
-                          color: DamchinColors.doneEmerald,
+                          Icons.calendar_today_rounded,
+                          size: 13,
+                          color: DamchinColors.lavenderMuted,
                         ),
                         const SizedBox(width: 6),
                         Flexible(
@@ -234,7 +267,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
                 tooltip: l10n.navVault,
                 onTap: widget.onOpenVault,
                 icon: const Icon(
-                  Icons.lock_outline_rounded,
+                  Icons.settings_outlined,
                   size: 20,
                   color: DamchinColors.pureWhite,
                 ),
@@ -357,42 +390,46 @@ class _DailyOverviewHeroCard extends ConsumerWidget {
       '${(overview.progress * 100).round()}%',
     );
 
+    final screenWidth = MediaQuery.sizeOf(context).width;
+    final ringSize = screenWidth < 360 ? 68.0 : 80.0;
+
     return DarkGlassCard(
-      padding: const EdgeInsets.all(16),
+      padding: EdgeInsets.all(screenWidth < 360 ? 12 : 16),
       child: Row(
         children: [
           DamchinAnimatedProgressRing(
             progress: overview.progress,
-            size: 80,
-            strokeWidth: 8,
-            centerChild: Text(
-              percentText,
-              style: context.textTheme.titleLarge?.copyWith(
-                color: DamchinColors.pureWhite,
+            size: ringSize,
+            strokeWidth: screenWidth < 360 ? 7 : 8,
+            centerChild: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                percentText,
+                style: context.textTheme.titleLarge?.copyWith(
+                  color: DamchinColors.pureWhite,
+                ),
               ),
             ),
           ),
-          const SizedBox(width: 16),
+          SizedBox(width: screenWidth < 360 ? 12 : 16),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Row(
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 6,
+                  crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
-                    Expanded(
-                      child: Text(
-                        l10n.todayCompletedSummary(
-                          DamchinFormatters.formatDigits(context, overview.completedCount),
-                          DamchinFormatters.formatDigits(context, overview.totalCount),
-                        ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: context.textTheme.titleMedium?.copyWith(
-                          color: DamchinColors.pureWhite,
-                        ),
+                    Text(
+                      l10n.todayCompletedSummary(
+                        DamchinFormatters.formatDigits(context, overview.completedCount),
+                        DamchinFormatters.formatDigits(context, overview.totalCount),
+                      ),
+                      style: context.textTheme.titleMedium?.copyWith(
+                        color: DamchinColors.pureWhite,
                       ),
                     ),
-                    const SizedBox(width: 8),
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                       decoration: BoxDecoration(
@@ -493,23 +530,13 @@ class _TopThreePrioritiesStrip extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Text(
-              l10n.topThreePriorities,
-              style: context.textTheme.titleMedium?.copyWith(
-                color: tokens.lightZoneTextPrimary,
-              ),
-            ),
-            Text(
-              l10n.storedLocally,
-              style: context.textTheme.labelSmall?.copyWith(
-                color: context.colorScheme.primary,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ],
+        Text(
+          l10n.topThreePriorities,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: context.textTheme.titleMedium?.copyWith(
+            color: tokens.lightZoneTextPrimary,
+          ),
         ),
         const SizedBox(height: 8),
         SingleChildScrollView(
@@ -554,12 +581,14 @@ class _TopThreePrioritiesStrip extends StatelessWidget {
 
 class _TodayTaskCard extends StatelessWidget {
   final TaskWithDetails item;
+  final bool isHighlighted;
   final ValueChanged<bool> onToggle;
   final VoidCallback onTap;
 
   const _TodayTaskCard({
     super.key,
     required this.item,
+    this.isHighlighted = false,
     required this.onToggle,
     required this.onTap,
   });
@@ -572,8 +601,9 @@ class _TodayTaskCard extends StatelessWidget {
     final task = item.task;
     final spaceTitle = isFa ? item.space.titleFa : item.space.titleEn;
 
-    return NeoCard(
+    final card = NeoCard(
       padding: const EdgeInsetsDirectional.fromSTEB(6, 12, 14, 12),
+      accentStripColor: isHighlighted ? DamchinColors.violetMid : null,
       onTap: onTap,
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
@@ -702,6 +732,33 @@ class _TodayTaskCard extends StatelessWidget {
           ),
         ],
       ),
+    );
+
+    if (!isHighlighted) return card;
+
+    return TweenAnimationBuilder<double>(
+      tween: Tween<double>(begin: 0.94, end: 1.0),
+      duration: const Duration(milliseconds: 420),
+      curve: Curves.easeOutBack,
+      builder: (context, scale, child) {
+        return Transform.scale(
+          scale: scale,
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(DamchinRadius.lg),
+              boxShadow: [
+                BoxShadow(
+                  color: DamchinColors.violetMid.withValues(alpha: 0.28),
+                  blurRadius: 16,
+                  spreadRadius: 1,
+                ),
+              ],
+            ),
+            child: child,
+          ),
+        );
+      },
+      child: card,
     );
   }
 }
