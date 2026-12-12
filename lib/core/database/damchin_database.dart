@@ -155,7 +155,11 @@ class DamchinDatabase extends _$DamchinDatabase {
           await customStatement('PRAGMA temp_store = MEMORY;');
           await customStatement('PRAGMA cache_size = -4000;');
           await customStatement('PRAGMA synchronous = NORMAL;');
-          await customStatement('PRAGMA journal_mode = WAL;');
+          try {
+            await customStatement('PRAGMA journal_mode = WAL;');
+          } catch (_) {
+            // Ignore on platforms or in-memory executors that disallow WAL.
+          }
           await _createIndexes();
         },
       );

@@ -33,13 +33,41 @@ final allActiveTasksProvider = StreamProvider<List<TaskWithDetails>>((ref) {
   return ref.watch(damchinDatabaseProvider).watchAllActiveTasks();
 });
 
-final todayTasksProvider = Provider<AsyncValue<List<TaskWithDetails>>>((ref) {
+final currentDayProvider = StateProvider<DateTime>((ref) {
   final now = DateTime.now();
+  return DateTime(now.year, now.month, now.day);
+});
+
+final todayTasksProvider = Provider<AsyncValue<List<TaskWithDetails>>>((ref) {
+  final today = ref.watch(currentDayProvider);
   return ref.watch(allActiveTasksProvider).whenData((items) {
     return items.where((item) {
-      final d = item.task.scheduledDate;
+      final t = item.task;
+      final d = t.scheduledDate;
+
+      if (t.repeatRule == 'daily') {
+        if (d == null) return true;
+        final scheduledDay = DateTime(d.year, d.month, d.day);
+        return !scheduledDay.isAfter(today);
+      }
+
+      if (t.repeatRule == 'sat_mon_wed') {
+        final isMatchingWeekday = today.weekday == DateTime.saturday ||
+            today.weekday == DateTime.monday ||
+            today.weekday == DateTime.wednesday;
+        if (isMatchingWeekday) {
+          if (d == null) return true;
+          final scheduledDay = DateTime(d.year, d.month, d.day);
+          if (!scheduledDay.isAfter(today)) return true;
+        }
+      }
+
       if (d == null) return false;
-      return d.year == now.year && d.month == now.month && d.day == now.day;
+      final scheduledDay = DateTime(d.year, d.month, d.day);
+      if (scheduledDay == today) return true;
+
+      // Keep uncompleted overdue tasks visible on Today until completed or rescheduled.
+      return !t.isCompleted && scheduledDay.isBefore(today);
     }).toList();
   });
 });

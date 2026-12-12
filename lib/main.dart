@@ -37,10 +37,12 @@ class DamchinApp extends ConsumerStatefulWidget {
   ConsumerState<DamchinApp> createState() => _DamchinAppState();
 }
 
-class _DamchinAppState extends ConsumerState<DamchinApp> {
+class _DamchinAppState extends ConsumerState<DamchinApp>
+    with WidgetsBindingObserver {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       if (!mounted) return;
       final prefs = ref.read(sharedPreferencesProvider);
@@ -50,6 +52,23 @@ class _DamchinAppState extends ConsumerState<DamchinApp> {
       // Pre-compile SVG vectors in background isolates after first frame.
       DamchinAssets.precacheCoreVectors();
     });
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      final now = DateTime.now();
+      final today = DateTime(now.year, now.month, now.day);
+      if (ref.read(currentDayProvider) != today) {
+        ref.read(currentDayProvider.notifier).state = today;
+      }
+    }
   }
 
   @override
