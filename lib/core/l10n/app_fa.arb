@@ -2,16 +2,16 @@
   "@@locale": "fa",
   "appName": "دم‌چین",
   "statusOffline": "آفلاین",
-  "onDeviceOnly": "فقط روی گوشی",
-  "storedLocally": "ذخیره محلی",
-  "hundredPercentOnDevice": "۱۰۰٪ روی گوشی • بدون ابر",
+  "onDeviceOnly": "ذخیره‌سازی روی دستگاه",
+  "storedLocally": "ذخیره در دستگاه",
+  "hundredPercentOnDevice": "آفلاین و کاملاً روی دستگاه",
   "navToday": "امروز",
   "navCalendar": "تقویم",
   "navFocus": "تمرکز",
   "navSpaces": "فضاها",
-  "navVault": "گاوصندوق",
+  "navVault": "تنظیمات",
   "todayTitle": "امروز",
-  "todaySearchHint": "جستجو در کارها، یادداشت‌ها و برچسب‌های محلی...",
+  "todaySearchHint": "جستجو در کارها و یادداشت‌ها...",
   "todayCompletedSummary": "{done} از {total} کار انجام شد",
   "@todayCompletedSummary": {
     "placeholders": {
@@ -23,7 +23,7 @@
       }
     }
   },
-  "todayPlannedDuration": "{hours} ساعت و {minutes} دقیقه برنامه‌ریزی محلی",
+  "todayPlannedDuration": "{hours} ساعت و {minutes} دقیقه برنامه‌ریزی برای امروز",
   "@todayPlannedDuration": {
     "placeholders": {
       "hours": {
@@ -42,7 +42,7 @@
       }
     }
   },
-  "topThreePriorities": "۳ اولویت برتر امروز",
+  "topThreePriorities": "اولویت‌های اصلی امروز",
   "groupMorning": "صبح",
   "groupAfternoon": "ظهر",
   "groupEvening": "عصر",
@@ -79,8 +79,8 @@
       }
     }
   },
-  "taskTitleHint": "چه‌کاری می‌خواهید انجام دهید؟",
-  "taskNoteHint": "یادداشت محلی (ذخیره‌شده روی حافظه گوشی)...",
+  "taskTitleHint": "چه کاری در پیش دارید؟",
+  "taskNoteHint": "یادداشت یا توضیحات بیشتر...",
   "subtasksHeader": "زیرکارها ({count})",
   "@subtasksHeader": {
     "placeholders": {
@@ -101,8 +101,8 @@
     }
   },
   "addSubtask": "افزودن زیرکار",
-  "scheduleAndAlarm": "زمان‌بندی و زنگ محلی",
-  "alarmPrefix": "زنگ: {time}",
+  "scheduleAndAlarm": "زمان‌بندی و یادآور",
+  "alarmPrefix": "یادآور: {time}",
   "@alarmPrefix": {
     "placeholders": {
       "time": {
@@ -130,8 +130,8 @@
   "spaceCategoryLabel": "فضا و دسته‌بندی",
   "pinToTopThree": "سنجاق به ۳ اولویت",
   "linkToPomodoro": "اتصال به پومودورو",
-  "localAttachment": "صوت / فایل گوشی",
-  "saveOnDevice": "ذخیره در گوشی",
+  "localAttachment": "پیوست فایل",
+  "saveOnDevice": "ذخیره کار",
   "calendarMonthView": "ماه",
   "calendarWeekView": "هفته",
   "calendarInboxButton": "+ صندوق ({count})",
@@ -143,7 +143,7 @@
     }
   },
   "hourlyScheduleTitle": "برنامه ساعتی امروز",
-  "unscheduledDragTitle": "بدون زمان‌بندی • بکشید به جدول",
+  "unscheduledDragTitle": "کارهای زمان‌بندی‌نشده (بکشید یا لمس کنید)",
   "itemsCount": "{count} مورد",
   "@itemsCount": {
     "placeholders": {
@@ -153,15 +153,15 @@
     }
   },
   "focusTitle": "تمرکز عمیق",
-  "focusLocalBadge": "پومودورو محلی",
+  "focusLocalBadge": "تکنیک پومودورو",
   "presetClassic": "۲۵/۵ کلاسیک",
   "presetDeep": "۵۰/۱۰ عمیق",
   "presetFreeflow": "جریان آزاد",
-  "linkedTaskLabel": "وظیفه متصل‌شده",
+  "linkedTaskLabel": "کار مرتبط",
   "changeTask": "تغییر",
   "toggleRainSound": "صدای باران",
   "toggleHaptic": "لرزش لمسی",
-  "toggleKeepAwake": "روشن ماندن",
+  "toggleKeepAwake": "بیدار ماندن صفحه",
   "focusSessionProgress": "جلسه تمرکز {current} از {total}",
   "@focusSessionProgress": {
     "placeholders": {
@@ -174,7 +174,7 @@
     }
   },
   "spacesHabitsTitle": "فضاها و عادت‌ها",
-  "spacesSummary": "{spaces} فضا • {habits} عادت فعال روی گوشی",
+  "spacesSummary": "{spaces} فضا • {habits} عادت فعال",
   "@spacesSummary": {
     "placeholders": {
       "spaces": {
@@ -208,14 +208,14 @@
       }
     }
   },
-  "dailyHabitsTitle": "عادت‌ها و روتین‌های روزانه",
+  "dailyHabitsTitle": "عادت‌های روزانه",
   "currentWeek": "هفته جاری",
   "templateMorningPower": "شروع پرقدرت صبح",
   "templateNightCalm": "آرامش شبانه",
-  "vaultTitle": "آمار و گاوصندوق",
+  "vaultTitle": "تنظیمات و آمار",
   "weeklyCompletion": "تکمیل هفتگی",
   "totalFocusTime": "مجموع زمان تمرکز",
-  "weeklyProductivityTitle": "بهره‌وری هفتگی (محاسبه محلی)",
+  "weeklyProductivityTitle": "عملکرد هفتگی",
   "peakDayLabel": "اوج: {day}",
   "@peakDayLabel": {
     "placeholders": {
@@ -225,8 +225,8 @@
     }
   },
   "timeBySpaceTitle": "زمان بر اساس فضا",
-  "exportBackupTitle": "خروجی پشتیبان محلی",
-  "lastSavedSubtitle": "آخرین ذخیره در گوشی: {time}",
+  "exportBackupTitle": "تهیه نسخه پشتیبان",
+  "lastSavedSubtitle": "آخرین پشتیبان: {time}",
   "@lastSavedSubtitle": {
     "placeholders": {
       "time": {
@@ -234,16 +234,16 @@
       }
     }
   },
-  "restoreBackupTitle": "بازیابی از فایل گوشی",
-  "restoreBackupSubtitle": "وارد کردن آفلاین کارها و آمار",
-  "appLockTitle": "قفل برنامه (پین / بیومتریک)",
-  "appLockSubtitle": "اثر انگشت و تشخیص چهره",
-  "localAlarmsTitle": "زنگ‌ها و اعلان‌های محلی",
-  "localAlarmsSubtitle": "یادآورهای آفلاین گوشی فعال است",
-  "deviceStorageTitle": "حافظه استفاده‌شده گوشی",
-  "settingsAppearanceTitle": "ظاهر و تم برنامه",
-  "themeLight": "روشن دوگانه",
-  "themeDark": "تاریک کامل",
+  "restoreBackupTitle": "بازیابی نسخه پشتیبان",
+  "restoreBackupSubtitle": "بازگردانی کارها و آمار از فایل",
+  "appLockTitle": "قفل برنامه",
+  "appLockSubtitle": "پین، اثر انگشت یا تشخیص چهره",
+  "localAlarmsTitle": "یادآورها و اعلان‌ها",
+  "localAlarmsSubtitle": "ارسال اعلان برای کارهای زمان‌بندی‌شده",
+  "deviceStorageTitle": "حجم داده‌های ذخیره‌شده",
+  "settingsAppearanceTitle": "ظاهر برنامه",
+  "themeLight": "روشن",
+  "themeDark": "تاریک",
   "themeSystem": "هماهنگ با سیستم",
   "settingsLanguageTitle": "زبان برنامه",
   "languageFa": "فارسی (تقویم شمسی)",

@@ -113,19 +113,19 @@ abstract class AppLocalizations {
   /// No description provided for @onDeviceOnly.
   ///
   /// In fa, this message translates to:
-  /// **'فقط روی گوشی'**
+  /// **'ذخیره‌سازی روی دستگاه'**
   String get onDeviceOnly;
 
   /// No description provided for @storedLocally.
   ///
   /// In fa, this message translates to:
-  /// **'ذخیره محلی'**
+  /// **'ذخیره در دستگاه'**
   String get storedLocally;
 
   /// No description provided for @hundredPercentOnDevice.
   ///
   /// In fa, this message translates to:
-  /// **'۱۰۰٪ روی گوشی • بدون ابر'**
+  /// **'آفلاین و کاملاً روی دستگاه'**
   String get hundredPercentOnDevice;
 
   /// No description provided for @navToday.
@@ -155,7 +155,7 @@ abstract class AppLocalizations {
   /// No description provided for @navVault.
   ///
   /// In fa, this message translates to:
-  /// **'گاوصندوق'**
+  /// **'تنظیمات'**
   String get navVault;
 
   /// No description provided for @todayTitle.
@@ -167,7 +167,7 @@ abstract class AppLocalizations {
   /// No description provided for @todaySearchHint.
   ///
   /// In fa, this message translates to:
-  /// **'جستجو در کارها، یادداشت‌ها و برچسب‌های محلی...'**
+  /// **'جستجو در کارها و یادداشت‌ها...'**
   String get todaySearchHint;
 
   /// No description provided for @todayCompletedSummary.
@@ -179,7 +179,7 @@ abstract class AppLocalizations {
   /// No description provided for @todayPlannedDuration.
   ///
   /// In fa, this message translates to:
-  /// **'{hours} ساعت و {minutes} دقیقه برنامه‌ریزی محلی'**
+  /// **'{hours} ساعت و {minutes} دقیقه برنامه‌ریزی برای امروز'**
   String todayPlannedDuration(String hours, String minutes);
 
   /// No description provided for @streakDays.
@@ -191,7 +191,7 @@ abstract class AppLocalizations {
   /// No description provided for @topThreePriorities.
   ///
   /// In fa, this message translates to:
-  /// **'۳ اولویت برتر امروز'**
+  /// **'اولویت‌های اصلی امروز'**
   String get topThreePriorities;
 
   /// No description provided for @groupMorning.
@@ -269,13 +269,13 @@ abstract class AppLocalizations {
   /// No description provided for @taskTitleHint.
   ///
   /// In fa, this message translates to:
-  /// **'چه‌کاری می‌خواهید انجام دهید؟'**
+  /// **'چه کاری در پیش دارید؟'**
   String get taskTitleHint;
 
   /// No description provided for @taskNoteHint.
   ///
   /// In fa, this message translates to:
-  /// **'یادداشت محلی (ذخیره‌شده روی حافظه گوشی)...'**
+  /// **'یادداشت یا توضیحات بیشتر...'**
   String get taskNoteHint;
 
   /// No description provided for @subtasksHeader.
@@ -299,13 +299,13 @@ abstract class AppLocalizations {
   /// No description provided for @scheduleAndAlarm.
   ///
   /// In fa, this message translates to:
-  /// **'زمان‌بندی و زنگ محلی'**
+  /// **'زمان‌بندی و یادآور'**
   String get scheduleAndAlarm;
 
   /// No description provided for @alarmPrefix.
   ///
   /// In fa, this message translates to:
-  /// **'زنگ: {time}'**
+  /// **'یادآور: {time}'**
   String alarmPrefix(String time);
 
   /// No description provided for @snoozePrefix.
@@ -347,13 +347,13 @@ abstract class AppLocalizations {
   /// No description provided for @localAttachment.
   ///
   /// In fa, this message translates to:
-  /// **'صوت / فایل گوشی'**
+  /// **'پیوست فایل'**
   String get localAttachment;
 
   /// No description provided for @saveOnDevice.
   ///
   /// In fa, this message translates to:
-  /// **'ذخیره در گوشی'**
+  /// **'ذخیره کار'**
   String get saveOnDevice;
 
   /// No description provided for @calendarMonthView.
@@ -383,7 +383,7 @@ abstract class AppLocalizations {
   /// No description provided for @unscheduledDragTitle.
   ///
   /// In fa, this message translates to:
-  /// **'بدون زمان‌بندی • بکشید به جدول'**
+  /// **'کارهای زمان‌بندی‌نشده (بکشید یا لمس کنید)'**
   String get unscheduledDragTitle;
 
   /// No description provided for @itemsCount.
@@ -401,7 +401,7 @@ abstract class AppLocalizations {
   /// No description provided for @focusLocalBadge.
   ///
   /// In fa, this message translates to:
-  /// **'پومودورو محلی'**
+  /// **'تکنیک پومودورو'**
   String get focusLocalBadge;
 
   /// No description provided for @presetClassic.
@@ -425,7 +425,7 @@ abstract class AppLocalizations {
   /// No description provided for @linkedTaskLabel.
   ///
   /// In fa, this message translates to:
-  /// **'وظیفه متصل‌شده'**
+  /// **'کار مرتبط'**
   String get linkedTaskLabel;
 
   /// No description provided for @changeTask.
@@ -449,7 +449,7 @@ abstract class AppLocalizations {
   /// No description provided for @toggleKeepAwake.
   ///
   /// In fa, this message translates to:
-  /// **'روشن ماندن'**
+  /// **'بیدار ماندن صفحه'**
   String get toggleKeepAwake;
 
   /// No description provided for @focusSessionProgress.
@@ -467,7 +467,7 @@ abstract class AppLocalizations {
   /// No description provided for @spacesSummary.
   ///
   /// In fa, this message translates to:
-  /// **'{spaces} فضا • {habits} عادت فعال روی گوشی'**
+  /// **'{spaces} فضا • {habits} عادت فعال'**
   String spacesSummary(String spaces, String habits);
 
   /// No description provided for @newButton.
@@ -527,7 +527,7 @@ abstract class AppLocalizations {
   /// No description provided for @dailyHabitsTitle.
   ///
   /// In fa, this message translates to:
-  /// **'عادت‌ها و روتین‌های روزانه'**
+  /// **'عادت‌های روزانه'**
   String get dailyHabitsTitle;
 
   /// No description provided for @currentWeek.
@@ -551,7 +551,7 @@ abstract class AppLocalizations {
   /// No description provided for @vaultTitle.
   ///
   /// In fa, this message translates to:
-  /// **'آمار و گاوصندوق'**
+  /// **'تنظیمات و آمار'**
   String get vaultTitle;
 
   /// No description provided for @weeklyCompletion.
@@ -569,7 +569,7 @@ abstract class AppLocalizations {
   /// No description provided for @weeklyProductivityTitle.
   ///
   /// In fa, this message translates to:
-  /// **'بهره‌وری هفتگی (محاسبه محلی)'**
+  /// **'عملکرد هفتگی'**
   String get weeklyProductivityTitle;
 
   /// No description provided for @peakDayLabel.
@@ -587,73 +587,73 @@ abstract class AppLocalizations {
   /// No description provided for @exportBackupTitle.
   ///
   /// In fa, this message translates to:
-  /// **'خروجی پشتیبان محلی'**
+  /// **'تهیه نسخه پشتیبان'**
   String get exportBackupTitle;
 
   /// No description provided for @lastSavedSubtitle.
   ///
   /// In fa, this message translates to:
-  /// **'آخرین ذخیره در گوشی: {time}'**
+  /// **'آخرین پشتیبان: {time}'**
   String lastSavedSubtitle(String time);
 
   /// No description provided for @restoreBackupTitle.
   ///
   /// In fa, this message translates to:
-  /// **'بازیابی از فایل گوشی'**
+  /// **'بازیابی نسخه پشتیبان'**
   String get restoreBackupTitle;
 
   /// No description provided for @restoreBackupSubtitle.
   ///
   /// In fa, this message translates to:
-  /// **'وارد کردن آفلاین کارها و آمار'**
+  /// **'بازگردانی کارها و آمار از فایل'**
   String get restoreBackupSubtitle;
 
   /// No description provided for @appLockTitle.
   ///
   /// In fa, this message translates to:
-  /// **'قفل برنامه (پین / بیومتریک)'**
+  /// **'قفل برنامه'**
   String get appLockTitle;
 
   /// No description provided for @appLockSubtitle.
   ///
   /// In fa, this message translates to:
-  /// **'اثر انگشت و تشخیص چهره'**
+  /// **'پین، اثر انگشت یا تشخیص چهره'**
   String get appLockSubtitle;
 
   /// No description provided for @localAlarmsTitle.
   ///
   /// In fa, this message translates to:
-  /// **'زنگ‌ها و اعلان‌های محلی'**
+  /// **'یادآورها و اعلان‌ها'**
   String get localAlarmsTitle;
 
   /// No description provided for @localAlarmsSubtitle.
   ///
   /// In fa, this message translates to:
-  /// **'یادآورهای آفلاین گوشی فعال است'**
+  /// **'ارسال اعلان برای کارهای زمان‌بندی‌شده'**
   String get localAlarmsSubtitle;
 
   /// No description provided for @deviceStorageTitle.
   ///
   /// In fa, this message translates to:
-  /// **'حافظه استفاده‌شده گوشی'**
+  /// **'حجم داده‌های ذخیره‌شده'**
   String get deviceStorageTitle;
 
   /// No description provided for @settingsAppearanceTitle.
   ///
   /// In fa, this message translates to:
-  /// **'ظاهر و تم برنامه'**
+  /// **'ظاهر برنامه'**
   String get settingsAppearanceTitle;
 
   /// No description provided for @themeLight.
   ///
   /// In fa, this message translates to:
-  /// **'روشن دوگانه'**
+  /// **'روشن'**
   String get themeLight;
 
   /// No description provided for @themeDark.
   ///
   /// In fa, this message translates to:
-  /// **'تاریک کامل'**
+  /// **'تاریک'**
   String get themeDark;
 
   /// No description provided for @themeSystem.

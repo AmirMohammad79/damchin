@@ -15,13 +15,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get statusOffline => 'Offline';
 
   @override
-  String get onDeviceOnly => 'On-device only';
+  String get onDeviceOnly => 'Stored on device';
 
   @override
-  String get storedLocally => 'Stored locally';
+  String get storedLocally => 'Stored on device';
 
   @override
-  String get hundredPercentOnDevice => '100% On-device • No cloud';
+  String get hundredPercentOnDevice => '100% Offline & On-Device';
 
   @override
   String get navToday => 'Today';
@@ -36,13 +36,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get navSpaces => 'Spaces';
 
   @override
-  String get navVault => 'Vault';
+  String get navVault => 'Settings';
 
   @override
   String get todayTitle => 'Today';
 
   @override
-  String get todaySearchHint => 'Search local tasks, notes, and tags...';
+  String get todaySearchHint => 'Search tasks and notes...';
 
   @override
   String todayCompletedSummary(String done, String total) {
@@ -51,7 +51,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String todayPlannedDuration(String hours, String minutes) {
-    return '${hours}h ${minutes}m planned locally';
+    return '${hours}h ${minutes}m planned for today';
   }
 
   @override
@@ -60,7 +60,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get topThreePriorities => 'Today\'s Top 3 Priorities';
+  String get topThreePriorities => 'Top Priorities Today';
 
   @override
   String get groupMorning => 'Morning';
@@ -108,7 +108,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get taskTitleHint => 'What do you want to get done?';
 
   @override
-  String get taskNoteHint => 'Local note (saved on device storage)...';
+  String get taskNoteHint => 'Add notes or details...';
 
   @override
   String subtasksHeader(String count) {
@@ -124,11 +124,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get addSubtask => 'Add subtask';
 
   @override
-  String get scheduleAndAlarm => 'Schedule & Local Alarm';
+  String get scheduleAndAlarm => 'Schedule & Reminder';
 
   @override
   String alarmPrefix(String time) {
-    return 'Alarm: $time';
+    return 'Reminder: $time';
   }
 
   @override
@@ -154,10 +154,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get linkToPomodoro => 'Link to Pomodoro';
 
   @override
-  String get localAttachment => 'Local audio / file';
+  String get localAttachment => 'Attach file';
 
   @override
-  String get saveOnDevice => 'Save on Device';
+  String get saveOnDevice => 'Save Task';
 
   @override
   String get calendarMonthView => 'Month';
@@ -174,7 +174,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get hourlyScheduleTitle => 'Today\'s Hourly Schedule';
 
   @override
-  String get unscheduledDragTitle => 'Unscheduled • Drag to timeline';
+  String get unscheduledDragTitle => 'Unscheduled • Drag or tap to schedule';
 
   @override
   String itemsCount(String count) {
@@ -185,7 +185,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get focusTitle => 'Deep Focus';
 
   @override
-  String get focusLocalBadge => 'Local Pomodoro';
+  String get focusLocalBadge => 'Pomodoro';
 
   @override
   String get presetClassic => '25/5 Classic';
@@ -209,7 +209,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get toggleHaptic => 'Haptic Pulse';
 
   @override
-  String get toggleKeepAwake => 'Keep Awake';
+  String get toggleKeepAwake => 'Keep Screen On';
 
   @override
   String focusSessionProgress(String current, String total) {
@@ -221,7 +221,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String spacesSummary(String spaces, String habits) {
-    return '$spaces spaces • $habits active habits on device';
+    return '$spaces spaces • $habits active habits';
   }
 
   @override
@@ -256,7 +256,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get dailyHabitsTitle => 'Daily Habits & Routines';
+  String get dailyHabitsTitle => 'Daily Habits';
 
   @override
   String get currentWeek => 'This week';
@@ -268,7 +268,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get templateNightCalm => 'Evening Wind-down';
 
   @override
-  String get vaultTitle => 'Stats & Vault';
+  String get vaultTitle => 'Stats & Settings';
 
   @override
   String get weeklyCompletion => 'Weekly Completion';
@@ -277,7 +277,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get totalFocusTime => 'Total Focus Time';
 
   @override
-  String get weeklyProductivityTitle => 'Weekly Productivity (Local)';
+  String get weeklyProductivityTitle => 'Weekly Activity';
 
   @override
   String peakDayLabel(String day) {
@@ -288,48 +288,48 @@ class AppLocalizationsEn extends AppLocalizations {
   String get timeBySpaceTitle => 'Time by Space';
 
   @override
-  String get exportBackupTitle => 'Export Local Backup';
+  String get exportBackupTitle => 'Export Backup';
 
   @override
   String lastSavedSubtitle(String time) {
-    return 'Last saved on device: $time';
+    return 'Last backup: $time';
   }
 
   @override
-  String get restoreBackupTitle => 'Restore from Device File';
+  String get restoreBackupTitle => 'Restore Backup';
 
   @override
-  String get restoreBackupSubtitle => 'Import tasks and stats offline';
+  String get restoreBackupSubtitle => 'Import tasks and stats from file';
 
   @override
-  String get appLockTitle => 'App Lock (PIN / Biometrics)';
+  String get appLockTitle => 'App Lock';
 
   @override
-  String get appLockSubtitle => 'Fingerprint & Face unlock';
+  String get appLockSubtitle => 'PIN, fingerprint, or face unlock';
 
   @override
-  String get localAlarmsTitle => 'Local Alarms & Reminders';
+  String get localAlarmsTitle => 'Reminders & Notifications';
 
   @override
-  String get localAlarmsSubtitle => 'On-device offline reminders active';
+  String get localAlarmsSubtitle => 'Notify on scheduled tasks';
 
   @override
-  String get deviceStorageTitle => 'Device Storage Used';
+  String get deviceStorageTitle => 'On-Device Data Size';
 
   @override
-  String get settingsAppearanceTitle => 'App Appearance & Theme';
+  String get settingsAppearanceTitle => 'Appearance';
 
   @override
-  String get themeLight => 'Dual-Tone Light';
+  String get themeLight => 'Light';
 
   @override
-  String get themeDark => 'Full Midnight Dark';
+  String get themeDark => 'Dark';
 
   @override
   String get themeSystem => 'Follow System';
 
   @override
-  String get settingsLanguageTitle => 'App Language';
+  String get settingsLanguageTitle => 'Language';
 
   @override
   String get languageFa => 'فارسی (Jalali Calendar)';

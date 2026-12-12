@@ -15,13 +15,13 @@ class AppLocalizationsFa extends AppLocalizations {
   String get statusOffline => 'آفلاین';
 
   @override
-  String get onDeviceOnly => 'فقط روی گوشی';
+  String get onDeviceOnly => 'ذخیره‌سازی روی دستگاه';
 
   @override
-  String get storedLocally => 'ذخیره محلی';
+  String get storedLocally => 'ذخیره در دستگاه';
 
   @override
-  String get hundredPercentOnDevice => '۱۰۰٪ روی گوشی • بدون ابر';
+  String get hundredPercentOnDevice => 'آفلاین و کاملاً روی دستگاه';
 
   @override
   String get navToday => 'امروز';
@@ -36,14 +36,13 @@ class AppLocalizationsFa extends AppLocalizations {
   String get navSpaces => 'فضاها';
 
   @override
-  String get navVault => 'گاوصندوق';
+  String get navVault => 'تنظیمات';
 
   @override
   String get todayTitle => 'امروز';
 
   @override
-  String get todaySearchHint =>
-      'جستجو در کارها، یادداشت‌ها و برچسب‌های محلی...';
+  String get todaySearchHint => 'جستجو در کارها و یادداشت‌ها...';
 
   @override
   String todayCompletedSummary(String done, String total) {
@@ -52,7 +51,7 @@ class AppLocalizationsFa extends AppLocalizations {
 
   @override
   String todayPlannedDuration(String hours, String minutes) {
-    return '$hours ساعت و $minutes دقیقه برنامه‌ریزی محلی';
+    return '$hours ساعت و $minutes دقیقه برنامه‌ریزی برای امروز';
   }
 
   @override
@@ -61,7 +60,7 @@ class AppLocalizationsFa extends AppLocalizations {
   }
 
   @override
-  String get topThreePriorities => '۳ اولویت برتر امروز';
+  String get topThreePriorities => 'اولویت‌های اصلی امروز';
 
   @override
   String get groupMorning => 'صبح';
@@ -106,10 +105,10 @@ class AppLocalizationsFa extends AppLocalizations {
   }
 
   @override
-  String get taskTitleHint => 'چه‌کاری می‌خواهید انجام دهید؟';
+  String get taskTitleHint => 'چه کاری در پیش دارید؟';
 
   @override
-  String get taskNoteHint => 'یادداشت محلی (ذخیره‌شده روی حافظه گوشی)...';
+  String get taskNoteHint => 'یادداشت یا توضیحات بیشتر...';
 
   @override
   String subtasksHeader(String count) {
@@ -125,11 +124,11 @@ class AppLocalizationsFa extends AppLocalizations {
   String get addSubtask => 'افزودن زیرکار';
 
   @override
-  String get scheduleAndAlarm => 'زمان‌بندی و زنگ محلی';
+  String get scheduleAndAlarm => 'زمان‌بندی و یادآور';
 
   @override
   String alarmPrefix(String time) {
-    return 'زنگ: $time';
+    return 'یادآور: $time';
   }
 
   @override
@@ -155,10 +154,10 @@ class AppLocalizationsFa extends AppLocalizations {
   String get linkToPomodoro => 'اتصال به پومودورو';
 
   @override
-  String get localAttachment => 'صوت / فایل گوشی';
+  String get localAttachment => 'پیوست فایل';
 
   @override
-  String get saveOnDevice => 'ذخیره در گوشی';
+  String get saveOnDevice => 'ذخیره کار';
 
   @override
   String get calendarMonthView => 'ماه';
@@ -175,7 +174,8 @@ class AppLocalizationsFa extends AppLocalizations {
   String get hourlyScheduleTitle => 'برنامه ساعتی امروز';
 
   @override
-  String get unscheduledDragTitle => 'بدون زمان‌بندی • بکشید به جدول';
+  String get unscheduledDragTitle =>
+      'کارهای زمان‌بندی‌نشده (بکشید یا لمس کنید)';
 
   @override
   String itemsCount(String count) {
@@ -186,7 +186,7 @@ class AppLocalizationsFa extends AppLocalizations {
   String get focusTitle => 'تمرکز عمیق';
 
   @override
-  String get focusLocalBadge => 'پومودورو محلی';
+  String get focusLocalBadge => 'تکنیک پومودورو';
 
   @override
   String get presetClassic => '۲۵/۵ کلاسیک';
@@ -198,7 +198,7 @@ class AppLocalizationsFa extends AppLocalizations {
   String get presetFreeflow => 'جریان آزاد';
 
   @override
-  String get linkedTaskLabel => 'وظیفه متصل‌شده';
+  String get linkedTaskLabel => 'کار مرتبط';
 
   @override
   String get changeTask => 'تغییر';
@@ -210,7 +210,7 @@ class AppLocalizationsFa extends AppLocalizations {
   String get toggleHaptic => 'لرزش لمسی';
 
   @override
-  String get toggleKeepAwake => 'روشن ماندن';
+  String get toggleKeepAwake => 'بیدار ماندن صفحه';
 
   @override
   String focusSessionProgress(String current, String total) {
@@ -222,7 +222,7 @@ class AppLocalizationsFa extends AppLocalizations {
 
   @override
   String spacesSummary(String spaces, String habits) {
-    return '$spaces فضا • $habits عادت فعال روی گوشی';
+    return '$spaces فضا • $habits عادت فعال';
   }
 
   @override
@@ -257,7 +257,7 @@ class AppLocalizationsFa extends AppLocalizations {
   }
 
   @override
-  String get dailyHabitsTitle => 'عادت‌ها و روتین‌های روزانه';
+  String get dailyHabitsTitle => 'عادت‌های روزانه';
 
   @override
   String get currentWeek => 'هفته جاری';
@@ -269,7 +269,7 @@ class AppLocalizationsFa extends AppLocalizations {
   String get templateNightCalm => 'آرامش شبانه';
 
   @override
-  String get vaultTitle => 'آمار و گاوصندوق';
+  String get vaultTitle => 'تنظیمات و آمار';
 
   @override
   String get weeklyCompletion => 'تکمیل هفتگی';
@@ -278,7 +278,7 @@ class AppLocalizationsFa extends AppLocalizations {
   String get totalFocusTime => 'مجموع زمان تمرکز';
 
   @override
-  String get weeklyProductivityTitle => 'بهره‌وری هفتگی (محاسبه محلی)';
+  String get weeklyProductivityTitle => 'عملکرد هفتگی';
 
   @override
   String peakDayLabel(String day) {
@@ -289,42 +289,42 @@ class AppLocalizationsFa extends AppLocalizations {
   String get timeBySpaceTitle => 'زمان بر اساس فضا';
 
   @override
-  String get exportBackupTitle => 'خروجی پشتیبان محلی';
+  String get exportBackupTitle => 'تهیه نسخه پشتیبان';
 
   @override
   String lastSavedSubtitle(String time) {
-    return 'آخرین ذخیره در گوشی: $time';
+    return 'آخرین پشتیبان: $time';
   }
 
   @override
-  String get restoreBackupTitle => 'بازیابی از فایل گوشی';
+  String get restoreBackupTitle => 'بازیابی نسخه پشتیبان';
 
   @override
-  String get restoreBackupSubtitle => 'وارد کردن آفلاین کارها و آمار';
+  String get restoreBackupSubtitle => 'بازگردانی کارها و آمار از فایل';
 
   @override
-  String get appLockTitle => 'قفل برنامه (پین / بیومتریک)';
+  String get appLockTitle => 'قفل برنامه';
 
   @override
-  String get appLockSubtitle => 'اثر انگشت و تشخیص چهره';
+  String get appLockSubtitle => 'پین، اثر انگشت یا تشخیص چهره';
 
   @override
-  String get localAlarmsTitle => 'زنگ‌ها و اعلان‌های محلی';
+  String get localAlarmsTitle => 'یادآورها و اعلان‌ها';
 
   @override
-  String get localAlarmsSubtitle => 'یادآورهای آفلاین گوشی فعال است';
+  String get localAlarmsSubtitle => 'ارسال اعلان برای کارهای زمان‌بندی‌شده';
 
   @override
-  String get deviceStorageTitle => 'حافظه استفاده‌شده گوشی';
+  String get deviceStorageTitle => 'حجم داده‌های ذخیره‌شده';
 
   @override
-  String get settingsAppearanceTitle => 'ظاهر و تم برنامه';
+  String get settingsAppearanceTitle => 'ظاهر برنامه';
 
   @override
-  String get themeLight => 'روشن دوگانه';
+  String get themeLight => 'روشن';
 
   @override
-  String get themeDark => 'تاریک کامل';
+  String get themeDark => 'تاریک';
 
   @override
   String get themeSystem => 'هماهنگ با سیستم';

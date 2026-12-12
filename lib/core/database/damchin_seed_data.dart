@@ -19,11 +19,11 @@ abstract final class DamchinSeedData {
       TasksCompanion.insert(
         id: 'task_arch',
         title: isPersian
-            ? 'نهایی‌سازی معماری برنامه'
-            : 'Finalize app architecture',
+            ? 'مرور اهداف و برنامه هفته'
+            : 'Review weekly goals & plan',
         note: Value(isPersian
-            ? 'بررسی لایه‌های دیتابیس آفلاین و ساختار ویجت‌های پایه.'
-            : 'Review local database layers and core widget architecture.'),
+            ? 'مرتب‌سازی اولویت‌های کاری و مشخص کردن کارهای مهم امروز.'
+            : 'Organize top priorities and outline today’s key tasks.'),
         spaceId: 'space_work',
         priority: const Value(TaskPriority.urgent),
         isPinnedTop3: const Value(true),
@@ -36,8 +36,8 @@ abstract final class DamchinSeedData {
       TasksCompanion.insert(
         id: 'task_sqlite',
         title: isPersian
-            ? 'بررسی ساختار SQLite محلی'
-            : 'Review local SQLite schema',
+            ? 'چک کردن ایمیل‌ها و پیام‌ها'
+            : 'Check emails and messages',
         spaceId: 'space_work',
         priority: const Value(TaskPriority.medium),
         isCompleted: const Value(true),
@@ -65,11 +65,11 @@ abstract final class DamchinSeedData {
       TasksCompanion.insert(
         id: 'task_backup',
         title: isPersian
-            ? 'طراحی سیستم پشتیبان‌گیری آفلاین'
-            : 'Design offline backup system',
+            ? 'پرداخت قبوض و امور مالی'
+            : 'Pay bills & review budget',
         note: Value(isPersian
-            ? 'ذخیره خودکار فایل JSON هر شب ساعت ۲۳ در پوشه اسناد گوشی.'
-            : 'Auto-export local JSON file every night at 23:00 to device documents.'),
+            ? 'بررسی مخارج این ماه و ثبت هزینه‌های اصلی.'
+            : 'Review monthly expenses and settle upcoming bills.'),
         spaceId: 'space_work',
         priority: const Value(TaskPriority.urgent),
         isPinnedTop3: const Value(true),
@@ -91,8 +91,8 @@ abstract final class DamchinSeedData {
       TasksCompanion.insert(
         id: 'task_unscheduled_2',
         title: isPersian
-            ? 'پشتیبان‌گیری هفتگی روی حافظه'
-            : 'Weekly backup to device storage',
+            ? 'خرید اقلام مورد نیاز خانه'
+            : 'Pick up household groceries',
         spaceId: 'space_inbox',
         priority: const Value(TaskPriority.medium),
         durationMinutes: const Value(20),
@@ -103,28 +103,28 @@ abstract final class DamchinSeedData {
       SubtasksCompanion.insert(
         id: 'sub_arch_1',
         taskId: 'task_arch',
-        title: isPersian ? 'تعریف جداول Drift' : 'Define Drift tables',
+        title: isPersian ? 'مشخص کردن ۳ اولویت اصلی' : 'Pick top 3 priorities',
         isCompleted: const Value(true),
         sortOrder: const Value(0),
       ),
       SubtasksCompanion.insert(
         id: 'sub_arch_2',
         taskId: 'task_arch',
-        title: isPersian ? 'تنظیم تم روشن و تاریک' : 'Configure Light & Dark theme',
+        title: isPersian ? 'تنظیم زمان استراحت' : 'Schedule short breaks',
         isCompleted: const Value(true),
         sortOrder: const Value(1),
       ),
       SubtasksCompanion.insert(
         id: 'sub_arch_3',
         taskId: 'task_arch',
-        title: isPersian ? 'تست یادآورهای آفلاین' : 'Test offline reminders',
+        title: isPersian ? 'تنظیم یادآور جلسه عصر' : 'Set evening reminder',
         isCompleted: const Value(false),
         sortOrder: const Value(2),
       ),
       SubtasksCompanion.insert(
         id: 'sub_arch_4',
         taskId: 'task_arch',
-        title: isPersian ? 'بازبینی انیمیشن‌ها' : 'Polish micro-interactions',
+        title: isPersian ? 'جمع‌بندی کارهای باقیمانده' : 'Wrap up pending items',
         isCompleted: const Value(false),
         sortOrder: const Value(3),
       ),
@@ -132,8 +132,8 @@ abstract final class DamchinSeedData {
         id: 'sub_backup_1',
         taskId: 'task_backup',
         title: isPersian
-            ? 'طراحی ساختار پشتیبان محلی'
-            : 'Design local backup schema',
+            ? 'بررسی قبوض آب و برق'
+            : 'Check utility bills',
         isCompleted: const Value(true),
         sortOrder: const Value(0),
       ),
@@ -141,8 +141,8 @@ abstract final class DamchinSeedData {
         id: 'sub_backup_2',
         taskId: 'task_backup',
         title: isPersian
-            ? 'تست بازیابی از فایل گوشی'
-            : 'Test restore from device file',
+            ? 'ثبت بودجه هفته آینده'
+            : 'Plan next week budget',
         isCompleted: const Value(false),
         sortOrder: const Value(1),
       ),
@@ -159,8 +159,8 @@ abstract final class DamchinSeedData {
       HabitsCompanion.insert(
         id: 'habit_read',
         title: isPersian
-            ? 'مطالعه ۲۰ صفحه آفلاین'
-            : 'Read 20 pages offline',
+            ? '۲۰ صفحه کتاب‌خوانی'
+            : 'Read 20 pages',
         streakDays: const Value(4),
       ),
     ];
