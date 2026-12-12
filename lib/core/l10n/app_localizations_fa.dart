@@ -111,6 +111,27 @@ class AppLocalizationsFa extends AppLocalizations {
   String get taskNoteHint => 'یادداشت یا توضیحات بیشتر...';
 
   @override
+  String get taskTitleLabel => 'عنوان کار';
+
+  @override
+  String get taskNoteLabel => 'توضیحات';
+
+  @override
+  String get taskProgressLabel => 'درصد پیشرفت';
+
+  @override
+  String get editTaskButton => 'ویرایش کار';
+
+  @override
+  String get markDoneButton => 'تکمیل کار';
+
+  @override
+  String get markUndoneButton => 'بازگشت به فعال';
+
+  @override
+  String get noSubtasksMessage => 'زیرکاری برای این کار ثبت نشده است.';
+
+  @override
   String subtasksHeader(String count) {
     return 'زیرکارها ($count)';
   }
@@ -204,7 +225,7 @@ class AppLocalizationsFa extends AppLocalizations {
   String get changeTask => 'تغییر';
 
   @override
-  String get toggleRainSound => 'صدای باران';
+  String get toggleRainSound => 'موسیقی آرامش‌بخش';
 
   @override
   String get toggleHaptic => 'لرزش لمسی';
@@ -269,10 +290,10 @@ class AppLocalizationsFa extends AppLocalizations {
   String get templateNightCalm => 'آرامش شبانه';
 
   @override
-  String get vaultTitle => 'تنظیمات و آمار';
+  String get vaultTitle => 'تنظیمات و امنیت';
 
   @override
-  String get weeklyCompletion => 'تکمیل هفتگی';
+  String get weeklyCompletion => 'تکمیل کارها';
 
   @override
   String get totalFocusTime => 'مجموع زمان تمرکز';
@@ -337,4 +358,263 @@ class AppLocalizationsFa extends AppLocalizations {
 
   @override
   String get languageEn => 'English (Gregorian)';
+
+  @override
+  String get filtersTitle => 'فیلتر کارهای امروز';
+
+  @override
+  String get filtersTooltip => 'فیلترها';
+
+  @override
+  String get filtersResetAll => 'پاک کردن فیلترها';
+
+  @override
+  String filtersShowCount(String count) {
+    return 'نمایش $count کار';
+  }
+
+  @override
+  String get filterSectionStatus => 'وضعیت کارها';
+
+  @override
+  String get filterSectionPriority => 'اولویت';
+
+  @override
+  String get filterSectionSpace => 'فضا و دسته‌بندی';
+
+  @override
+  String get filterAll => 'همه';
+
+  @override
+  String get filterRemaining => 'باقی‌مانده';
+
+  @override
+  String get filterCompleted => 'انجام‌شده';
+
+  @override
+  String get filterRoutine => 'روتین‌ها';
+
+  @override
+  String get filterWithReminder => 'دارای یادآور';
+
+  @override
+  String get filterAllPriorities => 'همه اولویت‌ها';
+
+  @override
+  String get filterAllSpaces => 'همه فضاها';
+
+  @override
+  String get filterEmptyResults => 'هیچ کاری با فیلترهای انتخابی پیدا نشد';
+
+  @override
+  String get statsButtonTooltip => 'آمار و سوابق';
+
+  @override
+  String get statsScreenTitle => 'آمار، نمودارها و سوابق';
+
+  @override
+  String get statsOverviewChartTitle => 'روند ۷ روز اخیر';
+
+  @override
+  String get statsViewFull => 'آمار کامل';
+
+  @override
+  String get statsTasksLegend => 'کارها';
+
+  @override
+  String get statsHabitsLegend => 'عادت‌ها';
+
+  @override
+  String get statsHabitConsistency => 'ثبات عادت‌ها';
+
+  @override
+  String get statsPeakDayTitle => 'اوج عملکرد';
+
+  @override
+  String get statsHabitsBreakdownTitle => 'روند عادت‌های روزانه (۷ روز اخیر)';
+
+  @override
+  String get statsRecentHistoryTitle => 'سوابق کارهای انجام‌شده';
+
+  @override
+  String get statsNoHabitsYet => 'هنوز عادتی ثبت نشده است.';
+
+  @override
+  String get statsNoCompletedHistory => 'هنوز کار انجام‌شده‌ای ثبت نشده است.';
+
+  @override
+  String get securitySectionTitle => 'امنیت و قفل برنامه';
+
+  @override
+  String get biometricUnlockTitle => 'ورود با اثر انگشت / چهره';
+
+  @override
+  String get biometricUnlockSubtitle => 'در کنار پین برای باز کردن سریع‌تر';
+
+  @override
+  String get changePinTitle => 'تنظیم یا تغییر پین ۴ رقمی';
+
+  @override
+  String get changePinSubtitle => 'رمز جایگزین برای مواقع عدم کارکرد اثر انگشت';
+
+  @override
+  String get lockSessionTitle => 'مدت اعتبار نشست قفل';
+
+  @override
+  String get lockSessionPerLaunch => 'هر سشن (یک‌بار)';
+
+  @override
+  String get lockSessionFiveMin => 'بعد از ۵ دقیقه';
+
+  @override
+  String get lockSessionImmediate => 'بلافاصله';
+
+  @override
+  String get onboardingSkip => 'رد کردن';
+
+  @override
+  String get onboardingCtaFirst => 'بزن بریم';
+
+  @override
+  String get onboardingNext => 'ادامه';
+
+  @override
+  String get onboardingStart => 'شروع با دم‌چین';
+
+  @override
+  String get onboardingReplayTitle => 'مشاهده مجدد راهنمای شروع';
+
+  @override
+  String get onboarding1Badge => 'برنامه‌ریزی هوشمند';
+
+  @override
+  String get onboarding1Title => 'به دم‌چین خوش اومدی؛ روزت رو بچین!';
+
+  @override
+  String get onboarding1Desc =>
+      'کارهات رو فقط لیست نکن؛ با ۳ اولویت برتر و جدول ساعتی، برای هر لحظه از روزت جای مشخصی بچین تا ذهنت سبک و آروم بمونه.';
+
+  @override
+  String get onboarding2Badge => 'پومودورو و آرامش';
+
+  @override
+  String get onboarding2Title => 'با آرامش، غرقِ کارت شو';
+
+  @override
+  String get onboarding2Desc =>
+      'هر کار رو مستقیم به تایمر پومودورو وصل کن، موسیقی آرامش‌بخش رو روشن بذار و بدون حواس‌پرتی، کارهای مهمت رو یکی‌یکی تموم کن.';
+
+  @override
+  String get onboarding3Badge => 'فضاها و عادت‌ها';
+
+  @override
+  String get onboarding3Title => 'قدم‌های کوچیک، تغییرهای بزرگ';
+
+  @override
+  String get onboarding3Desc =>
+      'کار، مطالعه، سلامت و زندگی شخصی رو در فضاهای جداگانه مرتب کن و با ردیاب هفتگی عادت‌ها، زنجیره موفقیتت رو هر روز زنده نگه دار.';
+
+  @override
+  String get onboarding4Badge => 'آفلاین و امن';
+
+  @override
+  String get onboarding4Title => 'اطلاعاتت، فقط مالِ خودته';
+
+  @override
+  String get onboarding4Desc =>
+      'بدون نیاز به اینترنت و ثبت‌نام؛ همه‌چیز فقط روی گوشی خودت ذخیره می‌شه. با قفل اثر انگشت و پشتیبان محلی، همیشه خیالت راحته.';
+
+  @override
+  String get onboardingQuickLang => 'زبان';
+
+  @override
+  String get onboardingLangFa => 'فارسی (شمسی)';
+
+  @override
+  String get onboardingLangEn => 'English';
+
+  @override
+  String get onboardingQuickTheme => 'ظاهر';
+
+  @override
+  String get onboardingThemeLight => 'روشن دوگانه';
+
+  @override
+  String get onboardingThemeDark => 'تاریک نیمه‌شب';
+
+  @override
+  String get copyTaskTooltip => 'کپی و تکثیر کار';
+
+  @override
+  String get copySheetTitle => 'کپی و تکثیر کار';
+
+  @override
+  String get copyDuplicateSameDayTitle => 'ساخت نسخه جدید در همین روز';
+
+  @override
+  String get copyDuplicateSameDaySubtitle =>
+      'کار و زیرکارها با وضعیت فعال تکثیر می‌شوند';
+
+  @override
+  String get copyDuplicateTomorrowTitle => 'کپی برای برنامه فردا';
+
+  @override
+  String get copyDuplicateTomorrowSubtitle =>
+      'ساخت نسخه تازه برای روز بعد با حفظ جزئیات';
+
+  @override
+  String get copyClipboardTitle => 'کپی متن کار در کلیپ‌بورد';
+
+  @override
+  String get copyClipboardSubtitle =>
+      'کپی عنوان، توضیحات و لیست زیرکارها برای ارسال یا یادداشت';
+
+  @override
+  String copyClipboardSuccess(String title) {
+    return 'متن کار «$title» در کلیپ‌بورد کپی شد';
+  }
+
+  @override
+  String get permissionsDialogTitle => 'دسترسی‌های مورد نیاز دم‌چین';
+
+  @override
+  String get permissionsDialogSubtitle =>
+      'برای اینکه یادآورها دقیق و بدون تاخیر به دستتان برسند، هر دسترسی به این دلیل لازم است:';
+
+  @override
+  String get permNotificationsTitle => 'ارسال اعلان یادآورها';
+
+  @override
+  String get permNotificationsReason =>
+      'برای نمایش هشدار کارهای زمان‌بندی‌شده، حتی زمانی که برنامه بسته یا در پس‌زمینه است.';
+
+  @override
+  String get permExactAlarmsTitle => 'زمان‌بندی دقیق سر ساعت';
+
+  @override
+  String get permExactAlarmsReason =>
+      'برای به صدا درآمدن یادآور دقیقاً در دقیقه انتخاب‌شده بدون تاخیر سیستم‌عامل.';
+
+  @override
+  String get permBiometricsTitle => 'اثر انگشت و چهره (اختیاری)';
+
+  @override
+  String get permBiometricsReason =>
+      'تنها در صورت فعال کردن قفل برنامه در تنظیمات، برای ورود سریع‌تر کنار پین ۴ رقمی کاربرد دارد.';
+
+  @override
+  String get permStatusGranted => 'فعال';
+
+  @override
+  String get permissionsAllowCta => 'تایید و فعال‌سازی';
+
+  @override
+  String get permissionsNotNow => 'فعلاً نه';
+
+  @override
+  String get permManageSettingTitle => 'مجوزهای اعلان و زمان‌بندی';
+
+  @override
+  String get permManageSettingSubtitle =>
+      'مشاهده دلیل و فعال‌سازی دسترسی‌های مورد نیاز';
 }

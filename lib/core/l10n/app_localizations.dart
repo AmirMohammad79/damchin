@@ -278,6 +278,48 @@ abstract class AppLocalizations {
   /// **'یادداشت یا توضیحات بیشتر...'**
   String get taskNoteHint;
 
+  /// No description provided for @taskTitleLabel.
+  ///
+  /// In fa, this message translates to:
+  /// **'عنوان کار'**
+  String get taskTitleLabel;
+
+  /// No description provided for @taskNoteLabel.
+  ///
+  /// In fa, this message translates to:
+  /// **'توضیحات'**
+  String get taskNoteLabel;
+
+  /// No description provided for @taskProgressLabel.
+  ///
+  /// In fa, this message translates to:
+  /// **'درصد پیشرفت'**
+  String get taskProgressLabel;
+
+  /// No description provided for @editTaskButton.
+  ///
+  /// In fa, this message translates to:
+  /// **'ویرایش کار'**
+  String get editTaskButton;
+
+  /// No description provided for @markDoneButton.
+  ///
+  /// In fa, this message translates to:
+  /// **'تکمیل کار'**
+  String get markDoneButton;
+
+  /// No description provided for @markUndoneButton.
+  ///
+  /// In fa, this message translates to:
+  /// **'بازگشت به فعال'**
+  String get markUndoneButton;
+
+  /// No description provided for @noSubtasksMessage.
+  ///
+  /// In fa, this message translates to:
+  /// **'زیرکاری برای این کار ثبت نشده است.'**
+  String get noSubtasksMessage;
+
   /// No description provided for @subtasksHeader.
   ///
   /// In fa, this message translates to:
@@ -437,7 +479,7 @@ abstract class AppLocalizations {
   /// No description provided for @toggleRainSound.
   ///
   /// In fa, this message translates to:
-  /// **'صدای باران'**
+  /// **'موسیقی آرامش‌بخش'**
   String get toggleRainSound;
 
   /// No description provided for @toggleHaptic.
@@ -551,13 +593,13 @@ abstract class AppLocalizations {
   /// No description provided for @vaultTitle.
   ///
   /// In fa, this message translates to:
-  /// **'تنظیمات و آمار'**
+  /// **'تنظیمات و امنیت'**
   String get vaultTitle;
 
   /// No description provided for @weeklyCompletion.
   ///
   /// In fa, this message translates to:
-  /// **'تکمیل هفتگی'**
+  /// **'تکمیل کارها'**
   String get weeklyCompletion;
 
   /// No description provided for @totalFocusTime.
@@ -679,6 +721,492 @@ abstract class AppLocalizations {
   /// In fa, this message translates to:
   /// **'English (Gregorian)'**
   String get languageEn;
+
+  /// No description provided for @filtersTitle.
+  ///
+  /// In fa, this message translates to:
+  /// **'فیلتر کارهای امروز'**
+  String get filtersTitle;
+
+  /// No description provided for @filtersTooltip.
+  ///
+  /// In fa, this message translates to:
+  /// **'فیلترها'**
+  String get filtersTooltip;
+
+  /// No description provided for @filtersResetAll.
+  ///
+  /// In fa, this message translates to:
+  /// **'پاک کردن فیلترها'**
+  String get filtersResetAll;
+
+  /// No description provided for @filtersShowCount.
+  ///
+  /// In fa, this message translates to:
+  /// **'نمایش {count} کار'**
+  String filtersShowCount(String count);
+
+  /// No description provided for @filterSectionStatus.
+  ///
+  /// In fa, this message translates to:
+  /// **'وضعیت کارها'**
+  String get filterSectionStatus;
+
+  /// No description provided for @filterSectionPriority.
+  ///
+  /// In fa, this message translates to:
+  /// **'اولویت'**
+  String get filterSectionPriority;
+
+  /// No description provided for @filterSectionSpace.
+  ///
+  /// In fa, this message translates to:
+  /// **'فضا و دسته‌بندی'**
+  String get filterSectionSpace;
+
+  /// No description provided for @filterAll.
+  ///
+  /// In fa, this message translates to:
+  /// **'همه'**
+  String get filterAll;
+
+  /// No description provided for @filterRemaining.
+  ///
+  /// In fa, this message translates to:
+  /// **'باقی‌مانده'**
+  String get filterRemaining;
+
+  /// No description provided for @filterCompleted.
+  ///
+  /// In fa, this message translates to:
+  /// **'انجام‌شده'**
+  String get filterCompleted;
+
+  /// No description provided for @filterRoutine.
+  ///
+  /// In fa, this message translates to:
+  /// **'روتین‌ها'**
+  String get filterRoutine;
+
+  /// No description provided for @filterWithReminder.
+  ///
+  /// In fa, this message translates to:
+  /// **'دارای یادآور'**
+  String get filterWithReminder;
+
+  /// No description provided for @filterAllPriorities.
+  ///
+  /// In fa, this message translates to:
+  /// **'همه اولویت‌ها'**
+  String get filterAllPriorities;
+
+  /// No description provided for @filterAllSpaces.
+  ///
+  /// In fa, this message translates to:
+  /// **'همه فضاها'**
+  String get filterAllSpaces;
+
+  /// No description provided for @filterEmptyResults.
+  ///
+  /// In fa, this message translates to:
+  /// **'هیچ کاری با فیلترهای انتخابی پیدا نشد'**
+  String get filterEmptyResults;
+
+  /// No description provided for @statsButtonTooltip.
+  ///
+  /// In fa, this message translates to:
+  /// **'آمار و سوابق'**
+  String get statsButtonTooltip;
+
+  /// No description provided for @statsScreenTitle.
+  ///
+  /// In fa, this message translates to:
+  /// **'آمار، نمودارها و سوابق'**
+  String get statsScreenTitle;
+
+  /// No description provided for @statsOverviewChartTitle.
+  ///
+  /// In fa, this message translates to:
+  /// **'روند ۷ روز اخیر'**
+  String get statsOverviewChartTitle;
+
+  /// No description provided for @statsViewFull.
+  ///
+  /// In fa, this message translates to:
+  /// **'آمار کامل'**
+  String get statsViewFull;
+
+  /// No description provided for @statsTasksLegend.
+  ///
+  /// In fa, this message translates to:
+  /// **'کارها'**
+  String get statsTasksLegend;
+
+  /// No description provided for @statsHabitsLegend.
+  ///
+  /// In fa, this message translates to:
+  /// **'عادت‌ها'**
+  String get statsHabitsLegend;
+
+  /// No description provided for @statsHabitConsistency.
+  ///
+  /// In fa, this message translates to:
+  /// **'ثبات عادت‌ها'**
+  String get statsHabitConsistency;
+
+  /// No description provided for @statsPeakDayTitle.
+  ///
+  /// In fa, this message translates to:
+  /// **'اوج عملکرد'**
+  String get statsPeakDayTitle;
+
+  /// No description provided for @statsHabitsBreakdownTitle.
+  ///
+  /// In fa, this message translates to:
+  /// **'روند عادت‌های روزانه (۷ روز اخیر)'**
+  String get statsHabitsBreakdownTitle;
+
+  /// No description provided for @statsRecentHistoryTitle.
+  ///
+  /// In fa, this message translates to:
+  /// **'سوابق کارهای انجام‌شده'**
+  String get statsRecentHistoryTitle;
+
+  /// No description provided for @statsNoHabitsYet.
+  ///
+  /// In fa, this message translates to:
+  /// **'هنوز عادتی ثبت نشده است.'**
+  String get statsNoHabitsYet;
+
+  /// No description provided for @statsNoCompletedHistory.
+  ///
+  /// In fa, this message translates to:
+  /// **'هنوز کار انجام‌شده‌ای ثبت نشده است.'**
+  String get statsNoCompletedHistory;
+
+  /// No description provided for @securitySectionTitle.
+  ///
+  /// In fa, this message translates to:
+  /// **'امنیت و قفل برنامه'**
+  String get securitySectionTitle;
+
+  /// No description provided for @biometricUnlockTitle.
+  ///
+  /// In fa, this message translates to:
+  /// **'ورود با اثر انگشت / چهره'**
+  String get biometricUnlockTitle;
+
+  /// No description provided for @biometricUnlockSubtitle.
+  ///
+  /// In fa, this message translates to:
+  /// **'در کنار پین برای باز کردن سریع‌تر'**
+  String get biometricUnlockSubtitle;
+
+  /// No description provided for @changePinTitle.
+  ///
+  /// In fa, this message translates to:
+  /// **'تنظیم یا تغییر پین ۴ رقمی'**
+  String get changePinTitle;
+
+  /// No description provided for @changePinSubtitle.
+  ///
+  /// In fa, this message translates to:
+  /// **'رمز جایگزین برای مواقع عدم کارکرد اثر انگشت'**
+  String get changePinSubtitle;
+
+  /// No description provided for @lockSessionTitle.
+  ///
+  /// In fa, this message translates to:
+  /// **'مدت اعتبار نشست قفل'**
+  String get lockSessionTitle;
+
+  /// No description provided for @lockSessionPerLaunch.
+  ///
+  /// In fa, this message translates to:
+  /// **'هر سشن (یک‌بار)'**
+  String get lockSessionPerLaunch;
+
+  /// No description provided for @lockSessionFiveMin.
+  ///
+  /// In fa, this message translates to:
+  /// **'بعد از ۵ دقیقه'**
+  String get lockSessionFiveMin;
+
+  /// No description provided for @lockSessionImmediate.
+  ///
+  /// In fa, this message translates to:
+  /// **'بلافاصله'**
+  String get lockSessionImmediate;
+
+  /// No description provided for @onboardingSkip.
+  ///
+  /// In fa, this message translates to:
+  /// **'رد کردن'**
+  String get onboardingSkip;
+
+  /// No description provided for @onboardingCtaFirst.
+  ///
+  /// In fa, this message translates to:
+  /// **'بزن بریم'**
+  String get onboardingCtaFirst;
+
+  /// No description provided for @onboardingNext.
+  ///
+  /// In fa, this message translates to:
+  /// **'ادامه'**
+  String get onboardingNext;
+
+  /// No description provided for @onboardingStart.
+  ///
+  /// In fa, this message translates to:
+  /// **'شروع با دم‌چین'**
+  String get onboardingStart;
+
+  /// No description provided for @onboardingReplayTitle.
+  ///
+  /// In fa, this message translates to:
+  /// **'مشاهده مجدد راهنمای شروع'**
+  String get onboardingReplayTitle;
+
+  /// No description provided for @onboarding1Badge.
+  ///
+  /// In fa, this message translates to:
+  /// **'برنامه‌ریزی هوشمند'**
+  String get onboarding1Badge;
+
+  /// No description provided for @onboarding1Title.
+  ///
+  /// In fa, this message translates to:
+  /// **'به دم‌چین خوش اومدی؛ روزت رو بچین!'**
+  String get onboarding1Title;
+
+  /// No description provided for @onboarding1Desc.
+  ///
+  /// In fa, this message translates to:
+  /// **'کارهات رو فقط لیست نکن؛ با ۳ اولویت برتر و جدول ساعتی، برای هر لحظه از روزت جای مشخصی بچین تا ذهنت سبک و آروم بمونه.'**
+  String get onboarding1Desc;
+
+  /// No description provided for @onboarding2Badge.
+  ///
+  /// In fa, this message translates to:
+  /// **'پومودورو و آرامش'**
+  String get onboarding2Badge;
+
+  /// No description provided for @onboarding2Title.
+  ///
+  /// In fa, this message translates to:
+  /// **'با آرامش، غرقِ کارت شو'**
+  String get onboarding2Title;
+
+  /// No description provided for @onboarding2Desc.
+  ///
+  /// In fa, this message translates to:
+  /// **'هر کار رو مستقیم به تایمر پومودورو وصل کن، موسیقی آرامش‌بخش رو روشن بذار و بدون حواس‌پرتی، کارهای مهمت رو یکی‌یکی تموم کن.'**
+  String get onboarding2Desc;
+
+  /// No description provided for @onboarding3Badge.
+  ///
+  /// In fa, this message translates to:
+  /// **'فضاها و عادت‌ها'**
+  String get onboarding3Badge;
+
+  /// No description provided for @onboarding3Title.
+  ///
+  /// In fa, this message translates to:
+  /// **'قدم‌های کوچیک، تغییرهای بزرگ'**
+  String get onboarding3Title;
+
+  /// No description provided for @onboarding3Desc.
+  ///
+  /// In fa, this message translates to:
+  /// **'کار، مطالعه، سلامت و زندگی شخصی رو در فضاهای جداگانه مرتب کن و با ردیاب هفتگی عادت‌ها، زنجیره موفقیتت رو هر روز زنده نگه دار.'**
+  String get onboarding3Desc;
+
+  /// No description provided for @onboarding4Badge.
+  ///
+  /// In fa, this message translates to:
+  /// **'آفلاین و امن'**
+  String get onboarding4Badge;
+
+  /// No description provided for @onboarding4Title.
+  ///
+  /// In fa, this message translates to:
+  /// **'اطلاعاتت، فقط مالِ خودته'**
+  String get onboarding4Title;
+
+  /// No description provided for @onboarding4Desc.
+  ///
+  /// In fa, this message translates to:
+  /// **'بدون نیاز به اینترنت و ثبت‌نام؛ همه‌چیز فقط روی گوشی خودت ذخیره می‌شه. با قفل اثر انگشت و پشتیبان محلی، همیشه خیالت راحته.'**
+  String get onboarding4Desc;
+
+  /// No description provided for @onboardingQuickLang.
+  ///
+  /// In fa, this message translates to:
+  /// **'زبان'**
+  String get onboardingQuickLang;
+
+  /// No description provided for @onboardingLangFa.
+  ///
+  /// In fa, this message translates to:
+  /// **'فارسی (شمسی)'**
+  String get onboardingLangFa;
+
+  /// No description provided for @onboardingLangEn.
+  ///
+  /// In fa, this message translates to:
+  /// **'English'**
+  String get onboardingLangEn;
+
+  /// No description provided for @onboardingQuickTheme.
+  ///
+  /// In fa, this message translates to:
+  /// **'ظاهر'**
+  String get onboardingQuickTheme;
+
+  /// No description provided for @onboardingThemeLight.
+  ///
+  /// In fa, this message translates to:
+  /// **'روشن دوگانه'**
+  String get onboardingThemeLight;
+
+  /// No description provided for @onboardingThemeDark.
+  ///
+  /// In fa, this message translates to:
+  /// **'تاریک نیمه‌شب'**
+  String get onboardingThemeDark;
+
+  /// No description provided for @copyTaskTooltip.
+  ///
+  /// In fa, this message translates to:
+  /// **'کپی و تکثیر کار'**
+  String get copyTaskTooltip;
+
+  /// No description provided for @copySheetTitle.
+  ///
+  /// In fa, this message translates to:
+  /// **'کپی و تکثیر کار'**
+  String get copySheetTitle;
+
+  /// No description provided for @copyDuplicateSameDayTitle.
+  ///
+  /// In fa, this message translates to:
+  /// **'ساخت نسخه جدید در همین روز'**
+  String get copyDuplicateSameDayTitle;
+
+  /// No description provided for @copyDuplicateSameDaySubtitle.
+  ///
+  /// In fa, this message translates to:
+  /// **'کار و زیرکارها با وضعیت فعال تکثیر می‌شوند'**
+  String get copyDuplicateSameDaySubtitle;
+
+  /// No description provided for @copyDuplicateTomorrowTitle.
+  ///
+  /// In fa, this message translates to:
+  /// **'کپی برای برنامه فردا'**
+  String get copyDuplicateTomorrowTitle;
+
+  /// No description provided for @copyDuplicateTomorrowSubtitle.
+  ///
+  /// In fa, this message translates to:
+  /// **'ساخت نسخه تازه برای روز بعد با حفظ جزئیات'**
+  String get copyDuplicateTomorrowSubtitle;
+
+  /// No description provided for @copyClipboardTitle.
+  ///
+  /// In fa, this message translates to:
+  /// **'کپی متن کار در کلیپ‌بورد'**
+  String get copyClipboardTitle;
+
+  /// No description provided for @copyClipboardSubtitle.
+  ///
+  /// In fa, this message translates to:
+  /// **'کپی عنوان، توضیحات و لیست زیرکارها برای ارسال یا یادداشت'**
+  String get copyClipboardSubtitle;
+
+  /// No description provided for @copyClipboardSuccess.
+  ///
+  /// In fa, this message translates to:
+  /// **'متن کار «{title}» در کلیپ‌بورد کپی شد'**
+  String copyClipboardSuccess(String title);
+
+  /// No description provided for @permissionsDialogTitle.
+  ///
+  /// In fa, this message translates to:
+  /// **'دسترسی‌های مورد نیاز دم‌چین'**
+  String get permissionsDialogTitle;
+
+  /// No description provided for @permissionsDialogSubtitle.
+  ///
+  /// In fa, this message translates to:
+  /// **'برای اینکه یادآورها دقیق و بدون تاخیر به دستتان برسند، هر دسترسی به این دلیل لازم است:'**
+  String get permissionsDialogSubtitle;
+
+  /// No description provided for @permNotificationsTitle.
+  ///
+  /// In fa, this message translates to:
+  /// **'ارسال اعلان یادآورها'**
+  String get permNotificationsTitle;
+
+  /// No description provided for @permNotificationsReason.
+  ///
+  /// In fa, this message translates to:
+  /// **'برای نمایش هشدار کارهای زمان‌بندی‌شده، حتی زمانی که برنامه بسته یا در پس‌زمینه است.'**
+  String get permNotificationsReason;
+
+  /// No description provided for @permExactAlarmsTitle.
+  ///
+  /// In fa, this message translates to:
+  /// **'زمان‌بندی دقیق سر ساعت'**
+  String get permExactAlarmsTitle;
+
+  /// No description provided for @permExactAlarmsReason.
+  ///
+  /// In fa, this message translates to:
+  /// **'برای به صدا درآمدن یادآور دقیقاً در دقیقه انتخاب‌شده بدون تاخیر سیستم‌عامل.'**
+  String get permExactAlarmsReason;
+
+  /// No description provided for @permBiometricsTitle.
+  ///
+  /// In fa, this message translates to:
+  /// **'اثر انگشت و چهره (اختیاری)'**
+  String get permBiometricsTitle;
+
+  /// No description provided for @permBiometricsReason.
+  ///
+  /// In fa, this message translates to:
+  /// **'تنها در صورت فعال کردن قفل برنامه در تنظیمات، برای ورود سریع‌تر کنار پین ۴ رقمی کاربرد دارد.'**
+  String get permBiometricsReason;
+
+  /// No description provided for @permStatusGranted.
+  ///
+  /// In fa, this message translates to:
+  /// **'فعال'**
+  String get permStatusGranted;
+
+  /// No description provided for @permissionsAllowCta.
+  ///
+  /// In fa, this message translates to:
+  /// **'تایید و فعال‌سازی'**
+  String get permissionsAllowCta;
+
+  /// No description provided for @permissionsNotNow.
+  ///
+  /// In fa, this message translates to:
+  /// **'فعلاً نه'**
+  String get permissionsNotNow;
+
+  /// No description provided for @permManageSettingTitle.
+  ///
+  /// In fa, this message translates to:
+  /// **'مجوزهای اعلان و زمان‌بندی'**
+  String get permManageSettingTitle;
+
+  /// No description provided for @permManageSettingSubtitle.
+  ///
+  /// In fa, this message translates to:
+  /// **'مشاهده دلیل و فعال‌سازی دسترسی‌های مورد نیاز'**
+  String get permManageSettingSubtitle;
 }
 
 class _AppLocalizationsDelegate
