@@ -219,7 +219,7 @@ class _RingPainter extends CustomPainter {
         ..strokeWidth = strokeWidth,
     );
 
-    if (progress <= 0.001) return;
+    if (progress <= 0.0001) return;
 
     const startAngle = -math.pi / 2;
     final sweepAngle = (isRtl ? -1 : 1) * 2 * math.pi * progress;

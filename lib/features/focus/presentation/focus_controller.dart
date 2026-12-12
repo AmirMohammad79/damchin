@@ -116,7 +116,7 @@ class FocusController extends Notifier<FocusState> {
   Future<void> toggleRainSound() async {
     final next = !state.rainSoundEnabled;
     state = state.copyWith(rainSoundEnabled: next);
-    await ref.read(focusAudioServiceProvider).setRainSound(next && state.isRunning);
+    unawaited(ref.read(focusAudioServiceProvider).setRainSound(next));
   }
 
   void toggleHaptic() {
@@ -128,7 +128,9 @@ class FocusController extends Notifier<FocusState> {
   Future<void> toggleKeepAwake() async {
     final next = !state.keepAwakeEnabled;
     state = state.copyWith(keepAwakeEnabled: next);
-    await ref.read(focusAudioServiceProvider).setKeepScreenAwake(next && state.isRunning);
+    unawaited(
+      ref.read(focusAudioServiceProvider).setKeepScreenAwake(next && state.isRunning),
+    );
   }
 
   Future<void> togglePlayPause() async {
@@ -136,14 +138,13 @@ class FocusController extends Notifier<FocusState> {
 
     if (state.isRunning) {
       _ticker?.cancel();
+      _ticker = null;
       state = state.copyWith(isRunning: false);
-      await _syncDeviceEffects();
+      unawaited(_syncDeviceEffects());
       return;
     }
 
     state = state.copyWith(isRunning: true);
-    await _syncDeviceEffects();
-
     _ticker?.cancel();
     _ticker = Timer.periodic(const Duration(seconds: 1), (_) {
       if (state.preset == FocusPreset.freeflow) {
@@ -156,16 +157,18 @@ class FocusController extends Notifier<FocusState> {
         }
       }
     });
+    unawaited(_syncDeviceEffects());
   }
 
   Future<void> resetTimer() async {
     if (state.hapticEnabled) HapticFeedback.lightImpact();
     _ticker?.cancel();
+    _ticker = null;
     final duration = state.isBreakPhase
         ? _breakDurationFor(state.preset)
         : _focusDurationFor(state.preset);
     state = state.copyWith(isRunning: false, totalSeconds: duration, remainingSeconds: duration);
-    await _syncDeviceEffects();
+    unawaited(_syncDeviceEffects());
   }
 
   Future<void> completeCurrentSession({bool autoTriggered = false}) async {

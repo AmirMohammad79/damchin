@@ -7,7 +7,6 @@ import '../../../core/l10n/damchin_formatters.dart';
 import '../../../core/providers/damchin_providers.dart';
 import '../../../core/theme/damchin_theme.dart';
 import '../../../core/theme/damchin_tokens.dart';
-import '../../../core/widgets/damchin_asset_icon.dart';
 import '../../../core/widgets/damchin_controls.dart';
 import '../../../core/widgets/damchin_dual_tone_scaffold.dart';
 import '../../../core/widgets/damchin_surfaces.dart';
@@ -279,8 +278,8 @@ class FocusScreen extends ConsumerWidget {
                 child: _FocusOfflineToggleTile(
                   label: l10n.toggleRainSound,
                   isActive: rainSoundEnabled,
-                  activeIcon: const DamchinVectorIcon(DamchinAssets.focusRain, size: 20),
-                  inactiveIcon: const DamchinVectorIcon(DamchinAssets.focusRain, size: 20),
+                  activeIcon: const Icon(Icons.music_note_rounded, size: 20, color: DamchinColors.pureWhite),
+                  inactiveIcon: Icon(Icons.music_off_rounded, size: 20, color: context.colorScheme.primary),
                   onTap: controller.toggleRainSound,
                 ),
               ),
@@ -495,35 +494,88 @@ class _RecessedControlOrb extends StatelessWidget {
   }
 }
 
-class _FocusTimerOrb extends ConsumerWidget {
+class _FocusTimerOrb extends ConsumerStatefulWidget {
   const _FocusTimerOrb();
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<_FocusTimerOrb> createState() => _FocusTimerOrbState();
+}
+
+class _FocusTimerOrbState extends ConsumerState<_FocusTimerOrb>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _pulseController;
+
+  @override
+  void initState() {
+    super.initState();
+    _pulseController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1400),
+    );
+    if (ref.read(focusControllerProvider).isRunning) {
+      _pulseController.repeat(reverse: true);
+    }
+  }
+
+  @override
+  void dispose() {
+    _pulseController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final size = MediaQuery.sizeOf(context);
     final double orbSize = size.height < 700
         ? (size.shortestSide * 0.50).clamp(176.0, 210.0)
         : (size.shortestSide * 0.58).clamp(192.0, 240.0);
+
+    final isRunning = ref.watch(focusControllerProvider.select((s) => s.isRunning));
     final remainingSeconds = ref.watch(focusControllerProvider.select((s) => s.remainingSeconds));
     final progress = ref.watch(focusControllerProvider.select((s) => s.progress));
     final currentSession = ref.watch(focusControllerProvider.select((s) => s.currentSession));
     final totalSessions = ref.watch(focusControllerProvider.select((s) => s.totalSessions));
 
-    return Container(
-      width: orbSize,
-      height: orbSize,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        gradient: const RadialGradient(
-          colors: [Color(0xE61F2347), Color(0xF2141730)],
-        ),
-        border: Border.all(color: const Color(0x29FFFFFF), width: 1),
-        boxShadow: const [
-          BoxShadow(color: Color(0x80080A1A), blurRadius: 28, offset: Offset(0, 14)),
-        ],
-      ),
-      alignment: Alignment.center,
+    if (isRunning && !_pulseController.isAnimating) {
+      _pulseController.repeat(reverse: true);
+    } else if (!isRunning && _pulseController.isAnimating) {
+      _pulseController.stop();
+      _pulseController.value = 0.0;
+    }
+
+    return AnimatedBuilder(
+      animation: _pulseController,
+      builder: (context, child) {
+        final glowAlpha = isRunning ? (0.20 + _pulseController.value * 0.25) : 0.0;
+        return Container(
+          width: orbSize,
+          height: orbSize,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            gradient: const RadialGradient(
+              colors: [Color(0xE61F2347), Color(0xF2141730)],
+            ),
+            border: Border.all(
+              color: isRunning
+                  ? DamchinColors.violetBloom.withValues(alpha: 0.45 + _pulseController.value * 0.25)
+                  : const Color(0x29FFFFFF),
+              width: isRunning ? 1.5 : 1.0,
+            ),
+            boxShadow: [
+              const BoxShadow(color: Color(0x80080A1A), blurRadius: 28, offset: Offset(0, 14)),
+              if (isRunning)
+                BoxShadow(
+                  color: DamchinColors.violetMid.withValues(alpha: glowAlpha),
+                  blurRadius: 26 + _pulseController.value * 12,
+                  spreadRadius: 2,
+                ),
+            ],
+          ),
+          alignment: Alignment.center,
+          child: child,
+        );
+      },
       child: DamchinAnimatedProgressRing(
         progress: progress,
         size: orbSize - 20,
@@ -540,12 +592,28 @@ class _FocusTimerOrb extends ConsumerWidget {
                   style: context.textTheme.displayLarge?.copyWith(color: DamchinColors.pureWhite),
                 ),
                 const SizedBox(height: 4),
-                Text(
-                  l10n.focusSessionProgress(
-                    DamchinFormatters.formatDigits(context, currentSession),
-                    DamchinFormatters.formatDigits(context, totalSessions),
-                  ),
-                  style: context.textTheme.labelMedium?.copyWith(color: DamchinColors.lavenderMuted),
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (isRunning) ...[
+                      Container(
+                        width: 7,
+                        height: 7,
+                        decoration: const BoxDecoration(
+                          color: DamchinColors.doneEmerald,
+                          shape: BoxShape.circle,
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                    ],
+                    Text(
+                      l10n.focusSessionProgress(
+                        DamchinFormatters.formatDigits(context, currentSession),
+                        DamchinFormatters.formatDigits(context, totalSessions),
+                      ),
+                      style: context.textTheme.labelMedium?.copyWith(color: DamchinColors.lavenderMuted),
+                    ),
+                  ],
                 ),
               ],
             ),
