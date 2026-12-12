@@ -99,50 +99,98 @@ final weeklyFocusSessionsProvider = StreamProvider<List<FocusSession>>((ref) {
   return ref.watch(damchinDatabaseProvider).watchFocusSessionsSince(startOfDay);
 });
 
+class DailyActivityPoint {
+  final DateTime date;
+  final int completedTasks;
+  final int completedHabits;
+  final int focusMinutes;
+
+  const DailyActivityPoint({
+    required this.date,
+    required this.completedTasks,
+    required this.completedHabits,
+    required this.focusMinutes,
+  });
+
+  int get totalActions => completedTasks + completedHabits;
+}
+
 class LocalVaultStats {
   final double weeklyCompletionRate;
+  final int completedTasksCount;
+  final int totalTasksCount;
+  final double habitConsistencyRate;
+  final int totalHabitCheckins7d;
+  final int bestHabitStreak;
   final int totalFocusMinutes;
-  final List<int> dailyCompletedCounts;
+  final List<DailyActivityPoint> last7Days;
   final int peakDayIndex;
   final Map<String, int> minutesBySpaceId;
+  final Map<String, int> completedCountBySpaceId;
+  final Map<String, int> totalCountBySpaceId;
+  final List<TaskWithDetails> recentCompletedTasks;
 
   const LocalVaultStats({
     required this.weeklyCompletionRate,
+    required this.completedTasksCount,
+    required this.totalTasksCount,
+    required this.habitConsistencyRate,
+    required this.totalHabitCheckins7d,
+    required this.bestHabitStreak,
     required this.totalFocusMinutes,
-    required this.dailyCompletedCounts,
+    required this.last7Days,
     required this.peakDayIndex,
     required this.minutesBySpaceId,
+    required this.completedCountBySpaceId,
+    required this.totalCountBySpaceId,
+    required this.recentCompletedTasks,
   });
+
+  List<int> get dailyCompletedCounts =>
+      last7Days.map((d) => d.completedTasks).toList(growable: false);
 }
 
 final localVaultStatsProvider = Provider<LocalVaultStats>((ref) {
   final tasks = ref.watch(allActiveTasksProvider).valueOrNull ?? const [];
+  final habits = ref.watch(habitsWithLogsProvider).valueOrNull ?? const [];
   final sessions = ref.watch(weeklyFocusSessionsProvider).valueOrNull ?? const [];
+  final today = ref.watch(currentDayProvider);
 
   final totalCount = tasks.length;
   final doneCount = tasks.where((t) => t.task.isCompleted).length;
   final completionRate = totalCount == 0 ? 0.0 : doneCount / totalCount;
-
   final totalFocus = sessions.fold<int>(0, (sum, s) => sum + s.durationMinutes);
-  final dailyCounts = List<int>.filled(7, 0);
-  final bySpace = <String, int>{};
+
+  final bySpaceMinutes = <String, int>{};
+  final bySpaceCompleted = <String, int>{};
+  final bySpaceTotal = <String, int>{};
+  final tasksByDayKey = <String, int>{};
+  final focusByDayKey = <String, int>{};
+  final completedTasks = <TaskWithDetails>[];
 
   for (final item in tasks) {
-    if (item.task.isCompleted && item.task.completedAt != null) {
-      final wd = item.task.completedAt!.weekday;
-      final faIndex = (wd + 1) % 7;
-      dailyCounts[faIndex] += 1;
-    }
-    bySpace.update(
+    final t = item.task;
+    bySpaceTotal.update(item.space.id, (v) => v + 1, ifAbsent: () => 1);
+    bySpaceMinutes.update(
       item.space.id,
-      (v) => v + item.task.durationMinutes,
-      ifAbsent: () => item.task.durationMinutes,
+      (v) => v + t.durationMinutes,
+      ifAbsent: () => t.durationMinutes,
     );
+
+    if (t.isCompleted) {
+      completedTasks.add(item);
+      bySpaceCompleted.update(item.space.id, (v) => v + 1, ifAbsent: () => 1);
+      final doneDate = t.completedAt ?? t.scheduledDate ?? t.createdAt;
+      final key = DamchinDatabase.toDateKey(doneDate);
+      tasksByDayKey.update(key, (v) => v + 1, ifAbsent: () => 1);
+    }
   }
 
   for (final s in sessions) {
+    final sKey = DamchinDatabase.toDateKey(s.completedAt);
+    focusByDayKey.update(sKey, (v) => v + s.durationMinutes, ifAbsent: () => s.durationMinutes);
     if (s.spaceId != null) {
-      bySpace.update(
+      bySpaceMinutes.update(
         s.spaceId!,
         (v) => v + s.durationMinutes,
         ifAbsent: () => s.durationMinutes,
@@ -150,17 +198,67 @@ final localVaultStatsProvider = Provider<LocalVaultStats>((ref) {
     }
   }
 
-  int peakIdx = 0;
-  for (int i = 1; i < dailyCounts.length; i++) {
-    if (dailyCounts[i] > dailyCounts[peakIdx]) peakIdx = i;
+  completedTasks.sort((a, b) {
+    final aTime = a.task.completedAt ?? a.task.createdAt;
+    final bTime = b.task.completedAt ?? b.task.createdAt;
+    return bTime.compareTo(aTime);
+  });
+
+  int bestStreak = 0;
+  for (final h in habits) {
+    if (h.habit.streakDays > bestStreak) {
+      bestStreak = h.habit.streakDays;
+    }
+  }
+
+  final points = <DailyActivityPoint>[];
+  int totalHabitCheckins = 0;
+  for (int offset = 6; offset >= 0; offset--) {
+    final day = today.subtract(Duration(days: offset));
+    final key = DamchinDatabase.toDateKey(day);
+    int habitCount = 0;
+    for (final h in habits) {
+      if (h.completedDateKeys.contains(key)) {
+        habitCount++;
+      }
+    }
+    totalHabitCheckins += habitCount;
+    points.add(
+      DailyActivityPoint(
+        date: day,
+        completedTasks: tasksByDayKey[key] ?? 0,
+        completedHabits: habitCount,
+        focusMinutes: focusByDayKey[key] ?? 0,
+      ),
+    );
+  }
+
+  final possibleHabitCheckins = habits.length * 7;
+  final habitConsistency = possibleHabitCheckins == 0
+      ? 0.0
+      : (totalHabitCheckins / possibleHabitCheckins).clamp(0.0, 1.0);
+
+  int peakIdx = 6;
+  for (int i = 0; i < points.length; i++) {
+    if (points[i].totalActions > points[peakIdx].totalActions) {
+      peakIdx = i;
+    }
   }
 
   return LocalVaultStats(
     weeklyCompletionRate: completionRate,
+    completedTasksCount: doneCount,
+    totalTasksCount: totalCount,
+    habitConsistencyRate: habitConsistency,
+    totalHabitCheckins7d: totalHabitCheckins,
+    bestHabitStreak: bestStreak,
     totalFocusMinutes: totalFocus,
-    dailyCompletedCounts: dailyCounts,
+    last7Days: points,
     peakDayIndex: peakIdx,
-    minutesBySpaceId: bySpace,
+    minutesBySpaceId: bySpaceMinutes,
+    completedCountBySpaceId: bySpaceCompleted,
+    totalCountBySpaceId: bySpaceTotal,
+    recentCompletedTasks: completedTasks.take(15).toList(growable: false),
   );
 });
 

@@ -13,6 +13,8 @@ class DamchinTaskSaveResult {
   final String spaceId;
   final bool isNew;
   final bool isDeleted;
+  final bool isDuplicate;
+  final bool isForTomorrow;
 
   const DamchinTaskSaveResult({
     required this.taskId,
@@ -22,6 +24,8 @@ class DamchinTaskSaveResult {
     required this.spaceId,
     required this.isNew,
     this.isDeleted = false,
+    this.isDuplicate = false,
+    this.isForTomorrow = false,
   });
 
   const DamchinTaskSaveResult.deleted({
@@ -31,7 +35,9 @@ class DamchinTaskSaveResult {
         startMinuteOfDay = null,
         spaceId = '',
         isNew = false,
-        isDeleted = true;
+        isDeleted = true,
+        isDuplicate = false,
+        isForTomorrow = false;
 }
 
 class RecentlySavedTaskNotifier extends Notifier<DamchinTaskSaveResult?> {
@@ -59,25 +65,51 @@ final recentlySavedTaskProvider =
   RecentlySavedTaskNotifier.new,
 );
 
-enum TodayFilterMode { all, active, urgent, completed }
+enum TodayFilterMode { all, active, completed, routine }
 
 @immutable
 class TodayFilterState {
   final String searchQuery;
   final TodayFilterMode mode;
+  final TaskPriority? priority;
+  final String? spaceId;
+  final bool onlyWithReminder;
 
   const TodayFilterState({
     this.searchQuery = '',
     this.mode = TodayFilterMode.all,
+    this.priority,
+    this.spaceId,
+    this.onlyWithReminder = false,
   });
+
+  bool get hasActiveFilters =>
+      mode != TodayFilterMode.all ||
+      priority != null ||
+      spaceId != null ||
+      onlyWithReminder;
+
+  int get activeFilterCount =>
+      (mode != TodayFilterMode.all ? 1 : 0) +
+      (priority != null ? 1 : 0) +
+      (spaceId != null ? 1 : 0) +
+      (onlyWithReminder ? 1 : 0);
 
   TodayFilterState copyWith({
     String? searchQuery,
     TodayFilterMode? mode,
+    TaskPriority? priority,
+    bool clearPriority = false,
+    String? spaceId,
+    bool clearSpaceId = false,
+    bool? onlyWithReminder,
   }) {
     return TodayFilterState(
       searchQuery: searchQuery ?? this.searchQuery,
       mode: mode ?? this.mode,
+      priority: clearPriority ? null : (priority ?? this.priority),
+      spaceId: clearSpaceId ? null : (spaceId ?? this.spaceId),
+      onlyWithReminder: onlyWithReminder ?? this.onlyWithReminder,
     );
   }
 }
@@ -92,6 +124,32 @@ class TodayFilterNotifier extends Notifier<TodayFilterState> {
 
   void setFilterMode(TodayFilterMode mode) {
     state = state.copyWith(mode: mode);
+  }
+
+  void setPriority(TaskPriority? priority) {
+    if (priority == null || state.priority == priority) {
+      state = state.copyWith(clearPriority: true);
+    } else {
+      state = state.copyWith(priority: priority);
+    }
+  }
+
+  void setSpaceId(String? spaceId) {
+    if (spaceId == null || state.spaceId == spaceId) {
+      state = state.copyWith(clearSpaceId: true);
+    } else {
+      state = state.copyWith(spaceId: spaceId);
+    }
+  }
+
+  void toggleOnlyWithReminder() {
+    state = state.copyWith(onlyWithReminder: !state.onlyWithReminder);
+  }
+
+  void resetFilters({bool clearSearch = false}) {
+    state = TodayFilterState(
+      searchQuery: clearSearch ? '' : state.searchQuery,
+    );
   }
 
   void cycleFilterMode() {
@@ -175,10 +233,22 @@ final groupedTodayTasksProvider = Provider<AsyncValue<GroupedTodayTasks>>((ref) 
       final matchesMode = switch (filter.mode) {
         TodayFilterMode.all => true,
         TodayFilterMode.active => !t.isCompleted,
-        TodayFilterMode.urgent => t.priority == TaskPriority.urgent && !t.isCompleted,
         TodayFilterMode.completed => t.isCompleted,
+        TodayFilterMode.routine => t.isRoutine,
       };
       if (!matchesMode) return false;
+
+      if (filter.priority != null && t.priority != filter.priority) {
+        return false;
+      }
+
+      if (filter.spaceId != null && item.space.id != filter.spaceId) {
+        return false;
+      }
+
+      if (filter.onlyWithReminder && t.alarmTime == null) {
+        return false;
+      }
 
       if (q.isEmpty) return true;
       return t.title.toLowerCase().contains(q) ||

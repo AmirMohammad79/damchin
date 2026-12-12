@@ -282,30 +282,38 @@ class DamchinDualToneScaffold extends StatelessWidget {
                     );
                   })
                 else
-                  SliverFillRemaining(
-                    hasScrollBody: false,
-                    child: Container(
-                      decoration: bottomDecoration,
-                      child: Stack(
-                        children: [
-                          if (!isDarkTop)
-                            const Positioned(
-                              top: 20,
-                              right: -50,
-                              child: _AmbientRadialGlow(size: 280),
-                            ),
-                          Padding(
-                            padding: EdgeInsets.fromLTRB(
-                              horizontalMargin,
-                              DamchinSpacing.gutterSm,
-                              horizontalMargin,
-                              bottomSafePadding,
-                            ),
-                            child: wrapResponsiveWidth(bottomZoneChild!),
+                  SliverLayoutBuilder(
+                    builder: (context, sliverConstraints) {
+                      return SliverToBoxAdapter(
+                        child: ConstrainedBox(
+                          constraints: BoxConstraints(
+                            minHeight: sliverConstraints.remainingPaintExtent,
                           ),
-                        ],
-                      ),
-                    ),
+                          child: Container(
+                            decoration: bottomDecoration,
+                            child: Stack(
+                              children: [
+                                if (!isDarkTop)
+                                  const Positioned(
+                                    top: 20,
+                                    right: -50,
+                                    child: _AmbientRadialGlow(size: 280),
+                                  ),
+                                Padding(
+                                  padding: EdgeInsets.fromLTRB(
+                                    horizontalMargin,
+                                    DamchinSpacing.gutterSm,
+                                    horizontalMargin,
+                                    bottomSafePadding,
+                                  ),
+                                  child: wrapResponsiveWidth(bottomZoneChild!),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      );
+                    },
                   ),
               ],
             ),

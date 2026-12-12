@@ -269,6 +269,7 @@ class DamchinCircleIconButton extends StatelessWidget {
   final VoidCallback? onTap;
   final bool isDarkGlass;
   final String? tooltip;
+  final double size;
 
   const DamchinCircleIconButton({
     super.key,
@@ -276,6 +277,7 @@ class DamchinCircleIconButton extends StatelessWidget {
     required this.onTap,
     this.isDarkGlass = true,
     this.tooltip,
+    this.size = DamchinSpacing.minTouchTarget,
   });
 
   @override
@@ -285,8 +287,8 @@ class DamchinCircleIconButton extends StatelessWidget {
     final button = DamchinTapScale(
       onTap: onTap,
       child: Container(
-        width: DamchinSpacing.minTouchTarget,
-        height: DamchinSpacing.minTouchTarget,
+        width: size,
+        height: size,
         decoration: BoxDecoration(
           color: isDarkGlass ? tokens.darkGlassBg : tokens.neoCardBg,
           shape: BoxShape.circle,
