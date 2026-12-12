@@ -151,86 +151,55 @@ class SpacesHabitsScreen extends ConsumerWidget {
   }
 
   Future<void> _openAddHabitSheet(BuildContext context, WidgetRef ref) async {
-    final controller = TextEditingController();
-    final l10n = AppLocalizations.of(context);
-    final tokens = context.damchinTokens;
+    final messenger = ScaffoldMessenger.maybeOf(context);
     final isFa = Localizations.localeOf(context).languageCode == 'fa';
 
-    await showModalBottomSheet<void>(
+    final savedTitle = await showModalBottomSheet<String>(
       context: context,
       isScrollControlled: true,
+      useSafeArea: true,
       backgroundColor: Colors.transparent,
-      builder: (ctx) {
-        return Padding(
-          padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(ctx).bottom),
-          child: Align(
-            alignment: Alignment.bottomCenter,
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 600),
-              child: Container(
-                padding: const EdgeInsets.fromLTRB(20, 14, 20, 24),
-                decoration: BoxDecoration(
-                  color: tokens.lightZoneBg,
-                  borderRadius: const BorderRadius.vertical(top: Radius.circular(DamchinRadius.sheet)),
-                ),
-            child: SafeArea(
-              top: false,
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Center(
-                    child: Container(
-                      width: 44,
-                      height: 5,
-                      decoration: BoxDecoration(
-                        color: context.colorScheme.outlineVariant,
-                        borderRadius: BorderRadius.circular(DamchinRadius.full),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  Text(
-                    l10n.dailyHabitsTitle,
-                    style: context.textTheme.titleLarge?.copyWith(color: tokens.lightZoneTextPrimary),
-                  ),
-                  const SizedBox(height: 12),
-                  RecessedContainer(
-                    isDarkSurface: false,
-                    borderRadius: DamchinRadius.lg,
-                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
-                    child: TextField(
-                      controller: controller,
-                      autofocus: true,
-                      style: context.textTheme.titleMedium?.copyWith(color: tokens.lightZoneTextPrimary),
-                      decoration: InputDecoration(
-                        border: InputBorder.none,
-                        hintText: isFa ? 'مثال: ۲۰ صفحه کتاب‌خوانی' : 'e.g., Read 20 pages',
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  Damchin3DButton(
-                    label: l10n.saveOnDevice,
-                    onPressed: () async {
-                      final text = controller.text.trim();
-                      if (text.isEmpty) return;
-                      await ref.read(damchinDatabaseProvider).addHabit(
-                            HabitsCompanion.insert(id: _uuid.v4(), title: text),
-                          );
-                      if (ctx.mounted) Navigator.of(ctx).pop();
-                    },
-                  ),
-                ],
-              ),
-              ),
+      builder: (_) => const _AddHabitSheet(),
+    );
+
+    if (savedTitle != null && messenger != null) {
+      messenger
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            behavior: SnackBarBehavior.floating,
+            margin: const EdgeInsets.fromLTRB(16, 0, 16, 92),
+            duration: const Duration(milliseconds: 2200),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(DamchinRadius.lg),
             ),
+            backgroundColor: DamchinColors.midnightNavy,
+            content: Row(
+              children: [
+                const Icon(
+                  Icons.check_circle_rounded,
+                  size: 20,
+                  color: DamchinColors.doneEmerald,
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    isFa
+                        ? 'عادت «$savedTitle» اضافه شد'
+                        : 'Added habit "$savedTitle"',
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      color: DamchinColors.pureWhite,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
         );
-      },
-    );
-    controller.dispose();
+    }
   }
 
   Future<void> _applyRoutineTemplate(
@@ -631,6 +600,141 @@ class _RoutineTemplateChip extends StatelessWidget {
               ),
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+class _AddHabitSheet extends ConsumerStatefulWidget {
+  const _AddHabitSheet();
+
+  @override
+  ConsumerState<_AddHabitSheet> createState() => _AddHabitSheetState();
+}
+
+class _AddHabitSheetState extends ConsumerState<_AddHabitSheet> {
+  static const _uuid = Uuid();
+  final TextEditingController _controller = TextEditingController();
+  final FocusNode _focusNode = FocusNode();
+  bool _isSaving = false;
+  bool _showError = false;
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    _focusNode.dispose();
+    super.dispose();
+  }
+
+  Future<void> _saveHabit() async {
+    if (_isSaving) return;
+    final text = _controller.text.trim();
+    if (text.isEmpty) {
+      HapticFeedback.vibrate();
+      setState(() => _showError = true);
+      _focusNode.requestFocus();
+      return;
+    }
+
+    setState(() {
+      _isSaving = true;
+      _showError = false;
+    });
+
+    try {
+      await ref.read(damchinDatabaseProvider).addHabit(
+            HabitsCompanion.insert(id: _uuid.v4(), title: text),
+          );
+      HapticFeedback.mediumImpact();
+      if (mounted) Navigator.of(context).pop(text);
+    } finally {
+      if (mounted) {
+        setState(() => _isSaving = false);
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final tokens = context.damchinTokens;
+    final isFa = Localizations.localeOf(context).languageCode == 'fa';
+
+    return Padding(
+      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+      child: Align(
+        alignment: Alignment.bottomCenter,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 600),
+          child: Container(
+            padding: const EdgeInsets.fromLTRB(20, 14, 20, 24),
+            decoration: BoxDecoration(
+              color: tokens.lightZoneBg,
+              borderRadius: const BorderRadius.vertical(top: Radius.circular(DamchinRadius.sheet)),
+            ),
+            child: SafeArea(
+              top: false,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Center(
+                    child: Container(
+                      width: 44,
+                      height: 5,
+                      decoration: BoxDecoration(
+                        color: context.colorScheme.outlineVariant,
+                        borderRadius: BorderRadius.circular(DamchinRadius.full),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  Text(
+                    l10n.dailyHabitsTitle,
+                    style: context.textTheme.titleLarge?.copyWith(color: tokens.lightZoneTextPrimary),
+                  ),
+                  const SizedBox(height: 12),
+                  RecessedContainer(
+                    isDarkSurface: false,
+                    borderRadius: DamchinRadius.lg,
+                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+                    child: TextField(
+                      key: const ValueKey('add_habit_title_field'),
+                      controller: _controller,
+                      focusNode: _focusNode,
+                      autofocus: true,
+                      textInputAction: TextInputAction.done,
+                      onSubmitted: (_) => _saveHabit(),
+                      onChanged: (_) {
+                        if (_showError) setState(() => _showError = false);
+                      },
+                      style: context.textTheme.titleMedium?.copyWith(color: tokens.lightZoneTextPrimary),
+                      decoration: InputDecoration(
+                        border: InputBorder.none,
+                        hintText: isFa ? 'مثال: ۲۰ صفحه کتاب‌خوانی' : 'e.g., Read 20 pages',
+                      ),
+                    ),
+                  ),
+                  if (_showError) ...[
+                    const SizedBox(height: 6),
+                    Text(
+                      isFa ? 'لطفاً عنوان عادت را وارد کنید' : 'Please enter a habit title',
+                      style: context.textTheme.labelSmall?.copyWith(
+                        color: DamchinColors.urgentCoral,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
+                  const SizedBox(height: 16),
+                  Damchin3DButton(
+                    label: l10n.saveOnDevice,
+                    onPressed: _saveHabit,
+                  ),
+                ],
+              ),
+            ),
+          ),
         ),
       ),
     );
