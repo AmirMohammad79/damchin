@@ -33,7 +33,7 @@ void main() {
       tester.view.resetDevicePixelRatio();
     });
 
-    SharedPreferences.setMockInitialValues({});
+    SharedPreferences.setMockInitialValues({'damchin_has_seen_onboarding': true});
     final prefs = await SharedPreferences.getInstance();
     final db = DamchinDatabase(NativeDatabase.memory());
 
@@ -50,10 +50,12 @@ void main() {
 
     expect(tester.takeException(), isNull);
     expect(find.text('مرور اهداف و برنامه هفته'), findsWidgets);
-    expect(find.text('چک کردن ایمیل‌ها و پیام‌ها'), findsOneWidget);
+    await tester.drag(find.byType(CustomScrollView), const Offset(0, -240));
+    await tester.pumpAndSettle();
     expect(find.text('صبح'), findsOneWidget);
+    expect(find.text('چک کردن ایمیل‌ها و پیام‌ها'), findsOneWidget);
 
-    await tester.drag(find.byType(CustomScrollView), const Offset(0, -350));
+    await tester.drag(find.byType(CustomScrollView), const Offset(0, -360));
     await tester.pumpAndSettle();
     expect(find.text('ظهر'), findsOneWidget);
     expect(find.text('عصر'), findsOneWidget);
@@ -72,7 +74,10 @@ void main() {
       tester.view.resetDevicePixelRatio();
     });
 
-    SharedPreferences.setMockInitialValues({'damchin_initial_seed_v1_done': true});
+    SharedPreferences.setMockInitialValues({
+      'damchin_initial_seed_v1_done': true,
+      'damchin_has_seen_onboarding': true,
+    });
     final prefs = await SharedPreferences.getInstance();
     final db = DamchinDatabase(NativeDatabase.memory());
     final yesterday = DateTime.now().subtract(const Duration(days: 1));
@@ -113,7 +118,11 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(tester.takeException(), isNull);
+    await tester.drag(find.byType(CustomScrollView), const Offset(0, -240));
+    await tester.pumpAndSettle();
     expect(find.text('کار ناتمام دیروز'), findsOneWidget);
+    await tester.drag(find.byType(CustomScrollView), const Offset(0, -220));
+    await tester.pumpAndSettle();
     expect(find.text('روتین روزانه دیروز'), findsOneWidget);
 
     await tester.pumpWidget(const SizedBox.shrink());
@@ -129,7 +138,10 @@ void main() {
       tester.view.resetDevicePixelRatio();
     });
 
-    SharedPreferences.setMockInitialValues({'damchin_initial_seed_v1_done': true});
+    SharedPreferences.setMockInitialValues({
+      'damchin_initial_seed_v1_done': true,
+      'damchin_has_seen_onboarding': true,
+    });
     final prefs = await SharedPreferences.getInstance();
     final db = DamchinDatabase(NativeDatabase.memory());
 

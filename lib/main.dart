@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:damchin/core/l10n/app_localizations.dart';
@@ -47,10 +48,23 @@ class _DamchinAppState extends ConsumerState<DamchinApp>
       if (!mounted) return;
       final prefs = ref.read(sharedPreferencesProvider);
       final db = ref.read(damchinDatabaseProvider);
-      final isFa = ref.read(appSettingsProvider).locale.languageCode == 'fa';
+      final alarms = ref.read(localAlarmServiceProvider);
+      final settings = ref.read(appSettingsProvider);
+      final isFa = settings.locale.languageCode == 'fa';
       await DamchinSeedData.seedIfFirstLaunch(db: db, prefs: prefs, isPersian: isFa);
       // Pre-compile SVG vectors in background isolates after first frame.
-      DamchinAssets.precacheCoreVectors();
+      unawaited(DamchinAssets.precacheCoreVectors());
+      if (!mounted) return;
+      if (settings.localAlarmsEnabled) {
+        final tasks = await db.watchAllActiveTasks().first;
+        if (!mounted) return;
+        unawaited(
+          alarms.syncAllTaskAlarms(
+            tasks,
+            isPersian: isFa,
+          ),
+        );
+      }
     });
   }
 

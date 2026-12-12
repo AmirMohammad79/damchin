@@ -4,14 +4,19 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/database/damchin_database.dart';
 import '../../../core/l10n/damchin_formatters.dart';
 import '../../../core/providers/damchin_providers.dart';
+import '../../../core/settings/app_settings_provider.dart';
 import '../../../core/theme/damchin_theme.dart';
 import '../../../core/theme/damchin_tokens.dart';
+import '../../../core/widgets/app_permissions_dialog.dart';
 import '../../../core/widgets/damchin_asset_icon.dart';
 import '../../../core/widgets/damchin_controls.dart';
 import '../../../core/widgets/damchin_dual_tone_scaffold.dart';
 import '../../../core/widgets/damchin_surfaces.dart';
 import '../../task_editor/presentation/task_editor_sheet.dart';
+import 'stats_analytics_screen.dart';
+import 'task_detail_dialog.dart';
 import 'today_controller.dart';
+import 'today_filter_sheet.dart';
 
 class TodayScreen extends ConsumerStatefulWidget {
   final VoidCallback onOpenVault;
@@ -60,6 +65,27 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
         });
       },
     );
+
+    WidgetsBinding.instance.addPostFrameCallback((_) => _checkStartupPermissions());
+  }
+
+  Future<void> _checkStartupPermissions() async {
+    if (!mounted) return;
+    final settings = ref.read(appSettingsProvider);
+    if (settings.hasPromptedStartupPermissions || !settings.localAlarmsEnabled) {
+      return;
+    }
+
+    final alarms = ref.read(localAlarmServiceProvider);
+    final status = await alarms.checkPermissionsStatus();
+    if (!mounted || !status.platformSupported) return;
+
+    if (status.allGranted) {
+      await ref.read(appSettingsProvider.notifier).markStartupPermissionsPrompted();
+      return;
+    }
+
+    await showAppPermissionsDialog(context, initialStatus: status);
   }
 
   @override
@@ -75,12 +101,16 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
     await db.toggleTaskCompletion(item.task.id, nextDone);
     if (nextDone) {
       await alarms.cancelTaskAlarm(item.task.id);
-    } else if (item.task.alarmTime != null) {
+    } else if (item.task.alarmTime != null &&
+        ref.read(appSettingsProvider).localAlarmsEnabled) {
+      final isFa = ref.read(appSettingsProvider).locale.languageCode == 'fa';
       await alarms.scheduleTaskAlarm(
         taskId: item.task.id,
         title: item.task.title,
         body: item.task.note,
         alarmTime: item.task.alarmTime!,
+        repeatRule: item.task.repeatRule,
+        isPersian: isFa,
       );
     }
   }
@@ -90,8 +120,9 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
     final l10n = AppLocalizations.of(context);
     final topThree = ref.watch(topThreePrioritiesProvider);
     final groupedAsync = ref.watch(groupedTodayTasksProvider);
-    final filterMode = ref.watch(todayFilterProvider.select((s) => s.mode));
-    final hasSearchQuery = ref.watch(todayFilterProvider.select((s) => s.searchQuery.isNotEmpty));
+    final filter = ref.watch(todayFilterProvider);
+    final hasSearchQuery = filter.searchQuery.isNotEmpty;
+    final hasActiveFilters = filter.hasActiveFilters;
     final recentlySavedId = ref.watch(recentlySavedTaskProvider.select((s) => s?.taskId));
     final dateSubtitle = DamchinFormatters.formatFullDayDate(context, DateTime.now());
 
@@ -103,24 +134,20 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
             child: RepaintBoundary(
               child: _TopThreePrioritiesStrip(
                 items: topThree,
-                onItemTap: (item) => showDamchinTaskEditorSheet(
+                onItemTap: (item) => showDamchinTaskDetailDialog(
                   context,
-                  existingTask: item,
+                  taskId: item.task.id,
+                  initialItem: item,
                 ),
               ),
             ),
           ),
         ),
-      if (filterMode != TodayFilterMode.all)
+      if (hasActiveFilters)
         SliverToBoxAdapter(
           child: Padding(
             padding: const EdgeInsets.only(bottom: DamchinSpacing.gutterMd),
-            child: _ActiveFilterBanner(
-              mode: filterMode,
-              onClear: () => ref
-                  .read(todayFilterProvider.notifier)
-                  .setFilterMode(TodayFilterMode.all),
-            ),
+            child: _ActiveFilterBanner(filter: filter),
           ),
         ),
       ...groupedAsync.when(
@@ -149,6 +176,11 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
             return [
               SliverToBoxAdapter(
                 child: _EmptyTodayState(
+                  hasActiveFilterOrSearch: hasActiveFilters || hasSearchQuery,
+                  onResetFilters: () {
+                    _searchController.clear();
+                    ref.read(todayFilterProvider.notifier).resetFilters(clearSearch: true);
+                  },
                   onCreateTask: () => showDamchinTaskEditorSheet(context),
                 ),
               ),
@@ -184,9 +216,10 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
                       item: item,
                       isHighlighted: recentlySavedId == item.task.id,
                       onToggle: (done) => _toggleTask(item, done),
-                      onTap: () => showDamchinTaskEditorSheet(
+                      onTap: () => showDamchinTaskDetailDialog(
                         context,
-                        existingTask: item,
+                        taskId: item.task.id,
+                        initialItem: item,
                       ),
                     ),
                   ),
@@ -197,6 +230,9 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
         },
       ),
     ];
+
+    final screenWidth = MediaQuery.sizeOf(context).width;
+    final headerButtonSize = screenWidth < 360 ? 38.0 : DamchinSpacing.minTouchTarget;
 
     return DamchinDualToneScaffold(
       polarity: DualTonePolarity.darkTopLightBottom,
@@ -216,10 +252,17 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
                       children: [
                         const DamchinVectorIcon(DamchinAssets.brandVaultLogo, size: 22),
                         const SizedBox(width: 8),
-                        Text(
-                          l10n.todayTitle,
-                          style: context.textTheme.headlineLarge?.copyWith(
-                            color: DamchinColors.pureWhite,
+                        Flexible(
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: AlignmentDirectional.centerStart,
+                            child: Text(
+                              l10n.todayTitle,
+                              maxLines: 1,
+                              style: context.textTheme.headlineLarge?.copyWith(
+                                color: DamchinColors.pureWhite,
+                              ),
+                            ),
                           ),
                         ),
                       ],
@@ -248,27 +291,76 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
                   ],
                 ),
               ),
-              const SizedBox(width: DamchinSpacing.gutterSm),
+              const SizedBox(width: 6),
               DamchinCircleIconButton(
+                size: headerButtonSize,
                 isDarkGlass: true,
-                tooltip: l10n.priorityLabel,
-                onTap: () => ref.read(todayFilterProvider.notifier).cycleFilterMode(),
+                tooltip: l10n.statsButtonTooltip,
+                onTap: () => showStatsAnalyticsScreen(context),
                 icon: Icon(
-                  Icons.tune_rounded,
-                  size: 20,
-                  color: filterMode == TodayFilterMode.all
-                      ? DamchinColors.pureWhite
-                      : DamchinColors.violetBloom,
+                  Icons.insights_rounded,
+                  size: screenWidth < 360 ? 18 : 20,
+                  color: DamchinColors.violetBloom,
                 ),
               ),
-              const SizedBox(width: DamchinSpacing.gutterSm),
+              const SizedBox(width: 6),
+              Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  DamchinCircleIconButton(
+                    size: headerButtonSize,
+                    isDarkGlass: true,
+                    tooltip: l10n.filtersTooltip,
+                    onTap: () => showTodayFilterSheet(context),
+                    icon: Icon(
+                      Icons.tune_rounded,
+                      size: screenWidth < 360 ? 18 : 20,
+                      color: hasActiveFilters
+                          ? DamchinColors.violetBloom
+                          : DamchinColors.pureWhite,
+                    ),
+                  ),
+                  if (hasActiveFilters)
+                    PositionedDirectional(
+                      top: -2,
+                      end: -2,
+                      child: IgnorePointer(
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+                          decoration: BoxDecoration(
+                            color: DamchinColors.violetMid,
+                            borderRadius: BorderRadius.circular(DamchinRadius.full),
+                            border: Border.all(
+                              color: DamchinColors.midnightDeep,
+                              width: 1.5,
+                            ),
+                          ),
+                          child: Text(
+                            DamchinFormatters.formatDigits(
+                              context,
+                              filter.activeFilterCount,
+                            ),
+                            style: const TextStyle(
+                              fontSize: 10,
+                              fontWeight: FontWeight.w700,
+                              color: DamchinColors.pureWhite,
+                              height: 1.1,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+              const SizedBox(width: 6),
               DamchinCircleIconButton(
+                size: headerButtonSize,
                 isDarkGlass: true,
                 tooltip: l10n.navVault,
                 onTap: widget.onOpenVault,
-                icon: const Icon(
+                icon: Icon(
                   Icons.settings_outlined,
-                  size: 20,
+                  size: screenWidth < 360 ? 18 : 20,
                   color: DamchinColors.pureWhite,
                 ),
               ),
@@ -323,14 +415,15 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
                   )
                 else
                   GestureDetector(
-                    onTap: () =>
-                        ref.read(todayFilterProvider.notifier).cycleFilterMode(),
-                    child: const Padding(
-                      padding: EdgeInsets.all(6),
+                    onTap: () => showTodayFilterSheet(context),
+                    child: Padding(
+                      padding: const EdgeInsets.all(6),
                       child: Icon(
                         Icons.filter_list_rounded,
                         size: 18,
-                        color: DamchinColors.lavenderMuted,
+                        color: hasActiveFilters
+                            ? DamchinColors.violetBloom
+                            : DamchinColors.lavenderMuted,
                       ),
                     ),
                   ),
@@ -339,6 +432,12 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
           ),
           const SizedBox(height: DamchinSpacing.gutterLg),
           const RepaintBoundary(child: _DailyOverviewHeroCard()),
+          const SizedBox(height: 12),
+          RepaintBoundary(
+            child: WeeklyOverviewMiniChartCard(
+              onOpenFullStats: () => showStatsAnalyticsScreen(context),
+            ),
+          ),
         ],
       ),
       bottomSlivers: bottomSlivers,
@@ -600,6 +699,10 @@ class _TodayTaskCard extends StatelessWidget {
     final isFa = Localizations.localeOf(context).languageCode == 'fa';
     final task = item.task;
     final spaceTitle = isFa ? item.space.titleFa : item.space.titleEn;
+    final pct = item.progressPercent;
+    final ratio = item.progressRatio;
+    final pctText = DamchinFormatters.formatDigits(context, '$pct%');
+    final isCompleteProgress = task.isCompleted || pct == 100;
 
     final card = NeoCard(
       padding: const EdgeInsetsDirectional.fromSTEB(6, 12, 14, 12),
@@ -634,14 +737,40 @@ class _TodayTaskCard extends StatelessWidget {
                         ),
                       ),
                     ),
+                    const SizedBox(width: 6),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 3,
+                      ),
+                      decoration: BoxDecoration(
+                        color: isCompleteProgress
+                            ? tokens.doneBadgeBg
+                            : (pct > 0
+                                ? DamchinColors.violetMid.withValues(alpha: 0.14)
+                                : tokens.recessedLightBg),
+                        borderRadius: BorderRadius.circular(DamchinRadius.full),
+                      ),
+                      child: Text(
+                        pctText,
+                        style: context.textTheme.labelSmall?.copyWith(
+                          color: isCompleteProgress
+                              ? tokens.doneBadgeText
+                              : (pct > 0
+                                  ? DamchinColors.violetMid
+                                  : tokens.lightZoneTextSecondary),
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
                     if (!task.isCompleted && task.priority == TaskPriority.urgent) ...[
-                      const SizedBox(width: 8),
+                      const SizedBox(width: 6),
                       DamchinSemanticBadge(
                         label: l10n.priorityUrgent,
                         tone: DamchinBadgeTone.urgent,
                       ),
                     ] else if (!task.isCompleted && task.isRoutine) ...[
-                      const SizedBox(width: 8),
+                      const SizedBox(width: 6),
                       DamchinSemanticBadge(
                         label: l10n.badgeRoutine,
                         tone: DamchinBadgeTone.routine,
@@ -727,6 +856,27 @@ class _TodayTaskCard extends StatelessWidget {
                       ],
                     ],
                   ),
+                const SizedBox(height: 8),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(DamchinRadius.full),
+                  child: Container(
+                    height: 4.5,
+                    color: tokens.recessedLightBg,
+                    alignment: AlignmentDirectional.centerStart,
+                    child: AnimatedFractionallySizedBox(
+                      duration: const Duration(milliseconds: 260),
+                      curve: Curves.easeOutCubic,
+                      widthFactor: ratio.clamp(0.0, 1.0),
+                      child: Container(
+                        decoration: BoxDecoration(
+                          gradient: isCompleteProgress ? null : DamchinColors.brandGradient,
+                          color: isCompleteProgress ? DamchinColors.doneEmerald : null,
+                          borderRadius: BorderRadius.circular(DamchinRadius.full),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
               ],
             ),
           ),
@@ -763,32 +913,95 @@ class _TodayTaskCard extends StatelessWidget {
   }
 }
 
-class _ActiveFilterBanner extends StatelessWidget {
-  final TodayFilterMode mode;
-  final VoidCallback onClear;
+class _ActiveFilterBanner extends ConsumerWidget {
+  final TodayFilterState filter;
 
-  const _ActiveFilterBanner({required this.mode, required this.onClear});
+  const _ActiveFilterBanner({required this.filter});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    final label = switch (mode) {
-      TodayFilterMode.active => l10n.todayTitle,
-      TodayFilterMode.urgent => l10n.priorityUrgent,
-      TodayFilterMode.completed => l10n.spaceArchive,
-      TodayFilterMode.all => '',
-    };
+    final isFa = Localizations.localeOf(context).languageCode == 'fa';
+    final notifier = ref.read(todayFilterProvider.notifier);
+    final spaces = ref.watch(spacesWithCountsProvider).valueOrNull ?? const [];
 
-    return Row(
+    final chips = <Widget>[];
+
+    if (filter.mode != TodayFilterMode.all) {
+      final modeLabel = switch (filter.mode) {
+        TodayFilterMode.active => l10n.filterRemaining,
+        TodayFilterMode.completed => l10n.filterCompleted,
+        TodayFilterMode.routine => l10n.filterRoutine,
+        TodayFilterMode.all => '',
+      };
+      chips.add(
+        _RemovableFilterPill(
+          label: modeLabel,
+          onRemove: () => notifier.setFilterMode(TodayFilterMode.all),
+        ),
+      );
+    }
+
+    if (filter.priority != null) {
+      final priorityLabel = switch (filter.priority!) {
+        TaskPriority.urgent => l10n.priorityUrgent,
+        TaskPriority.high => l10n.priorityHigh,
+        TaskPriority.medium => l10n.priorityMedium,
+        TaskPriority.low => l10n.priorityLow,
+      };
+      chips.add(
+        _RemovableFilterPill(
+          label: '${l10n.priorityLabel}: $priorityLabel',
+          tone: filter.priority == TaskPriority.urgent
+              ? DamchinBadgeTone.urgent
+              : DamchinBadgeTone.neutral,
+          onRemove: () => notifier.setPriority(null),
+        ),
+      );
+    }
+
+    if (filter.spaceId != null) {
+      String spaceTitle = filter.spaceId!;
+      for (final s in spaces) {
+        if (s.space.id == filter.spaceId) {
+          spaceTitle = isFa ? s.space.titleFa : s.space.titleEn;
+          break;
+        }
+      }
+      chips.add(
+        _RemovableFilterPill(
+          label: spaceTitle,
+          onRemove: () => notifier.setSpaceId(null),
+        ),
+      );
+    }
+
+    if (filter.onlyWithReminder) {
+      chips.add(
+        _RemovableFilterPill(
+          label: l10n.filterWithReminder,
+          onRemove: notifier.toggleOnlyWithReminder,
+        ),
+      );
+    }
+
+    return Wrap(
+      spacing: 8,
+      runSpacing: 8,
+      crossAxisAlignment: WrapCrossAlignment.center,
       children: [
-        DamchinSemanticBadge(label: label, tone: DamchinBadgeTone.neutral),
-        const SizedBox(width: 8),
+        ...chips,
         GestureDetector(
-          onTap: onClear,
-          child: Icon(
-            Icons.close_rounded,
-            size: 16,
-            color: context.damchinTokens.lightZoneTextSecondary,
+          onTap: () => notifier.resetFilters(),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+            child: Text(
+              l10n.filtersResetAll,
+              style: context.textTheme.labelSmall?.copyWith(
+                color: DamchinColors.urgentCoral,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
           ),
         ),
       ],
@@ -796,10 +1009,65 @@ class _ActiveFilterBanner extends StatelessWidget {
   }
 }
 
+class _RemovableFilterPill extends StatelessWidget {
+  final String label;
+  final DamchinBadgeTone tone;
+  final VoidCallback onRemove;
+
+  const _RemovableFilterPill({
+    required this.label,
+    this.tone = DamchinBadgeTone.neutral,
+    required this.onRemove,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = context.damchinTokens;
+    final (Color bg, Color fg) = switch (tone) {
+      DamchinBadgeTone.urgent => (tokens.urgentBadgeBg, tokens.urgentBadgeText),
+      DamchinBadgeTone.routine => (tokens.routineBadgeBg, tokens.routineBadgeText),
+      DamchinBadgeTone.done => (tokens.doneBadgeBg, tokens.doneBadgeText),
+      DamchinBadgeTone.neutral => (tokens.recessedLightBg, tokens.lightZoneTextPrimary),
+    };
+
+    return GestureDetector(
+      onTap: onRemove,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+        decoration: BoxDecoration(
+          color: bg,
+          borderRadius: BorderRadius.circular(DamchinRadius.full),
+          border: Border.all(color: tokens.neoCardBorder),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              label,
+              style: context.textTheme.labelSmall?.copyWith(
+                color: fg,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+            const SizedBox(width: 5),
+            Icon(Icons.close_rounded, size: 14, color: fg),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 class _EmptyTodayState extends StatelessWidget {
+  final bool hasActiveFilterOrSearch;
+  final VoidCallback onResetFilters;
   final VoidCallback onCreateTask;
 
-  const _EmptyTodayState({required this.onCreateTask});
+  const _EmptyTodayState({
+    required this.hasActiveFilterOrSearch,
+    required this.onResetFilters,
+    required this.onCreateTask,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -810,10 +1078,17 @@ class _EmptyTodayState extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 28),
       child: Column(
         children: [
-          const DamchinVectorIcon(DamchinAssets.brandVaultLogo, size: 48),
+          if (hasActiveFilterOrSearch)
+            const Icon(
+              Icons.filter_alt_off_rounded,
+              size: 44,
+              color: DamchinColors.violetMid,
+            )
+          else
+            const DamchinVectorIcon(DamchinAssets.brandVaultLogo, size: 48),
           const SizedBox(height: 12),
           Text(
-            l10n.taskTitleHint,
+            hasActiveFilterOrSearch ? l10n.filterEmptyResults : l10n.taskTitleHint,
             textAlign: TextAlign.center,
             style: context.textTheme.titleMedium?.copyWith(
               color: tokens.lightZoneTextPrimary,
@@ -821,9 +1096,9 @@ class _EmptyTodayState extends StatelessWidget {
           ),
           const SizedBox(height: 16),
           Damchin3DButton(
-            label: l10n.newButton,
+            label: hasActiveFilterOrSearch ? l10n.filtersResetAll : l10n.newButton,
             expand: false,
-            onPressed: onCreateTask,
+            onPressed: hasActiveFilterOrSearch ? onResetFilters : onCreateTask,
           ),
         ],
       ),
