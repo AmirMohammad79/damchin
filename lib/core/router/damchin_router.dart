@@ -4,6 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../features/calendar/presentation/calendar_screen.dart';
 import '../../features/focus/presentation/focus_screen.dart';
+import '../../features/onboarding/presentation/onboarding_controller.dart';
+import '../../features/onboarding/presentation/onboarding_screen.dart';
 import '../../features/spaces_habits/presentation/spaces_habits_screen.dart';
 import '../../features/task_editor/presentation/task_editor_sheet.dart';
 import '../../features/today/presentation/today_screen.dart';
@@ -17,7 +19,24 @@ final damchinRouterProvider = Provider<GoRouter>((ref) {
   return GoRouter(
     navigatorKey: _rootNavigatorKey,
     initialLocation: '/today',
+    redirect: (context, state) {
+      final hasSeen = ref.read(onboardingCompletedProvider);
+      final isOnboarding = state.matchedLocation == '/onboarding';
+      if (!hasSeen && !isOnboarding) {
+        return '/onboarding';
+      }
+      return null;
+    },
     routes: [
+      GoRoute(
+        path: '/onboarding',
+        parentNavigatorKey: _rootNavigatorKey,
+        builder: (context, state) {
+          final isReplay = state.uri.queryParameters['replay'] == 'true' ||
+              state.extra == true;
+          return OnboardingScreen(isReplay: isReplay);
+        },
+      ),
       StatefulShellRoute.indexedStack(
         builder: (context, state, navigationShell) => navigationShell,
         branches: [

@@ -1,0 +1,124 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="360" height="280" viewBox="0 0 360 280" fill="none">
+  <defs>
+    <radialGradient id="s4_glow_main" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#7C5CFF" stop-opacity="0.46"/>
+      <stop offset="55%" stop-color="#06B6D4" stop-opacity="0.18"/>
+      <stop offset="100%" stop-color="#121428" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="s4_glow_cyan" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#22D3EE" stop-opacity="0.36"/>
+      <stop offset="100%" stop-color="#22D3EE" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="s4_shield_rim" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#67E8F9"/>
+      <stop offset="48%" stop-color="#8B6BFF"/>
+      <stop offset="100%" stop-color="#4C2EE5"/>
+    </linearGradient>
+    <linearGradient id="s4_shield_fill" x1="15%" y1="5%" x2="85%" y2="95%">
+      <stop offset="0%" stop-color="#2E3578"/>
+      <stop offset="60%" stop-color="#1C204C"/>
+      <stop offset="100%" stop-color="#131636"/>
+    </linearGradient>
+    <linearGradient id="s4_lock_body" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#A78BFA"/>
+      <stop offset="55%" stop-color="#7C5CFF"/>
+      <stop offset="100%" stop-color="#4F46E5"/>
+    </linearGradient>
+    <linearGradient id="s4_shackle" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#E0F2FE"/>
+      <stop offset="100%" stop-color="#67E8F9"/>
+    </linearGradient>
+    <linearGradient id="s4_glass_badge" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#2A3068" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#171B3E" stop-opacity="0.97"/>
+    </linearGradient>
+    <linearGradient id="s4_db_body" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#7C5CFF"/>
+      <stop offset="50%" stop-color="#6366F1"/>
+      <stop offset="100%" stop-color="#4338CA"/>
+    </linearGradient>
+    <linearGradient id="s4_emerald" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#34D399"/>
+      <stop offset="100%" stop-color="#059669"/>
+    </linearGradient>
+    <linearGradient id="s4_coral" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FB923C"/>
+      <stop offset="100%" stop-color="#F43F5E"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Ambient Glows -->
+  <ellipse cx="180" cy="142" rx="135" ry="108" fill="url(#s4_glow_main)"/>
+  <circle cx="72" cy="112" r="56" fill="url(#s4_glow_cyan)"/>
+
+  <!-- Subtle Security Orbit Ring -->
+  <ellipse cx="180" cy="144" rx="116" ry="86" stroke="#67E8F9" stroke-opacity="0.16" stroke-width="1.4" stroke-dasharray="5 6" transform="rotate(-10 180 144)"/>
+
+  <!-- Hero 3D Security Shield & Vault Padlock (Center) -->
+  <g>
+    <path d="M 180 46 L 246 70 V 134 C 246 184, 217 222, 180 238 C 143 222, 114 184, 114 134 V 70 Z" fill="#090B1C" fill-opacity="0.34" transform="translate(0 5)"/>
+    <path d="M 180 42 L 248 67 V 133 C 248 184, 218 223, 180 239 C 142 223, 112 184, 112 133 V 67 Z" fill="url(#s4_shield_rim)"/>
+    <path d="M 180 49 L 241 72 V 132 C 241 178, 214 214, 180 230 C 146 214, 119 178, 119 132 V 72 Z" fill="url(#s4_shield_fill)"/>
+    <path d="M 180 49 L 241 72 V 132 C 241 154, 234 176, 222 194 L 180 49 Z" fill="#FFFFFF" fill-opacity="0.05"/>
+    <path d="M 180 57 L 233 77 V 131 C 233 172, 209 205, 180 220 C 151 205, 127 172, 127 131 V 77 Z" stroke="#67E8F9" stroke-opacity="0.22" stroke-width="1.2"/>
+
+    <!-- 3D Padlock Centered inside Shield -->
+    <path d="M 162 126 V 111 C 162 100.5, 170 92.5, 180 92.5 C 190 92.5, 198 100.5, 198 111 V 126" stroke="url(#s4_shackle)" stroke-width="7.5" stroke-linecap="round"/>
+    <rect x="149" y="126" width="62" height="52" rx="15" fill="#090B1C" fill-opacity="0.36" transform="translate(0 4)"/>
+    <rect x="149" y="123" width="62" height="52" rx="15" fill="url(#s4_lock_body)" stroke="#FFFFFF" stroke-opacity="0.42" stroke-width="1.5"/>
+    <path d="M 163 126 H 197" stroke="#FFFFFF" stroke-opacity="0.4" stroke-width="1.6" stroke-linecap="round"/>
+    <circle cx="180" cy="144" r="6.2" fill="#FFFFFF"/>
+    <path d="M 177.2 147 L 175.6 161.5 C 175.5 162.8, 176.5 163.8, 177.8 163.8 H 182.2 C 183.5 163.8, 184.5 162.8, 184.4 161.5 L 182.8 147 Z" fill="#FFFFFF"/>
+  </g>
+
+  <!-- Top-Left Floating Badge: Biometric Fingerprint Scanner -->
+  <g>
+    <rect x="34" y="75" width="64" height="64" rx="20" fill="#090B1C" fill-opacity="0.32" transform="translate(0 4)"/>
+    <rect x="34" y="73" width="64" height="64" rx="20" fill="url(#s4_glass_badge)" stroke="#22D3EE" stroke-opacity="0.52" stroke-width="1.5"/>
+    <path d="M 46 92 V 85 H 53" stroke="#67E8F9" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M 86 92 V 85 H 79" stroke="#67E8F9" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M 46 118 V 125 H 53" stroke="#67E8F9" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M 86 118 V 125 H 79" stroke="#67E8F9" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M 55 108 C 55 98, 60 92, 66 92 C 72 92, 77 98, 77 108" stroke="#22D3EE" stroke-width="2.2" stroke-linecap="round"/>
+    <path d="M 59 113 C 59 102, 62 97, 66 97 C 70 97, 73 102, 73 111" stroke="#67E8F9" stroke-width="2.2" stroke-linecap="round"/>
+    <path d="M 63 116 C 63 107, 64.5 102.5, 66 102.5 C 67.5 102.5, 69 107, 69 114" stroke="#E0F2FE" stroke-width="2.2" stroke-linecap="round"/>
+    <path d="M 66 108 V 117" stroke="#22D3EE" stroke-width="2.2" stroke-linecap="round"/>
+  </g>
+
+  <!-- Top-Right Floating Badge: 100% Offline (No Cloud) -->
+  <g>
+    <rect x="262" y="65" width="64" height="60" rx="19" fill="#090B1C" fill-opacity="0.32" transform="translate(0 4)"/>
+    <rect x="262" y="63" width="64" height="60" rx="19" fill="url(#s4_glass_badge)" stroke="#FB923C" stroke-opacity="0.48" stroke-width="1.5"/>
+    <path d="M 281 104 H 308 C 312.5 104, 316 100.5, 316 96 C 316 91.8, 312.8 88.4, 308.6 88.1 C 307.4 81.8, 301.8 77, 295 77 C 287.8 77, 281.9 82.4, 281.2 89.4 C 277.1 90.2, 274 93.8, 274 98 C 274 101.4, 277.1 104, 281 104 Z" fill="#C4B5FD" fill-opacity="0.9"/>
+    <line x1="278" y1="77" x2="311" y2="109" stroke="#171B3E" stroke-width="5.8" stroke-linecap="round"/>
+    <line x1="278" y1="77" x2="311" y2="109" stroke="url(#s4_coral)" stroke-width="3.2" stroke-linecap="round"/>
+  </g>
+
+  <!-- Bottom-Right Floating Badge: Local Device SQLite & Backup Verified -->
+  <g>
+    <rect x="246" y="167" width="76" height="58" rx="18" fill="#090B1C" fill-opacity="0.32" transform="translate(0 4)"/>
+    <rect x="246" y="165" width="76" height="58" rx="18" fill="url(#s4_glass_badge)" stroke="#34D399" stroke-opacity="0.52" stroke-width="1.5"/>
+    <!-- Clean 3D SQLite Cylinder -->
+    <path d="M 262 183 V 204 C 262 206.8, 267.8 209, 275 209 C 282.2 209, 288 206.8, 288 204 V 183 Z" fill="url(#s4_db_body)" stroke="#C4B5FD" stroke-width="1.6" stroke-linejoin="round"/>
+    <path d="M 262 193.5 C 262 196.3, 267.8 198.5, 275 198.5 C 282.2 198.5, 288 196.3, 288 193.5" stroke="#67E8F9" stroke-width="1.6"/>
+    <ellipse cx="275" cy="183" rx="13" ry="4.8" fill="#C4B5FD" stroke="#E0D7FF" stroke-width="1.4"/>
+    <!-- Emerald Verified Check Circle -->
+    <circle cx="301" cy="202" r="11" fill="url(#s4_emerald)" stroke="#171B3E" stroke-width="2"/>
+    <path d="M 296.5 202.2 L 299.5 205.2 L 305.8 198.8" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+
+  <!-- Bottom-Left Mini Local-Phone Indicator Pill -->
+  <g>
+    <rect x="44" y="178" width="54" height="36" rx="14" fill="#090B1C" fill-opacity="0.3" transform="translate(0 3.5)"/>
+    <rect x="44" y="176" width="54" height="36" rx="14" fill="url(#s4_glass_badge)" stroke="#A78BFA" stroke-opacity="0.45" stroke-width="1.3"/>
+    <rect x="62" y="183" width="18" height="22" rx="4" stroke="#E0D7FF" stroke-width="2"/>
+    <line x1="68" y1="201" x2="74" y2="201" stroke="#22D3EE" stroke-width="2" stroke-linecap="round"/>
+  </g>
+
+  <!-- Sparkles & Accent Dots -->
+  <path d="M 114.0 40.0 L 116.2 45.8 L 122.0 48.0 L 116.2 50.2 L 114.0 56.0 L 111.8 50.2 L 106.0 48.0 L 111.8 45.8 Z" fill="#22D3EE"/>
+  <path d="M 324.0 138.5 L 326.1 143.9 L 331.5 146.0 L 326.1 148.1 L 324.0 153.5 L 321.9 148.1 L 316.5 146.0 L 321.9 143.9 Z" fill="#FDE047"/>
+  <path d="M 96.0 225.5 L 97.8 230.2 L 102.5 232.0 L 97.8 233.8 L 96.0 238.5 L 94.2 233.8 L 89.5 232.0 L 94.2 230.2 Z" fill="#C4B5FD"/>
+  <circle cx="248" cy="44" r="3" fill="#A78BFA" fill-opacity="0.82"/>
+  <circle cx="42" cy="154" r="2.8" fill="#34D399" fill-opacity="0.78"/>
+</svg>

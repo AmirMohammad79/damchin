@@ -34,6 +34,11 @@ abstract final class DamchinAssets {
   static const String focusRain = '$_base/24_focus_rain.svg';
   static const String priorityPin = '$_base/25_priority_pin.svg';
 
+  static const String onboarding1Flow = '$_base/onboarding_1_flow.svg';
+  static const String onboarding2Focus = '$_base/onboarding_2_focus.svg';
+  static const String onboarding3Spaces = '$_base/onboarding_3_spaces.svg';
+  static const String onboarding4Vault = '$_base/onboarding_4_vault.svg';
+
   static const List<String> _precacheList = [
     brandVaultLogo,
     navToday,
@@ -55,6 +60,10 @@ abstract final class DamchinAssets {
     vaultBackupExport,
     vaultBackupRestore,
     vaultLocalStorage,
+    onboarding1Flow,
+    onboarding2Focus,
+    onboarding3Spaces,
+    onboarding4Vault,
   ];
 
   static bool _precached = false;

@@ -2,32 +2,22 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:damchin/core/l10n/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import '../../../core/l10n/damchin_formatters.dart';
 import '../../../core/providers/damchin_providers.dart';
 import '../../../core/settings/app_settings_provider.dart';
 import '../../../core/theme/damchin_theme.dart';
 import '../../../core/theme/damchin_tokens.dart';
+import '../../../core/widgets/app_permissions_dialog.dart';
 import '../../../core/widgets/damchin_asset_icon.dart';
 import '../../../core/widgets/damchin_dual_tone_scaffold.dart';
 import '../../../core/widgets/damchin_surfaces.dart';
+import '../../onboarding/presentation/onboarding_screen.dart';
 
 class VaultStatsScreen extends ConsumerWidget {
   final Widget bottomNavigationBar;
 
   const VaultStatsScreen({super.key, required this.bottomNavigationBar});
-
-  static const _faWeekLetters = ['ش', 'ی', 'د', 'س', 'چ', 'پ', 'ج'];
-  static const _faWeekFullNames = [
-    'شنبه',
-    'یکشنبه',
-    'دوشنبه',
-    'سه‌شنبه',
-    'چهارشنبه',
-    'پنج‌شنبه',
-    'جمعه',
-  ];
-  static const _enWeekLetters = ['S', 'S', 'M', 'T', 'W', 'T', 'F'];
-  static const _enWeekFullNames = ['Sat', 'Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri'];
 
   String _formatStorageSize(BuildContext context, int bytes) {
     final isFa = Localizations.localeOf(context).languageCode == 'fa';
@@ -43,13 +33,6 @@ class VaultStatsScreen extends ConsumerWidget {
     final mb = (bytes / (1024 * 1024)).toStringAsFixed(1);
     final v = DamchinFormatters.formatDigits(context, mb);
     return isFa ? '$v مگابایت' : '$v MB';
-  }
-
-  String _formatFocusDuration(BuildContext context, int totalMinutes) {
-    final isFa = Localizations.localeOf(context).languageCode == 'fa';
-    final h = DamchinFormatters.formatDigits(context, totalMinutes ~/ 60);
-    final m = DamchinFormatters.formatDigits(context, totalMinutes % 60);
-    return isFa ? '$hس $mد' : '${h}h ${m}m';
   }
 
   Future<void> _handleExportBackup(BuildContext context, WidgetRef ref) async {
@@ -108,6 +91,62 @@ class VaultStatsScreen extends ConsumerWidget {
     }
   }
 
+  Future<void> _handleToggleAlarms(
+    BuildContext context,
+    WidgetRef ref,
+    bool enabled,
+  ) async {
+    final isFa = Localizations.localeOf(context).languageCode == 'fa';
+    final alarms = ref.read(localAlarmServiceProvider);
+    await ref.read(appSettingsProvider.notifier).toggleLocalAlarms(enabled);
+
+    if (enabled) {
+      final permitted = await alarms.ensurePermissions();
+      final tasks = ref.read(allActiveTasksProvider).valueOrNull ?? const [];
+      await alarms.syncAllTaskAlarms(tasks, isPersian: isFa);
+      if (!permitted && context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              isFa
+                  ? 'لطفاً دسترسی اعلان را در تنظیمات گوشی فعال کنید.'
+                  : 'Please enable notification permission in system settings.',
+            ),
+          ),
+        );
+      }
+    } else {
+      await alarms.cancelAllAlarms();
+    }
+  }
+
+  Future<void> _handleTestBackgroundNotification(
+    BuildContext context,
+    WidgetRef ref,
+  ) async {
+    final isFa = Localizations.localeOf(context).languageCode == 'fa';
+    final ok = await ref
+        .read(localAlarmServiceProvider)
+        .scheduleBackgroundTestNotification(isPersian: isFa);
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          behavior: SnackBarBehavior.floating,
+          content: Text(
+            ok
+                ? (isFa
+                    ? 'اعلان آزمایشی برای ۵ ثانیه دیگر تنظیم شد؛ می‌توانید برنامه را ببندید.'
+                    : 'Test reminder scheduled in 5s; you can close the app now.')
+                : (isFa
+                    ? 'دسترسی اعلان فعال نیست. لطفاً مجوز اعلان را تایید کنید.'
+                    : 'Notification permission is not granted.'),
+          ),
+        ),
+      );
+  }
+
   Future<void> _handleToggleAppLock(BuildContext context, WidgetRef ref, bool nextValue) async {
     final auth = ref.read(biometricAuthServiceProvider);
     final isFa = Localizations.localeOf(context).languageCode == 'fa';
@@ -117,58 +156,54 @@ class VaultStatsScreen extends ConsumerWidget {
       return;
     }
 
-    final hasBio = await auth.canCheckBiometrics();
-    if (hasBio) {
-      final ok = await auth.authenticateBiometric(
-        localizedReason: isFa
-            ? 'برای فعال‌سازی قفل برنامه هویت خود را تایید کنید'
-            : 'Authenticate to enable app lock',
-      );
-      if (ok) {
-        await ref.read(appSettingsProvider.notifier).toggleAppLock(true);
-      }
-      return;
+    final hasPin = await auth.hasLocalPin();
+    if (!hasPin) {
+      if (!context.mounted) return;
+      final pin = await _showSetPinDialog(context, isFa: isFa);
+      if (pin == null || pin.length != 4) return;
+      await auth.saveLocalPin(pin);
     }
 
+    await ref.read(appSettingsProvider.notifier).toggleAppLock(true);
     if (!context.mounted) return;
-    final pin = await _showSetPinDialog(context, isFa: isFa);
-    if (pin != null && pin.length == 4) {
-      await auth.saveLocalPin(pin);
-      await ref.read(appSettingsProvider.notifier).toggleAppLock(true);
-    }
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          behavior: SnackBarBehavior.floating,
+          content: Text(
+            isFa
+                ? 'قفل امنیتی برنامه با پین ۴ رقمی فعال شد.'
+                : 'App lock with 4-digit PIN enabled.',
+          ),
+        ),
+      );
   }
 
-  Future<String?> _showSetPinDialog(BuildContext context, {required bool isFa}) async {
-    final controller = TextEditingController();
-    final result = await showDialog<String>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(isFa ? 'تنظیم پین ۴ رقمی' : 'Set 4-Digit PIN'),
-        content: TextField(
-          controller: controller,
-          keyboardType: TextInputType.number,
-          maxLength: 4,
-          obscureText: true,
-          autofocus: true,
-          decoration: InputDecoration(hintText: isFa ? 'مثلاً ۱۲۳۴' : 'e.g., 1234'),
+  Future<void> _handleConfigurePin(BuildContext context, WidgetRef ref) async {
+    final auth = ref.read(biometricAuthServiceProvider);
+    final isFa = Localizations.localeOf(context).languageCode == 'fa';
+    final pin = await _showSetPinDialog(context, isFa: isFa);
+    if (pin == null || pin.length != 4) return;
+    await auth.saveLocalPin(pin);
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          behavior: SnackBarBehavior.floating,
+          content: Text(
+            isFa ? 'پین ۴ رقمی ذخیره شد.' : '4-digit PIN updated.',
+          ),
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(),
-            child: Text(isFa ? 'انصراف' : 'Cancel'),
-          ),
-          FilledButton(
-            onPressed: () {
-              final value = controller.text.trim();
-              if (value.length == 4) Navigator.of(ctx).pop(value);
-            },
-            child: Text(isFa ? 'ذخیره' : 'Save'),
-          ),
-        ],
-      ),
+      );
+  }
+
+  Future<String?> _showSetPinDialog(BuildContext context, {required bool isFa}) {
+    return showDialog<String>(
+      context: context,
+      builder: (_) => _SetPinDialog(isFa: isFa),
     );
-    controller.dispose();
-    return result;
   }
 
   @override
@@ -179,27 +214,17 @@ class VaultStatsScreen extends ConsumerWidget {
 
     final settings = ref.watch(appSettingsProvider);
     final settingsNotifier = ref.read(appSettingsProvider.notifier);
-    final stats = ref.watch(localVaultStatsProvider);
-    final spaces = (ref.watch(spacesWithCountsProvider).valueOrNull ?? const [])
-        .where((s) => s.space.systemKey != 'archive')
-        .toList();
     final dbBytesAsync = ref.watch(databaseSizeBytesProvider);
-
-    final completionPercent = DamchinFormatters.formatDigits(
-      context,
-      '${(stats.weeklyCompletionRate * 100).round()}%',
-    );
-    final weekLetters = isFa ? _faWeekLetters : _enWeekLetters;
-    final peakDayName =
-        (isFa ? _faWeekFullNames : _enWeekFullNames)[stats.peakDayIndex.clamp(0, 6)];
-
-    final maxDailyCount = stats.dailyCompletedCounts.fold<int>(1, (best, v) => v > best ? v : best);
-    final maxSpaceMinutes =
-        stats.minutesBySpaceId.values.fold<int>(1, (best, v) => v > best ? v : best);
 
     final lastBackupText = settings.lastBackupAt == null
         ? (isFa ? 'هنوز ثبت نشده' : 'Not backed up yet')
         : DamchinFormatters.formatTime(context, settings.lastBackupAt!);
+
+    final storageText = dbBytesAsync.when(
+      data: (b) => _formatStorageSize(context, b),
+      loading: () => '...',
+      error: (_, __) => '0 KB',
+    );
 
     return DamchinDualToneScaffold(
       polarity: DualTonePolarity.darkTopLightBottom,
@@ -256,40 +281,41 @@ class VaultStatsScreen extends ConsumerWidget {
               final textScale = MediaQuery.textScalerOf(context).scale(14) / 14.0;
               final stackVertically = constraints.maxWidth < 310 || textScale >= 1.35;
 
-              final completionCard = DarkGlassCard(
+              final securityCard = DarkGlassCard(
                 padding: const EdgeInsets.all(14),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      l10n.weeklyCompletion,
+                      l10n.appLockTitle,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: context.textTheme.labelSmall?.copyWith(color: DamchinColors.lavenderMuted),
                     ),
                     const SizedBox(height: 6),
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 4,
-                      crossAxisAlignment: WrapCrossAlignment.center,
+                    Row(
                       children: [
-                        Text(
-                          completionPercent,
-                          style: context.textTheme.headlineLarge?.copyWith(color: DamchinColors.pureWhite),
+                        Icon(
+                          settings.appLockEnabled
+                              ? Icons.lock_rounded
+                              : Icons.lock_open_rounded,
+                          size: 18,
+                          color: settings.appLockEnabled
+                              ? DamchinColors.doneEmerald
+                              : DamchinColors.lavenderMuted,
                         ),
-                        Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            const Icon(Icons.trending_up_rounded, size: 14, color: DamchinColors.doneEmerald),
-                            const SizedBox(width: 2),
-                            Text(
-                              DamchinFormatters.formatDigits(context, '+12%'),
-                              style: context.textTheme.labelSmall?.copyWith(
-                                color: DamchinColors.doneEmerald,
-                                fontWeight: FontWeight.w600,
-                              ),
+                        const SizedBox(width: 6),
+                        Expanded(
+                          child: Text(
+                            settings.appLockEnabled
+                                ? (isFa ? 'محافظت فعال' : 'Protected')
+                                : (isFa ? 'بدون قفل' : 'Unlocked'),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: context.textTheme.titleMedium?.copyWith(
+                              color: DamchinColors.pureWhite,
                             ),
-                          ],
+                          ),
                         ),
                       ],
                     ),
@@ -297,31 +323,36 @@ class VaultStatsScreen extends ConsumerWidget {
                 ),
               );
 
-              final focusCard = DarkGlassCard(
+              final storageCard = DarkGlassCard(
                 padding: const EdgeInsets.all(14),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      l10n.totalFocusTime,
+                      l10n.deviceStorageTitle,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: context.textTheme.labelSmall?.copyWith(color: DamchinColors.lavenderMuted),
                     ),
                     const SizedBox(height: 6),
                     Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Flexible(
+                        const Icon(
+                          Icons.storage_rounded,
+                          size: 18,
+                          color: DamchinColors.violetBloom,
+                        ),
+                        const SizedBox(width: 6),
+                        Expanded(
                           child: Text(
-                            _formatFocusDuration(context, stats.totalFocusMinutes),
+                            storageText,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: context.textTheme.titleLarge?.copyWith(color: DamchinColors.pureWhite),
+                            style: context.textTheme.titleMedium?.copyWith(
+                              color: DamchinColors.pureWhite,
+                            ),
                           ),
                         ),
-                        const SizedBox(width: 4),
-                        const Icon(Icons.schedule_rounded, size: 18, color: DamchinColors.violetBloom),
                       ],
                     ),
                   ],
@@ -332,9 +363,9 @@ class VaultStatsScreen extends ConsumerWidget {
                 return Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    completionCard,
+                    securityCard,
                     const SizedBox(height: 12),
-                    focusCard,
+                    storageCard,
                   ],
                 );
               }
@@ -343,183 +374,19 @@ class VaultStatsScreen extends ConsumerWidget {
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Expanded(child: completionCard),
+                    Expanded(child: securityCard),
                     const SizedBox(width: 12),
-                    Expanded(child: focusCard),
+                    Expanded(child: storageCard),
                   ],
                 ),
               );
             },
-          ),
-          const SizedBox(height: 14),
-          RepaintBoundary(
-            child: DarkGlassCard(
-              padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Flexible(
-                      child: Text(
-                        l10n.weeklyProductivityTitle,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: context.textTheme.titleMedium?.copyWith(color: DamchinColors.pureWhite),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Text(
-                      l10n.peakDayLabel(peakDayName),
-                      style: context.textTheme.labelSmall?.copyWith(color: DamchinColors.lavenderMuted),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 14),
-                SizedBox(
-                  height: 102,
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.end,
-                    children: List.generate(7, (i) {
-                      final count = stats.dailyCompletedCounts[i];
-                      final ratio = (count / maxDailyCount).clamp(0.18, 1.0);
-                      final isPeak = i == stats.peakDayIndex && count > 0;
-                      final barHeight = 20 + (ratio * 58);
-
-                      return Expanded(
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.end,
-                          children: [
-                            AnimatedContainer(
-                              duration: const Duration(milliseconds: 360),
-                              curve: Curves.easeOutCubic,
-                              width: 14,
-                              height: barHeight,
-                              decoration: BoxDecoration(
-                                borderRadius: BorderRadius.circular(DamchinRadius.full),
-                                gradient: isPeak
-                                    ? const LinearGradient(
-                                        begin: Alignment.bottomCenter,
-                                        end: Alignment.topCenter,
-                                        colors: [
-                                          DamchinColors.periwinkleStart,
-                                          DamchinColors.violetMid,
-                                          DamchinColors.violetBloom,
-                                        ],
-                                      )
-                                    : null,
-                                color: isPeak
-                                    ? null
-                                    : (count > 0 ? DamchinColors.periwinkleStart : DamchinColors.midnightNavy),
-                                boxShadow: isPeak
-                                    ? [
-                                        BoxShadow(
-                                          color: DamchinColors.violetBloom.withValues(alpha: 0.75),
-                                          blurRadius: 12,
-                                        ),
-                                      ]
-                                    : null,
-                              ),
-                            ),
-                            const SizedBox(height: 6),
-                            Text(
-                              weekLetters[i],
-                              style: context.textTheme.labelSmall?.copyWith(
-                                color: isPeak ? DamchinColors.pureWhite : DamchinColors.lavenderMuted,
-                                fontWeight: isPeak ? FontWeight.w700 : FontWeight.w500,
-                              ),
-                            ),
-                          ],
-                        ),
-                      );
-                    }),
-                  ),
-                ),
-              ],
-            ),
-            ),
           ),
         ],
       ),
       bottomZoneChild: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          NeoCard(
-            borderRadius: DamchinRadius.xl,
-            padding: const EdgeInsets.all(14),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text(
-                  l10n.timeBySpaceTitle,
-                  style: context.textTheme.titleMedium?.copyWith(color: tokens.lightZoneTextPrimary),
-                ),
-                const SizedBox(height: 12),
-                ...spaces.take(4).map((entry) {
-                  final sp = entry.space;
-                  final mins = stats.minutesBySpaceId[sp.id] ?? 0;
-                  final ratio = mins == 0 ? 0.06 : (mins / maxSpaceMinutes);
-                  final hoursStr = (mins / 60).toStringAsFixed(1);
-                  final unit = isFa ? 'س' : 'h';
-
-                  final textScale =
-                      (MediaQuery.textScalerOf(context).scale(14) / 14.0).clamp(1.0, 1.35);
-
-                  return Padding(
-                    padding: const EdgeInsets.only(bottom: 10),
-                    child: Row(
-                      children: [
-                        SizedBox(
-                          width: 58 * textScale,
-                          child: Text(
-                            isFa ? sp.titleFa : sp.titleEn,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: context.textTheme.labelSmall?.copyWith(color: tokens.lightZoneTextSecondary),
-                          ),
-                        ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: ClipRRect(
-                            borderRadius: BorderRadius.circular(DamchinRadius.full),
-                            child: Container(
-                              height: 8,
-                              color: tokens.recessedLightBg,
-                              alignment: AlignmentDirectional.centerStart,
-                              child: FractionallySizedBox(
-                                widthFactor: ratio.clamp(0.06, 1.0),
-                                child: Container(
-                                  decoration: BoxDecoration(
-                                    color: Color(sp.accentColorHex),
-                                    borderRadius: BorderRadius.circular(DamchinRadius.full),
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 10),
-                        SizedBox(
-                          width: 44 * textScale,
-                          child: Text(
-                            '${DamchinFormatters.formatDigits(context, hoursStr)} $unit',
-                            maxLines: 1,
-                            textAlign: TextAlign.end,
-                            style: context.textTheme.labelSmall?.copyWith(
-                              color: tokens.lightZoneTextPrimary,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  );
-                }),
-              ],
-            ),
-          ),
-          const SizedBox(height: 14),
           NeoCard(
             borderRadius: DamchinRadius.xl,
             padding: EdgeInsets.zero,
@@ -548,25 +415,48 @@ class VaultStatsScreen extends ConsumerWidget {
                 ),
                 const _VaultDivider(),
                 _VaultSettingRow(
-                  iconAsset: DamchinAssets.vaultFingerprint,
-                  title: l10n.appLockTitle,
-                  subtitle: l10n.appLockSubtitle,
-                  trailing: Switch.adaptive(
-                    value: settings.appLockEnabled,
-                    activeTrackColor: context.colorScheme.primary,
-                    onChanged: (v) => _handleToggleAppLock(context, ref, v),
-                  ),
-                ),
-                const _VaultDivider(),
-                _VaultSettingRow(
                   iconAsset: DamchinAssets.vaultShieldLock,
                   title: l10n.localAlarmsTitle,
                   subtitle: l10n.localAlarmsSubtitle,
                   trailing: Switch.adaptive(
                     value: settings.localAlarmsEnabled,
                     activeTrackColor: DamchinColors.doneEmerald,
-                    onChanged: (v) => settingsNotifier.toggleLocalAlarms(v),
+                    onChanged: (v) => _handleToggleAlarms(context, ref, v),
                   ),
+                ),
+                const _VaultDivider(),
+                _VaultSettingRow(
+                  iconAsset: DamchinAssets.vaultFingerprint,
+                  title: l10n.permManageSettingTitle,
+                  subtitle: l10n.permManageSettingSubtitle,
+                  trailing: Icon(
+                    Directionality.of(context) == TextDirection.rtl
+                        ? Icons.chevron_left_rounded
+                        : Icons.chevron_right_rounded,
+                    size: 20,
+                    color: tokens.lightZoneTextSecondary,
+                  ),
+                  onTap: () async {
+                    final status = await ref
+                        .read(localAlarmServiceProvider)
+                        .checkPermissionsStatus();
+                    if (!context.mounted) return;
+                    await showAppPermissionsDialog(context, initialStatus: status);
+                  },
+                ),
+                const _VaultDivider(),
+                _VaultSettingRow(
+                  iconAsset: DamchinAssets.taskAlarm,
+                  title: isFa ? 'تست اعلان در پس‌زمینه' : 'Test Background Notification',
+                  subtitle: isFa
+                      ? 'ارسال یادآور آزمایشی ۵ ثانیه بعد (حتی با بستن برنامه)'
+                      : 'Fires a test reminder in 5s even when app is closed',
+                  trailing: Icon(
+                    Icons.notifications_active_outlined,
+                    size: 20,
+                    color: context.colorScheme.primary,
+                  ),
+                  onTap: () => _handleTestBackgroundNotification(context, ref),
                 ),
                 const _VaultDivider(),
                 _VaultSettingRow(
@@ -591,6 +481,90 @@ class VaultStatsScreen extends ConsumerWidget {
                     ),
                   ),
                 ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 14),
+          NeoCard(
+            borderRadius: DamchinRadius.xl,
+            padding: const EdgeInsets.all(14),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  l10n.securitySectionTitle,
+                  style: context.textTheme.titleMedium?.copyWith(color: tokens.lightZoneTextPrimary),
+                ),
+                const SizedBox(height: 8),
+                _VaultSettingRow(
+                  iconAsset: DamchinAssets.vaultFingerprint,
+                  title: l10n.appLockTitle,
+                  subtitle: l10n.appLockSubtitle,
+                  trailing: Switch.adaptive(
+                    value: settings.appLockEnabled,
+                    activeTrackColor: context.colorScheme.primary,
+                    onChanged: (v) => _handleToggleAppLock(context, ref, v),
+                  ),
+                ),
+                if (settings.appLockEnabled) ...[
+                  const _VaultDivider(),
+                  _VaultSettingRow(
+                    iconAsset: DamchinAssets.vaultShieldLock,
+                    title: l10n.changePinTitle,
+                    subtitle: l10n.changePinSubtitle,
+                    trailing: Icon(
+                      Directionality.of(context) == TextDirection.rtl
+                          ? Icons.chevron_left_rounded
+                          : Icons.chevron_right_rounded,
+                      size: 20,
+                      color: tokens.lightZoneTextSecondary,
+                    ),
+                    onTap: () => _handleConfigurePin(context, ref),
+                  ),
+                  const _VaultDivider(),
+                  _VaultSettingRow(
+                    iconAsset: DamchinAssets.vaultFingerprint,
+                    title: l10n.biometricUnlockTitle,
+                    subtitle: l10n.biometricUnlockSubtitle,
+                    trailing: Switch.adaptive(
+                      value: settings.biometricLockEnabled,
+                      activeTrackColor: context.colorScheme.primary,
+                      onChanged: (v) => settingsNotifier.toggleBiometricLock(v),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  Text(
+                    l10n.lockSessionTitle,
+                    style: context.textTheme.labelMedium?.copyWith(
+                      color: tokens.lightZoneTextSecondary,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  RecessedContainer(
+                    isDarkSurface: false,
+                    padding: const EdgeInsets.all(4),
+                    child: Row(
+                      children: [
+                        _SegmentOption(
+                          label: l10n.lockSessionPerLaunch,
+                          isSelected: settings.lockSessionMode == LockSessionMode.perSession,
+                          onTap: () => settingsNotifier.setLockSessionMode(LockSessionMode.perSession),
+                        ),
+                        _SegmentOption(
+                          label: l10n.lockSessionFiveMin,
+                          isSelected: settings.lockSessionMode == LockSessionMode.fiveMinutes,
+                          onTap: () => settingsNotifier.setLockSessionMode(LockSessionMode.fiveMinutes),
+                        ),
+                        _SegmentOption(
+                          label: l10n.lockSessionImmediate,
+                          isSelected: settings.lockSessionMode == LockSessionMode.immediate,
+                          onTap: () => settingsNotifier.setLockSessionMode(LockSessionMode.immediate),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
               ],
             ),
           ),
@@ -654,6 +628,33 @@ class VaultStatsScreen extends ConsumerWidget {
                   ),
                 ),
               ],
+            ),
+          ),
+          const SizedBox(height: 14),
+          NeoCard(
+            borderRadius: DamchinRadius.xl,
+            padding: EdgeInsets.zero,
+            child: _VaultSettingRow(
+              iconAsset: DamchinAssets.brandVaultLogo,
+              title: l10n.onboardingReplayTitle,
+              trailing: Icon(
+                Directionality.of(context) == TextDirection.rtl
+                    ? Icons.chevron_left_rounded
+                    : Icons.chevron_right_rounded,
+                size: 20,
+                color: tokens.lightZoneTextSecondary,
+              ),
+              onTap: () {
+                if (GoRouter.maybeOf(context) != null) {
+                  context.push('/onboarding?replay=true');
+                } else {
+                  Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => const OnboardingScreen(isReplay: true),
+                    ),
+                  );
+                }
+              },
             ),
           ),
         ],
@@ -770,6 +771,53 @@ class _SegmentOption extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+class _SetPinDialog extends StatefulWidget {
+  final bool isFa;
+
+  const _SetPinDialog({required this.isFa});
+
+  @override
+  State<_SetPinDialog> createState() => _SetPinDialogState();
+}
+
+class _SetPinDialogState extends State<_SetPinDialog> {
+  final TextEditingController _controller = TextEditingController();
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: Text(widget.isFa ? 'تنظیم پین ۴ رقمی' : 'Set 4-Digit PIN'),
+      content: TextField(
+        controller: _controller,
+        keyboardType: TextInputType.number,
+        maxLength: 4,
+        obscureText: true,
+        autofocus: true,
+        decoration: InputDecoration(hintText: widget.isFa ? 'مثلاً ۱۲۳۴' : 'e.g., 1234'),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: Text(widget.isFa ? 'انصراف' : 'Cancel'),
+        ),
+        FilledButton(
+          onPressed: () {
+            final value = _controller.text.trim();
+            if (value.length == 4) Navigator.of(context).pop(value);
+          },
+          child: Text(widget.isFa ? 'ذخیره' : 'Save'),
+        ),
+      ],
     );
   }
 }
