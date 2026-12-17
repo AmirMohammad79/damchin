@@ -17,6 +17,74 @@ class FocusScreen extends ConsumerWidget {
 
   const FocusScreen({super.key, required this.bottomNavigationBar});
 
+  Future<void> _openPomodoroGuideSheet(BuildContext context) async {
+    final tokens = context.damchinTokens;
+    final l10n = AppLocalizations.of(context);
+    final media = MediaQuery.of(context);
+    final bottomInset = media.padding.bottom > media.viewPadding.bottom
+        ? media.padding.bottom
+        : media.viewPadding.bottom;
+
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      backgroundColor: Colors.transparent,
+      barrierColor: DamchinColors.midnightDeep.withValues(alpha: 0.72),
+      builder: (ctx) {
+        return Align(
+          alignment: Alignment.bottomCenter,
+          child: ConstrainedBox(
+            constraints: BoxConstraints(
+              maxWidth: 640,
+              maxHeight: media.size.height * 0.82,
+            ),
+            child: Container(
+              padding: EdgeInsets.fromLTRB(20, 14, 20, 20 + bottomInset),
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [tokens.darkZoneBottomStart, tokens.darkZoneBottomEnd],
+                ),
+                borderRadius: const BorderRadius.vertical(
+                  top: Radius.circular(DamchinRadius.sheet),
+                ),
+                border: Border(
+                  top: BorderSide(
+                    color: DamchinColors.violetBloom.withValues(alpha: 0.35),
+                    width: 1.2,
+                  ),
+                ),
+              ),
+              child: SingleChildScrollView(
+                physics: const BouncingScrollPhysics(),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Center(
+                      child: Container(
+                        width: 44,
+                        height: 5,
+                        decoration: BoxDecoration(
+                          color: DamchinColors.lavenderMuted.withValues(alpha: 0.35),
+                          borderRadius: BorderRadius.circular(DamchinRadius.full),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+                    _PomodoroIntroContent(l10n: l10n),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+
   Future<void> _openTaskPickerSheet(
     BuildContext context,
     WidgetRef ref,
@@ -129,39 +197,61 @@ class FocusScreen extends ConsumerWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Expanded(
-                child: Text(
-                  l10n.focusTitle,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: context.textTheme.headlineLarge?.copyWith(color: tokens.lightZoneTextPrimary),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      l10n.focusTitle,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: context.textTheme.headlineLarge?.copyWith(color: tokens.lightZoneTextPrimary),
+                    ),
+                    const SizedBox(height: 4),
+                    InkWell(
+                      onTap: () => _openPomodoroGuideSheet(context),
+                      borderRadius: BorderRadius.circular(DamchinRadius.full),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 2),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              Icons.timer_outlined,
+                              size: 14,
+                              color: context.colorScheme.primary,
+                            ),
+                            const SizedBox(width: 5),
+                            Flexible(
+                              child: Text(
+                                l10n.focusPomodoroSubtitle,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: context.textTheme.bodySmall?.copyWith(
+                                  color: tokens.lightZoneTextSecondary,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
               const SizedBox(width: 8),
-              Flexible(
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                  decoration: BoxDecoration(
-                    color: tokens.neoCardBg,
-                    borderRadius: BorderRadius.circular(DamchinRadius.full),
-                    border: Border.all(color: tokens.neoCardBorder),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(Icons.timer_outlined, size: 14, color: context.colorScheme.primary),
-                      const SizedBox(width: 5),
-                      Flexible(
-                        child: Text(
-                          l10n.focusLocalBadge,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: context.textTheme.labelSmall?.copyWith(color: tokens.lightZoneTextSecondary),
-                        ),
-                      ),
-                    ],
-                  ),
+              DamchinCircleIconButton(
+                key: const ValueKey('pomodoro_guide_btn'),
+                isDarkGlass: false,
+                tooltip: l10n.pomodoroGuideTooltip,
+                onTap: () => _openPomodoroGuideSheet(context),
+                icon: Icon(
+                  Icons.info_outline_rounded,
+                  size: 20,
+                  color: context.colorScheme.primary,
                 ),
               ),
             ],
@@ -230,6 +320,7 @@ class FocusScreen extends ConsumerWidget {
                 ),
                 const SizedBox(width: 10),
                 DamchinTapScale(
+                  enableHaptic: hapticEnabled,
                   onTap: () => _openTaskPickerSheet(context, ref, linkedTask?.task.id),
                   child: Container(
                     constraints: const BoxConstraints(minHeight: 44),
@@ -251,10 +342,11 @@ class FocusScreen extends ConsumerWidget {
                 ),
                 const SizedBox(width: 8),
                 DamchinTapScale(
+                  enableHaptic: false,
                   onTap: linkedTask == null
                       ? null
                       : () async {
-                          HapticFeedback.mediumImpact();
+                          if (hapticEnabled) HapticFeedback.mediumImpact();
                           await ref
                               .read(damchinDatabaseProvider)
                               .toggleTaskCompletion(linkedTask.task.id, true);
@@ -319,6 +411,7 @@ class FocusScreen extends ConsumerWidget {
               _RecessedControlOrb(icon: Icons.replay_rounded, onTap: controller.resetTimer),
               const SizedBox(width: 24),
               DamchinTapScale(
+                enableHaptic: false,
                 onTap: controller.togglePlayPause,
                 pressedScale: 0.93,
                 child: Container(
@@ -357,6 +450,10 @@ class FocusScreen extends ConsumerWidget {
               ),
             ],
           ),
+          const SizedBox(height: 26),
+          const RepaintBoundary(
+            child: _FocusHistorySection(),
+          ),
         ],
       ),
     );
@@ -394,6 +491,7 @@ class _PresetPill extends StatelessWidget {
     final tokens = context.damchinTokens;
 
     return DamchinTapScale(
+      enableHaptic: false,
       onTap: onTap,
       child: AnimatedContainer(
         duration: DamchinMotion.tabSwitch,
@@ -437,6 +535,7 @@ class _FocusOfflineToggleTile extends StatelessWidget {
     final tokens = context.damchinTokens;
 
     return DamchinTapScale(
+      enableHaptic: false,
       onTap: onTap,
       child: AnimatedContainer(
         duration: DamchinMotion.tabSwitch,
@@ -478,6 +577,7 @@ class _RecessedControlOrb extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return DamchinTapScale(
+      enableHaptic: false,
       onTap: onTap,
       child: Container(
         width: 48,
@@ -617,6 +717,840 @@ class _FocusTimerOrbState extends ConsumerState<_FocusTimerOrb>
                 ),
               ],
             ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _PomodoroIntroContent extends StatelessWidget {
+  final AppLocalizations l10n;
+
+  const _PomodoroIntroContent({required this.l10n});
+
+  @override
+  Widget build(BuildContext context) {
+    final isRtl = Directionality.of(context) == TextDirection.rtl;
+    final arrowIcon =
+        isRtl ? Icons.chevron_left_rounded : Icons.chevron_right_rounded;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Wrap(
+          spacing: 8,
+          runSpacing: 6,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          alignment: WrapAlignment.spaceBetween,
+          children: [
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: 30,
+                  height: 30,
+                  decoration: BoxDecoration(
+                    color: DamchinColors.violetMid.withValues(alpha: 0.24),
+                    borderRadius: BorderRadius.circular(DamchinRadius.md),
+                    border: Border.all(
+                      color: DamchinColors.violetBloom.withValues(alpha: 0.45),
+                    ),
+                  ),
+                  child: const Icon(
+                    Icons.timer_rounded,
+                    size: 16,
+                    color: DamchinColors.violetBloom,
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Flexible(
+                  child: Text(
+                    l10n.pomodoroIntroTitle,
+                    style: context.textTheme.titleMedium?.copyWith(
+                      color: DamchinColors.pureWhite,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+              decoration: BoxDecoration(
+                color: DamchinColors.violetMid.withValues(alpha: 0.22),
+                borderRadius: BorderRadius.circular(DamchinRadius.full),
+                border: Border.all(
+                  color: DamchinColors.violetBloom.withValues(alpha: 0.4),
+                ),
+              ),
+              child: Text(
+                l10n.pomodoroIntroBadge,
+                style: context.textTheme.labelSmall?.copyWith(
+                  color: DamchinColors.violetBloom,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 10),
+        Text(
+          l10n.pomodoroIntroDesc,
+          style: context.textTheme.bodySmall?.copyWith(
+            color: DamchinColors.lavenderMuted,
+            height: 1.6,
+          ),
+        ),
+        const SizedBox(height: 12),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+          decoration: BoxDecoration(
+            color: DamchinColors.midnightDeep.withValues(alpha: 0.65),
+            borderRadius: BorderRadius.circular(DamchinRadius.md),
+            border: Border.all(color: DamchinColors.darkOutlineVariant),
+          ),
+          child: Wrap(
+            spacing: 4,
+            runSpacing: 6,
+            alignment: WrapAlignment.center,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              _PomodoroStepChip(label: l10n.pomodoroStep1),
+              Icon(arrowIcon, size: 15, color: DamchinColors.lavenderMuted),
+              _PomodoroStepChip(label: l10n.pomodoroStep2, highlight: true),
+              Icon(arrowIcon, size: 15, color: DamchinColors.lavenderMuted),
+              _PomodoroStepChip(label: l10n.pomodoroStep3),
+            ],
+          ),
+        ),
+        const SizedBox(height: 12),
+        _PomodoroBenefitRow(
+          icon: Icons.bolt_rounded,
+          accent: DamchinColors.routineAmber,
+          title: l10n.pomodoroBenefit1Title,
+          description: l10n.pomodoroBenefit1Desc,
+        ),
+        const SizedBox(height: 8),
+        _PomodoroBenefitRow(
+          icon: Icons.center_focus_strong_rounded,
+          accent: DamchinColors.violetBloom,
+          title: l10n.pomodoroBenefit2Title,
+          description: l10n.pomodoroBenefit2Desc,
+        ),
+        const SizedBox(height: 8),
+        _PomodoroBenefitRow(
+          icon: Icons.spa_rounded,
+          accent: DamchinColors.doneEmerald,
+          title: l10n.pomodoroBenefit3Title,
+          description: l10n.pomodoroBenefit3Desc,
+        ),
+      ],
+    );
+  }
+}
+
+class _PomodoroStepChip extends StatelessWidget {
+  final String label;
+  final bool highlight;
+
+  const _PomodoroStepChip({required this.label, this.highlight = false});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      decoration: BoxDecoration(
+        color: highlight
+            ? DamchinColors.violetMid.withValues(alpha: 0.35)
+            : DamchinColors.midnightNavy.withValues(alpha: 0.8),
+        borderRadius: BorderRadius.circular(DamchinRadius.full),
+        border: Border.all(
+          color: highlight
+              ? DamchinColors.violetBloom.withValues(alpha: 0.65)
+              : DamchinColors.darkOutlineVariant,
+        ),
+      ),
+      child: Text(
+        label,
+        style: context.textTheme.labelSmall?.copyWith(
+          color: DamchinColors.pureWhite,
+          fontWeight: highlight ? FontWeight.w700 : FontWeight.w500,
+        ),
+      ),
+    );
+  }
+}
+
+class _PomodoroBenefitRow extends StatelessWidget {
+  final IconData icon;
+  final Color accent;
+  final String title;
+  final String description;
+
+  const _PomodoroBenefitRow({
+    required this.icon,
+    required this.accent,
+    required this.title,
+    required this.description,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Container(
+          width: 26,
+          height: 26,
+          margin: const EdgeInsets.only(top: 1),
+          decoration: BoxDecoration(
+            color: accent.withValues(alpha: 0.16),
+            borderRadius: BorderRadius.circular(DamchinRadius.sm),
+          ),
+          child: Icon(icon, size: 15, color: accent),
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                title,
+                style: context.textTheme.labelMedium?.copyWith(
+                  color: DamchinColors.pureWhite,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const SizedBox(height: 1),
+              Text(
+                description,
+                style: context.textTheme.bodySmall?.copyWith(
+                  color: DamchinColors.lavenderMuted,
+                  fontSize: 11.5,
+                  height: 1.45,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+enum _FocusHistoryRange { last1Day, last3Days, last7Days }
+
+class _FocusHistorySection extends ConsumerStatefulWidget {
+  const _FocusHistorySection();
+
+  @override
+  ConsumerState<_FocusHistorySection> createState() =>
+      _FocusHistorySectionState();
+}
+
+class _FocusHistorySectionState extends ConsumerState<_FocusHistorySection> {
+  _FocusHistoryRange _range = _FocusHistoryRange.last7Days;
+  bool _isExportingPdf = false;
+
+  Future<void> _downloadFocusPdf({
+    required List<FocusSession> allSessions,
+    required List<TaskWithDetails> allTasks,
+    required List<SpaceWithCount> spaces,
+    required bool isFa,
+  }) async {
+    if (_isExportingPdf) return;
+    setState(() => _isExportingPdf = true);
+    final l10n = AppLocalizations.of(context);
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    final pdfService = ref.read(historyPdfServiceProvider);
+
+    try {
+      final outcome = await pdfService.exportAndDownloadFocusPdf(
+        sessions: allSessions,
+        allTasks: allTasks,
+        spaces: spaces,
+        isFa: isFa,
+      );
+      if (!mounted) return;
+      messenger
+        ?..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            behavior: SnackBarBehavior.floating,
+            backgroundColor: DamchinColors.midnightNavy,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(DamchinRadius.lg),
+            ),
+            content: Text(
+              l10n.focusPdfSavedSuccess,
+              style: const TextStyle(
+                color: DamchinColors.pureWhite,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+            action: SnackBarAction(
+              label: l10n.statsPdfShareAction,
+              textColor: DamchinColors.violetBloom,
+              onPressed: () => pdfService.sharePdfFile(
+                outcome.appCopyFile,
+                isFa: isFa,
+                shareText: isFa
+                    ? 'گزارش تحلیلی تمرکز و پومودورو دم‌چین'
+                    : 'Damchin Focus & Pomodoro Analytics Report',
+              ),
+            ),
+          ),
+        );
+    } finally {
+      if (mounted) {
+        setState(() => _isExportingPdf = false);
+      }
+    }
+  }
+
+  DateTime _rangeCutoff(DateTime today) {
+    final todayStart = DateTime(today.year, today.month, today.day);
+    return switch (_range) {
+      _FocusHistoryRange.last1Day =>
+        todayStart.subtract(const Duration(days: 1)),
+      _FocusHistoryRange.last3Days =>
+        todayStart.subtract(const Duration(days: 2)),
+      _FocusHistoryRange.last7Days =>
+        todayStart.subtract(const Duration(days: 6)),
+    };
+  }
+
+  String _presetTitle(AppLocalizations l10n, FocusPreset preset) =>
+      switch (preset) {
+        FocusPreset.classic25 => l10n.presetClassic,
+        FocusPreset.deep50 => l10n.presetDeep,
+        FocusPreset.freeflow => l10n.presetFreeflow,
+      };
+
+  Color _presetColor(FocusPreset preset) => switch (preset) {
+        FocusPreset.classic25 => DamchinColors.violetBloom,
+        FocusPreset.deep50 => DamchinColors.doneEmerald,
+        FocusPreset.freeflow => DamchinColors.cyanTint,
+      };
+
+  String _dayShortLetter(DateTime date, bool isFa) {
+    const faLetters = ['ش', 'ی', 'د', 'س', 'چ', 'پ', 'ج'];
+    const enLetters = ['Sa', 'Su', 'Mo', 'Tu', 'We', 'Th', 'Fr'];
+    return (isFa ? faLetters : enLetters)[(date.weekday + 1) % 7];
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final isFa = Localizations.localeOf(context).languageCode == 'fa';
+    final hapticEnabled =
+        ref.watch(focusControllerProvider.select((s) => s.hapticEnabled));
+    final today = ref.watch(currentDayProvider);
+    final weeklySessions =
+        ref.watch(weeklyFocusSessionsProvider).valueOrNull ?? const [];
+    final allSessions =
+        ref.watch(allFocusSessionsProvider).valueOrNull ?? weeklySessions;
+    final allTasks =
+        ref.watch(allActiveTasksProvider).valueOrNull ?? const [];
+    final spaces =
+        ref.watch(spacesWithCountsProvider).valueOrNull ?? const [];
+
+    final cutoff = _rangeCutoff(today);
+    final filteredSessions = weeklySessions
+        .where((s) => !s.completedAt.isBefore(cutoff))
+        .toList()
+      ..sort((a, b) => b.completedAt.compareTo(a.completedAt));
+
+    final filteredMinutes = filteredSessions.fold<int>(
+      0,
+      (sum, s) => sum + s.durationMinutes,
+    );
+
+    final activeDaysCount = allSessions
+        .map((s) => DamchinDatabase.toDateKey(s.completedAt))
+        .toSet()
+        .length;
+
+    final taskById = <String, TaskWithDetails>{
+      for (final item in allTasks) item.task.id: item,
+    };
+    final spaceById = <String, Space>{
+      for (final entry in spaces) entry.space.id: entry.space,
+    };
+
+    final todayStart = DateTime(today.year, today.month, today.day);
+    final minutesByKey = <String, int>{};
+    for (final s in weeklySessions) {
+      final key = DamchinDatabase.toDateKey(s.completedAt);
+      minutesByKey.update(
+        key,
+        (v) => v + s.durationMinutes,
+        ifAbsent: () => s.durationMinutes,
+      );
+    }
+
+    final chartDays = List<DateTime>.generate(
+      7,
+      (i) => todayStart.subtract(Duration(days: 6 - i)),
+    );
+    final maxDayMinutes = chartDays.fold<int>(1, (best, day) {
+      final mins = minutesByKey[DamchinDatabase.toDateKey(day)] ?? 0;
+      return mins > best ? mins : best;
+    });
+
+    final durationText = isFa
+        ? '${DamchinFormatters.formatDigits(context, filteredMinutes)} د'
+        : '${filteredMinutes}m';
+
+    return DarkGlassCard(
+      key: const ValueKey('focus_history_card'),
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Wrap(
+            spacing: 8,
+            runSpacing: 6,
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(
+                    width: 30,
+                    height: 30,
+                    decoration: BoxDecoration(
+                      color: DamchinColors.violetMid.withValues(alpha: 0.24),
+                      borderRadius: BorderRadius.circular(DamchinRadius.md),
+                      border: Border.all(
+                        color: DamchinColors.violetBloom.withValues(alpha: 0.45),
+                      ),
+                    ),
+                    child: const Icon(
+                      Icons.history_rounded,
+                      size: 16,
+                      color: DamchinColors.violetBloom,
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Flexible(
+                    child: Text(
+                      l10n.focusHistoryTitle,
+                      style: context.textTheme.titleMedium?.copyWith(
+                        color: DamchinColors.pureWhite,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                decoration: BoxDecoration(
+                  color: DamchinColors.midnightDeep.withValues(alpha: 0.72),
+                  borderRadius: BorderRadius.circular(DamchinRadius.full),
+                  border: Border.all(color: DamchinColors.darkOutlineVariant),
+                ),
+                child: Text(
+                  '${l10n.focusHistorySessionsCount(DamchinFormatters.formatDigits(context, filteredSessions.length))} • $durationText',
+                  style: context.textTheme.labelSmall?.copyWith(
+                    color: DamchinColors.violetBloom,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+
+          // 3 selectable range pills: Past Day, Past 3 Days, Past Week
+          Row(
+            children: [
+              Expanded(
+                child: _FocusPeriodChip(
+                  key: const ValueKey('focus_range_1d'),
+                  label: l10n.focusHistoryRange1d,
+                  isSelected: _range == _FocusHistoryRange.last1Day,
+                  onTap: () {
+                    if (hapticEnabled) HapticFeedback.selectionClick();
+                    setState(() => _range = _FocusHistoryRange.last1Day);
+                  },
+                ),
+              ),
+              const SizedBox(width: 6),
+              Expanded(
+                child: _FocusPeriodChip(
+                  key: const ValueKey('focus_range_3d'),
+                  label: l10n.focusHistoryRange3d,
+                  isSelected: _range == _FocusHistoryRange.last3Days,
+                  onTap: () {
+                    if (hapticEnabled) HapticFeedback.selectionClick();
+                    setState(() => _range = _FocusHistoryRange.last3Days);
+                  },
+                ),
+              ),
+              const SizedBox(width: 6),
+              Expanded(
+                child: _FocusPeriodChip(
+                  key: const ValueKey('focus_range_7d'),
+                  label: l10n.focusHistoryRange7d,
+                  isSelected: _range == _FocusHistoryRange.last7Days,
+                  onTap: () {
+                    if (hapticEnabled) HapticFeedback.selectionClick();
+                    setState(() => _range = _FocusHistoryRange.last7Days);
+                  },
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+
+          // Mini 7-day bar pulse highlighting active period
+          Container(
+            padding: const EdgeInsets.fromLTRB(10, 10, 10, 8),
+            decoration: BoxDecoration(
+              color: DamchinColors.midnightDeep.withValues(alpha: 0.65),
+              borderRadius: BorderRadius.circular(DamchinRadius.md),
+              border: Border.all(color: DamchinColors.darkOutlineVariant),
+            ),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: chartDays.map((day) {
+                final key = DamchinDatabase.toDateKey(day);
+                final mins = minutesByKey[key] ?? 0;
+                final inRange = !day.isBefore(cutoff);
+                final ratio = mins == 0 ? 0.0 : (mins / maxDayMinutes).clamp(0.15, 1.0);
+                final barHeight = mins == 0 ? 5.0 : 10.0 + ratio * 32.0;
+
+                return Expanded(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    mainAxisAlignment: MainAxisAlignment.end,
+                    children: [
+                      Text(
+                        mins == 0
+                            ? '·'
+                            : DamchinFormatters.formatDigits(context, mins),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: context.textTheme.labelSmall?.copyWith(
+                          fontSize: 9.5,
+                          color: inRange && mins > 0
+                              ? DamchinColors.pureWhite
+                              : DamchinColors.lavenderMuted.withValues(alpha: 0.5),
+                          fontWeight: inRange ? FontWeight.w700 : FontWeight.w500,
+                        ),
+                      ),
+                      const SizedBox(height: 3),
+                      AnimatedContainer(
+                        duration: DamchinMotion.tabSwitch,
+                        width: 14,
+                        height: barHeight,
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(4),
+                          gradient: mins > 0 && inRange
+                              ? DamchinColors.brandGradient
+                              : null,
+                          color: mins == 0
+                              ? DamchinColors.midnightNavy
+                              : (inRange
+                                  ? null
+                                  : DamchinColors.lavenderMuted.withValues(alpha: 0.22)),
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        _dayShortLetter(day, isFa),
+                        style: context.textTheme.labelSmall?.copyWith(
+                          fontSize: 10,
+                          color: inRange
+                              ? DamchinColors.violetBloom
+                              : DamchinColors.lavenderMuted.withValues(alpha: 0.5),
+                          fontWeight: inRange ? FontWeight.w700 : FontWeight.w500,
+                        ),
+                      ),
+                    ],
+                  ),
+                );
+              }).toList(),
+            ),
+          ),
+          const SizedBox(height: 12),
+
+          if (filteredSessions.isEmpty)
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 16),
+              decoration: BoxDecoration(
+                color: DamchinColors.midnightDeep.withValues(alpha: 0.45),
+                borderRadius: BorderRadius.circular(DamchinRadius.md),
+                border: Border.all(
+                  color: DamchinColors.darkOutlineVariant.withValues(alpha: 0.7),
+                ),
+              ),
+              child: Text(
+                l10n.focusHistoryEmpty,
+                textAlign: TextAlign.center,
+                style: context.textTheme.bodySmall?.copyWith(
+                  color: DamchinColors.lavenderMuted,
+                ),
+              ),
+            )
+          else
+            Column(
+              children: filteredSessions.take(8).map((s) {
+                final linked = s.taskId == null ? null : taskById[s.taskId!];
+                final space =
+                    (s.spaceId != null ? spaceById[s.spaceId!] : null) ??
+                        linked?.space;
+                final title = linked?.task.title ?? l10n.focusFreeSessionTitle;
+                final presetColor = _presetColor(s.preset);
+                final spaceColor = space == null
+                    ? presetColor
+                    : Color(space.accentColorHex);
+                final spaceName = space == null
+                    ? null
+                    : (isFa ? space.titleFa : space.titleEn);
+                final dateLabel = DamchinFormatters.formatFullDayDateByLocale(
+                  s.completedAt,
+                  isFa: isFa,
+                );
+                final timeLabel =
+                    DamchinFormatters.formatTime(context, s.completedAt);
+                final durLabel = isFa
+                    ? '${DamchinFormatters.formatDigits(context, s.durationMinutes)} د'
+                    : '${s.durationMinutes}m';
+
+                return Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 11,
+                      vertical: 9,
+                    ),
+                    decoration: BoxDecoration(
+                      color: DamchinColors.midnightDeep.withValues(alpha: 0.62),
+                      borderRadius: BorderRadius.circular(DamchinRadius.md),
+                      border: Border.all(color: DamchinColors.darkOutlineVariant),
+                    ),
+                    child: Row(
+                      children: [
+                        Container(
+                          width: 8,
+                          height: 8,
+                          decoration: BoxDecoration(
+                            color: spaceColor,
+                            shape: BoxShape.circle,
+                          ),
+                        ),
+                        const SizedBox(width: 9),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                title,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: context.textTheme.labelMedium?.copyWith(
+                                  color: DamchinColors.pureWhite,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                [
+                                  if (spaceName != null) spaceName,
+                                  _presetTitle(l10n, s.preset),
+                                  '$dateLabel • $timeLabel',
+                                ].join(' • '),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: context.textTheme.labelSmall?.copyWith(
+                                  fontSize: 10.5,
+                                  color: DamchinColors.lavenderMuted,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 4,
+                          ),
+                          decoration: BoxDecoration(
+                            color: presetColor.withValues(alpha: 0.16),
+                            borderRadius: BorderRadius.circular(DamchinRadius.full),
+                            border: Border.all(
+                              color: presetColor.withValues(alpha: 0.45),
+                            ),
+                          ),
+                          child: Text(
+                            durLabel,
+                            style: context.textTheme.labelSmall?.copyWith(
+                              color: presetColor,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                );
+              }).toList(),
+            ),
+
+          const SizedBox(height: 12),
+
+          // All-Time Focus Archive & Analytical PDF Export Block
+          Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: DamchinColors.midnightDeep.withValues(alpha: 0.72),
+              borderRadius: BorderRadius.circular(DamchinRadius.lg),
+              border: Border.all(
+                color: DamchinColors.violetBloom.withValues(alpha: 0.34),
+              ),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(8),
+                      decoration: BoxDecoration(
+                        color: DamchinColors.violetMid.withValues(alpha: 0.22),
+                        borderRadius: BorderRadius.circular(DamchinRadius.md),
+                      ),
+                      child: const Icon(
+                        Icons.picture_as_pdf_rounded,
+                        size: 20,
+                        color: DamchinColors.violetBloom,
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            l10n.focusHistoryAllTimeSummary(
+                              DamchinFormatters.formatDigits(
+                                context,
+                                activeDaysCount,
+                              ),
+                              DamchinFormatters.formatDigits(
+                                context,
+                                allSessions.length,
+                              ),
+                            ),
+                            style: context.textTheme.labelMedium?.copyWith(
+                              color: DamchinColors.pureWhite,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            l10n.focusDownloadPdfSubtitle,
+                            style: context.textTheme.bodySmall?.copyWith(
+                              color: DamchinColors.lavenderMuted,
+                              fontSize: 11.5,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                Damchin3DButton(
+                  key: const ValueKey('focus_download_pdf_btn'),
+                  label: _isExportingPdf
+                      ? l10n.statsPdfGenerating
+                      : l10n.focusDownloadPdfCta,
+                  icon: _isExportingPdf
+                      ? const SizedBox(
+                          width: 16,
+                          height: 16,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: DamchinColors.pureWhite,
+                          ),
+                        )
+                      : const Icon(
+                          Icons.download_rounded,
+                          size: 18,
+                          color: DamchinColors.pureWhite,
+                        ),
+                  onPressed: _isExportingPdf
+                      ? null
+                      : () {
+                          if (hapticEnabled) HapticFeedback.lightImpact();
+                          _downloadFocusPdf(
+                            allSessions: allSessions,
+                            allTasks: allTasks,
+                            spaces: spaces,
+                            isFa: isFa,
+                          );
+                        },
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _FocusPeriodChip extends StatelessWidget {
+  final String label;
+  final bool isSelected;
+  final VoidCallback onTap;
+
+  const _FocusPeriodChip({
+    super.key,
+    required this.label,
+    required this.isSelected,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onTap,
+      child: AnimatedContainer(
+        duration: DamchinMotion.tabSwitch,
+        constraints: const BoxConstraints(minHeight: 36),
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 7),
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          gradient: isSelected ? DamchinColors.brandGradient : null,
+          color: isSelected
+              ? null
+              : DamchinColors.midnightDeep.withValues(alpha: 0.72),
+          borderRadius: BorderRadius.circular(DamchinRadius.full),
+          border: Border.all(
+            color: isSelected
+                ? DamchinColors.violetBloom
+                : DamchinColors.darkOutlineVariant,
+          ),
+        ),
+        child: Text(
+          label,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          textAlign: TextAlign.center,
+          style: context.textTheme.labelSmall?.copyWith(
+            color: isSelected
+                ? DamchinColors.pureWhite
+                : DamchinColors.lavenderMuted,
+            fontWeight: isSelected ? FontWeight.w700 : FontWeight.w600,
           ),
         ),
       ),

@@ -175,9 +175,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get linkToPomodoro => 'Link to Pomodoro';
 
   @override
-  String get localAttachment => 'Attach file';
-
-  @override
   String get saveOnDevice => 'Save Task';
 
   @override
@@ -457,16 +454,28 @@ class AppLocalizationsEn extends AppLocalizations {
   String get changePinSubtitle => 'Backup PIN when biometrics are unavailable';
 
   @override
-  String get lockSessionTitle => 'Lock Session Behavior';
+  String get lockSessionTitle => 'When to Re-Lock App';
 
   @override
-  String get lockSessionPerLaunch => 'Per Session';
+  String get lockSessionPerLaunch => 'On App Close';
 
   @override
   String get lockSessionFiveMin => 'After 5 min';
 
   @override
-  String get lockSessionImmediate => 'Immediate';
+  String get lockSessionImmediate => 'Every Exit';
+
+  @override
+  String get lockTimingDescPerLaunch =>
+      'Stays unlocked while open; locks again only when you close and reopen the app.';
+
+  @override
+  String get lockTimingDescFiveMin =>
+      'Re-locks when you return after being away for 5 minutes or more.';
+
+  @override
+  String get lockTimingDescImmediate =>
+      'Re-locks immediately every time you leave and return to the app.';
 
   @override
   String get onboardingSkip => 'Skip';
@@ -542,38 +551,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get onboardingThemeDark => 'Midnight Dark';
 
   @override
-  String get copyTaskTooltip => 'Copy & Duplicate Task';
-
-  @override
-  String get copySheetTitle => 'Copy & Duplicate Task';
-
-  @override
-  String get copyDuplicateSameDayTitle => 'Duplicate for Same Day';
-
-  @override
-  String get copyDuplicateSameDaySubtitle =>
-      'Creates an active copy with unchecked subtasks';
-
-  @override
-  String get copyDuplicateTomorrowTitle => 'Copy to Tomorrow';
-
-  @override
-  String get copyDuplicateTomorrowSubtitle =>
-      'Creates a fresh copy scheduled for tomorrow';
-
-  @override
-  String get copyClipboardTitle => 'Copy Task Text to Clipboard';
-
-  @override
-  String get copyClipboardSubtitle =>
-      'Copies title, notes, and subtasks as plain text';
-
-  @override
-  String copyClipboardSuccess(String title) {
-    return 'Copied \"$title\" to clipboard';
-  }
-
-  @override
   String get permissionsDialogTitle => 'Required App Permissions';
 
   @override
@@ -616,4 +593,270 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get permManageSettingSubtitle =>
       'Review reasons and enable reminder permissions';
+
+  @override
+  String get tomorrowLabel => 'Tomorrow';
+
+  @override
+  String get dayAfterTomorrowLabel => 'Day After';
+
+  @override
+  String get upcomingTabLabel => 'Upcoming';
+
+  @override
+  String get upcomingHeaderTitle => 'Upcoming Schedule';
+
+  @override
+  String upcomingDaysOverviewSummary(String tasks, String days) {
+    return '$tasks tasks across $days upcoming days';
+  }
+
+  @override
+  String dayPlannedDuration(String hours, String minutes) {
+    return '${hours}h ${minutes}m planned';
+  }
+
+  @override
+  String topPrioritiesForDay(String day) {
+    return 'Top Priorities • $day';
+  }
+
+  @override
+  String get topUpcomingPriorities => 'Top Upcoming Priorities';
+
+  @override
+  String get backToToday => 'Today';
+
+  @override
+  String get emptyDayTitle => 'Nothing scheduled for this day yet';
+
+  @override
+  String get emptyUpcomingTitle => 'No upcoming tasks scheduled yet';
+
+  @override
+  String get addForThisDay => 'Add task for this day';
+
+  @override
+  String get overdueBadge => 'Overdue';
+
+  @override
+  String get moveToToday => 'Move to Today';
+
+  @override
+  String get moveToTomorrow => 'Move to Tomorrow';
+
+  @override
+  String get quickMoveLabel => 'Quick Reschedule';
+
+  @override
+  String inDaysCount(String days) {
+    return 'In $days days';
+  }
+
+  @override
+  String get statsLast7DaysBadge => 'Last 7 Days';
+
+  @override
+  String get statsAll7DaysChip => 'All 7 Days';
+
+  @override
+  String get statsYesterdayLabel => 'Yesterday';
+
+  @override
+  String get statsNoCompleted7Days =>
+      'No completed tasks recorded in the last 7 days.';
+
+  @override
+  String statsTotalRecordedArchive(String count) {
+    return 'Full recorded archive: $count completed tasks';
+  }
+
+  @override
+  String get statsDownloadPdfCta => 'Download Behavioral PDF';
+
+  @override
+  String get statsDownloadPdfSubtitle =>
+      'Includes complete history and progress analysis charts';
+
+  @override
+  String get statsDownloadPdfTooltip => 'Export PDF Report';
+
+  @override
+  String get statsPdfGenerating => 'Generating PDF...';
+
+  @override
+  String get statsPdfSavedSuccess => 'PDF activity report saved successfully';
+
+  @override
+  String get statsPdfShareAction => 'Share / Open';
+
+  @override
+  String get focusPomodoroSubtitle => 'Timeboxing with the Pomodoro Technique';
+
+  @override
+  String get pomodoroGuideTooltip => 'About Pomodoro';
+
+  @override
+  String get pomodoroIntroBadge => 'Why Pomodoro?';
+
+  @override
+  String get pomodoroIntroTitle => 'What Is the Pomodoro Technique?';
+
+  @override
+  String get pomodoroIntroDesc =>
+      'Split deep work into focused 25-minute sprints followed by 5-minute breaks—helping your mind stay sharp, energized, and free of distractions.';
+
+  @override
+  String get pomodoroBenefit1Title => 'Beat Procrastination';
+
+  @override
+  String get pomodoroBenefit1Desc =>
+      'Committing to just 25 minutes makes starting any big task effortless.';
+
+  @override
+  String get pomodoroBenefit2Title => 'Distraction-Free Focus';
+
+  @override
+  String get pomodoroBenefit2Desc =>
+      'Timeboxed sprints guard your attention against interruptions.';
+
+  @override
+  String get pomodoroBenefit3Title => 'Sustainable Energy';
+
+  @override
+  String get pomodoroBenefit3Desc =>
+      'Regular short breaks keep mental fatigue away all day long.';
+
+  @override
+  String get pomodoroStep1 => '1. Pick a task';
+
+  @override
+  String get pomodoroStep2 => '2. Focus 25m';
+
+  @override
+  String get pomodoroStep3 => '3. Break 5m';
+
+  @override
+  String get lockUnlockPreferenceTitle => 'Unlock Screen Behavior';
+
+  @override
+  String get lockUnlockChooseOnScreen => 'Choose (PIN or Biometric)';
+
+  @override
+  String get lockUnlockAutoBiometric => 'Auto Biometric Prompt';
+
+  @override
+  String get tourReplayTitle => 'Quick Tour of App Sections';
+
+  @override
+  String get tourSkip => 'Skip';
+
+  @override
+  String get tourPrev => 'Back';
+
+  @override
+  String get tourNext => 'Next';
+
+  @override
+  String get tourFinish => 'Let\'s Go!';
+
+  @override
+  String tourStepBadge(String current, String total) {
+    return 'Step $current of $total';
+  }
+
+  @override
+  String get tour1Title => 'Shape Today Without the Overwhelm';
+
+  @override
+  String get tour1Desc =>
+      'Your Home view keeps today, tomorrow, and upcoming days together—switch dates with one tap at the top so tomorrow never catches you off guard.';
+
+  @override
+  String get tour1Goal =>
+      'How to use: Tap any task to check off subtasks inside its popup, and tap the + button whenever a new task comes to mind.';
+
+  @override
+  String get tour2Title => 'Give Every Hour a Clear Purpose';
+
+  @override
+  String get tour2Desc =>
+      'A to-do list isn\'t enough on its own. Switch between Week and Month views and place tasks right onto your hourly timeline.';
+
+  @override
+  String get tour2Goal =>
+      'How to use: Pick any unscheduled task at the bottom and snap it straight to a free hour in your day.';
+
+  @override
+  String get tour3Title => 'Press Play & Sink Into Deep Flow';
+
+  @override
+  String get tour3Desc =>
+      'Link any task to your Pomodoro timer, turn on soothing offline music, and work in calm sprints with short breaks that keep energy high.';
+
+  @override
+  String get tour3Goal =>
+      'How to use: Filter your 1, 3, or 7-day focus log right below the timer and export an analytical Focus PDF anytime.';
+
+  @override
+  String get tour4Title => 'Organize Life & Keep Streaks Alive';
+
+  @override
+  String get tour4Desc =>
+      'Separate work, study, health, and personal life into clean spaces, and check off daily habits to watch your streak flame grow.';
+
+  @override
+  String get tour4Goal =>
+      'How to use: Tap the 7-day habit circles—even if you haven\'t checked today yet, yesterday\'s streak stays safe until midnight!';
+
+  @override
+  String get tour5Title => 'See Your Growth, Stay 100% Private';
+
+  @override
+  String get tour5Desc =>
+      'Tap the chart icon on Home to inspect 7-day analytics and export polished PDF reports—everything stays offline right on your phone.';
+
+  @override
+  String get tour5Goal =>
+      'How to use: Add a PIN or Fingerprint lock and create local JSON backups anytime from Settings.';
+
+  @override
+  String get focusHistoryTitle => '7-Day Focus History';
+
+  @override
+  String get focusHistoryRange1d => 'Past Day';
+
+  @override
+  String get focusHistoryRange3d => 'Past 3 Days';
+
+  @override
+  String get focusHistoryRange7d => 'Past Week';
+
+  @override
+  String get focusHistoryEmpty =>
+      'No focus sessions recorded in this period yet.';
+
+  @override
+  String focusHistorySessionsCount(String count) {
+    return '$count sessions';
+  }
+
+  @override
+  String focusHistoryAllTimeSummary(String days, String sessions) {
+    return 'All-time Pomodoro archive: $days active days • $sessions sessions';
+  }
+
+  @override
+  String get focusDownloadPdfCta => 'Download Focus PDF Report';
+
+  @override
+  String get focusDownloadPdfSubtitle =>
+      'Includes all recorded focus days and analytical charts';
+
+  @override
+  String get focusPdfSavedSuccess =>
+      'Focus analytics PDF report saved successfully';
+
+  @override
+  String get focusFreeSessionTitle => 'Pomodoro Focus Sprint';
 }

@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:damchin/core/l10n/app_localizations.dart';
@@ -35,10 +36,18 @@ class TodayFilterSheet extends ConsumerWidget {
         .where((s) => s.space.systemKey != 'archive')
         .toList();
 
-    final grouped = ref.watch(groupedTodayTasksProvider).valueOrNull;
-    final matchCount = grouped == null
-        ? 0
-        : grouped.morning.length + grouped.afternoon.length + grouped.evening.length;
+    final matchCount = ref.watch(horizonFilteredMatchCountProvider);
+
+    final media = MediaQuery.of(context);
+    final screenSize = media.size;
+    final isCompactWidth = screenSize.width < 360;
+    final horizontalPad = isCompactWidth ? 16.0 : DamchinSpacing.pageMargin;
+    final topInset = math.max(media.padding.top, media.viewPadding.top);
+    final bottomSystemInset = math.max(media.padding.bottom, media.viewPadding.bottom);
+    final maxSheetHeight = math.max(
+      240.0,
+      math.min(screenSize.height * 0.86, screenSize.height - topInset - 12),
+    );
 
     final sheetBg = context.isDarkMode
         ? DamchinColors.darkSurfaceLow.withValues(alpha: 0.96)
@@ -49,7 +58,7 @@ class TodayFilterSheet extends ConsumerWidget {
       child: ConstrainedBox(
         constraints: BoxConstraints(
           maxWidth: 640,
-          maxHeight: MediaQuery.sizeOf(context).height * 0.86,
+          maxHeight: maxSheetHeight,
         ),
         child: ClipRRect(
           borderRadius: const BorderRadius.vertical(
@@ -79,51 +88,67 @@ class TodayFilterSheet extends ConsumerWidget {
                 ),
                 const SizedBox(height: 12),
                 Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: DamchinSpacing.pageMargin),
-                  child: Row(
-                    children: [
-                      const Icon(
-                        Icons.tune_rounded,
-                        size: 20,
-                        color: DamchinColors.violetMid,
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          l10n.filtersTitle,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: context.textTheme.titleLarge?.copyWith(
-                            color: tokens.lightZoneTextPrimary,
-                          ),
-                        ),
-                      ),
-                      if (filter.hasActiveFilters)
-                        TextButton.icon(
-                          onPressed: () => notifier.resetFilters(),
-                          icon: const Icon(Icons.refresh_rounded, size: 16),
-                          label: Text(l10n.filtersResetAll),
-                          style: TextButton.styleFrom(
-                            foregroundColor: DamchinColors.urgentCoral,
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 10,
-                              vertical: 6,
+                  padding: EdgeInsets.symmetric(horizontal: horizontalPad),
+                  child: SizedBox(
+                    width: double.infinity,
+                    child: Wrap(
+                      alignment: WrapAlignment.spaceBetween,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      spacing: 8,
+                      runSpacing: 4,
+                      children: [
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(
+                              Icons.tune_rounded,
+                              size: 20,
+                              color: DamchinColors.violetMid,
                             ),
-                            visualDensity: VisualDensity.compact,
-                          ),
+                            const SizedBox(width: 8),
+                            Flexible(
+                              child: Text(
+                                l10n.filtersTitle,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: context.textTheme.titleLarge?.copyWith(
+                                  color: tokens.lightZoneTextPrimary,
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
-                    ],
+                        if (filter.hasActiveFilters)
+                          TextButton.icon(
+                            onPressed: () => notifier.resetFilters(),
+                            icon: const Icon(Icons.refresh_rounded, size: 16),
+                            label: Text(
+                              l10n.filtersResetAll,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                            style: TextButton.styleFrom(
+                              foregroundColor: DamchinColors.urgentCoral,
+                              padding: EdgeInsets.symmetric(
+                                horizontal: isCompactWidth ? 6 : 10,
+                                vertical: 6,
+                              ),
+                              visualDensity: VisualDensity.compact,
+                            ),
+                          ),
+                      ],
+                    ),
                   ),
                 ),
                 const SizedBox(height: 8),
                 Flexible(
                   child: SingleChildScrollView(
                     physics: const BouncingScrollPhysics(),
-                    padding: const EdgeInsets.fromLTRB(
-                      DamchinSpacing.pageMargin,
+                    padding: EdgeInsets.fromLTRB(
+                      horizontalPad,
                       4,
-                      DamchinSpacing.pageMargin,
-                      DamchinSpacing.gutterLg,
+                      horizontalPad,
+                      DamchinSpacing.gutterMd,
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -137,30 +162,35 @@ class TodayFilterSheet extends ConsumerWidget {
                             _FilterOptionChip(
                               label: l10n.filterAll,
                               icon: Icons.apps_rounded,
+                              isCompact: isCompactWidth,
                               isSelected: filter.mode == TodayFilterMode.all,
                               onTap: () => notifier.setFilterMode(TodayFilterMode.all),
                             ),
                             _FilterOptionChip(
                               label: l10n.filterRemaining,
                               icon: Icons.radio_button_unchecked_rounded,
+                              isCompact: isCompactWidth,
                               isSelected: filter.mode == TodayFilterMode.active,
                               onTap: () => notifier.setFilterMode(TodayFilterMode.active),
                             ),
                             _FilterOptionChip(
                               label: l10n.filterCompleted,
                               icon: Icons.check_circle_outline_rounded,
+                              isCompact: isCompactWidth,
                               isSelected: filter.mode == TodayFilterMode.completed,
                               onTap: () => notifier.setFilterMode(TodayFilterMode.completed),
                             ),
                             _FilterOptionChip(
                               label: l10n.filterRoutine,
                               icon: Icons.repeat_rounded,
+                              isCompact: isCompactWidth,
                               isSelected: filter.mode == TodayFilterMode.routine,
                               onTap: () => notifier.setFilterMode(TodayFilterMode.routine),
                             ),
                             _FilterOptionChip(
                               label: l10n.filterWithReminder,
                               icon: Icons.notifications_active_outlined,
+                              isCompact: isCompactWidth,
                               isSelected: filter.onlyWithReminder,
                               onTap: notifier.toggleOnlyWithReminder,
                             ),
@@ -175,30 +205,35 @@ class TodayFilterSheet extends ConsumerWidget {
                           children: [
                             _FilterOptionChip(
                               label: l10n.filterAllPriorities,
+                              isCompact: isCompactWidth,
                               isSelected: filter.priority == null,
                               onTap: () => notifier.setPriority(null),
                             ),
                             _FilterOptionChip(
                               label: l10n.priorityUrgent,
                               dotColor: DamchinColors.urgentCoral,
+                              isCompact: isCompactWidth,
                               isSelected: filter.priority == TaskPriority.urgent,
                               onTap: () => notifier.setPriority(TaskPriority.urgent),
                             ),
                             _FilterOptionChip(
                               label: l10n.priorityHigh,
                               dotColor: DamchinColors.routineAmber,
+                              isCompact: isCompactWidth,
                               isSelected: filter.priority == TaskPriority.high,
                               onTap: () => notifier.setPriority(TaskPriority.high),
                             ),
                             _FilterOptionChip(
                               label: l10n.priorityMedium,
                               dotColor: DamchinColors.violetMid,
+                              isCompact: isCompactWidth,
                               isSelected: filter.priority == TaskPriority.medium,
                               onTap: () => notifier.setPriority(TaskPriority.medium),
                             ),
                             _FilterOptionChip(
                               label: l10n.priorityLow,
                               dotColor: DamchinColors.doneEmerald,
+                              isCompact: isCompactWidth,
                               isSelected: filter.priority == TaskPriority.low,
                               onTap: () => notifier.setPriority(TaskPriority.low),
                             ),
@@ -214,6 +249,7 @@ class TodayFilterSheet extends ConsumerWidget {
                             children: [
                               _FilterOptionChip(
                                 label: l10n.filterAllSpaces,
+                                isCompact: isCompactWidth,
                                 isSelected: filter.spaceId == null,
                                 onTap: () => notifier.setSpaceId(null),
                               ),
@@ -221,21 +257,38 @@ class TodayFilterSheet extends ConsumerWidget {
                                 _FilterOptionChip(
                                   label: isFa ? item.space.titleFa : item.space.titleEn,
                                   dotColor: Color(item.space.accentColorHex),
+                                  isCompact: isCompactWidth,
                                   isSelected: filter.spaceId == item.space.id,
                                   onTap: () => notifier.setSpaceId(item.space.id),
                                 ),
                             ],
                           ),
                         ],
-                        const SizedBox(height: DamchinSpacing.gutterXl),
-                        Damchin3DButton(
-                          label: l10n.filtersShowCount(
-                            DamchinFormatters.formatDigits(context, matchCount),
-                          ),
-                          onPressed: () => Navigator.of(context).pop(),
-                        ),
                       ],
                     ),
+                  ),
+                ),
+                Container(
+                  padding: EdgeInsets.fromLTRB(
+                    horizontalPad,
+                    12,
+                    horizontalPad,
+                    16 + bottomSystemInset,
+                  ),
+                  decoration: BoxDecoration(
+                    color: sheetBg,
+                    border: Border(
+                      top: BorderSide(
+                        color: context.colorScheme.outlineVariant.withValues(alpha: 0.55),
+                      ),
+                    ),
+                  ),
+                  child: Damchin3DButton(
+                    key: const ValueKey('filter_apply_button'),
+                    label: l10n.filtersShowCount(
+                      DamchinFormatters.formatDigits(context, matchCount),
+                    ),
+                    onPressed: () => Navigator.of(context).pop(),
                   ),
                 ),
               ],
@@ -268,6 +321,7 @@ class _FilterOptionChip extends StatelessWidget {
   final String label;
   final IconData? icon;
   final Color? dotColor;
+  final bool isCompact;
   final bool isSelected;
   final VoidCallback onTap;
 
@@ -275,6 +329,7 @@ class _FilterOptionChip extends StatelessWidget {
     required this.label,
     this.icon,
     this.dotColor,
+    this.isCompact = false,
     required this.isSelected,
     required this.onTap,
   });
@@ -297,7 +352,10 @@ class _FilterOptionChip extends StatelessWidget {
         borderRadius: BorderRadius.circular(DamchinRadius.full),
         child: AnimatedContainer(
           duration: DamchinMotion.tabSwitch,
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+          padding: EdgeInsets.symmetric(
+            horizontal: isCompact ? 11 : 14,
+            vertical: isCompact ? 7.5 : 9,
+          ),
           decoration: BoxDecoration(
             color: bg,
             borderRadius: BorderRadius.circular(DamchinRadius.full),
@@ -323,11 +381,15 @@ class _FilterOptionChip extends StatelessWidget {
                 ),
                 const SizedBox(width: 7),
               ],
-              Text(
-                label,
-                style: context.textTheme.labelMedium?.copyWith(
-                  color: fg,
-                  fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+              Flexible(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: context.textTheme.labelMedium?.copyWith(
+                    color: fg,
+                    fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+                  ),
                 ),
               ),
             ],

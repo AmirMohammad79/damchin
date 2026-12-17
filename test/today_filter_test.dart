@@ -5,9 +5,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:damchin/core/database/damchin_database.dart';
+import 'package:damchin/core/l10n/app_localizations.dart';
 import 'package:damchin/core/providers/damchin_providers.dart';
 import 'package:damchin/core/settings/app_settings_provider.dart';
+import 'package:damchin/core/theme/damchin_theme.dart';
 import 'package:damchin/features/today/presentation/today_controller.dart';
+import 'package:damchin/features/today/presentation/today_filter_sheet.dart';
 import 'package:damchin/main.dart';
 
 void main() {
@@ -135,8 +138,8 @@ void main() {
     await tester.tap(find.text('نمایش ۰ کار'));
     await tester.pumpAndSettle();
 
-    // Scroll into light zone so _EmptyTodayState is built & visible
-    await tester.drag(find.byType(CustomScrollView), const Offset(0, -280));
+    // Scroll into light zone so _EmptyTodayState is built & visible above nav bar
+    await tester.drag(find.byType(CustomScrollView), const Offset(0, -360));
     await tester.pumpAndSettle();
 
     // Empty state should offer to reset filters rather than empty prompt
@@ -192,4 +195,58 @@ void main() {
     notifier.resetFilters(clearSearch: true);
     expect(container.read(todayFilterProvider).searchQuery, isEmpty);
   });
+
+  testWidgets(
+    'TodayFilterSheet stays above system bottom nav bar and renders cleanly on compact 320px @ 1.3x',
+    (tester) async {
+      tester.view.physicalSize = const Size(320, 568);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+
+      final db = DamchinDatabase(NativeDatabase.memory());
+      addTearDown(db.close);
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            damchinDatabaseProvider.overrideWithValue(db),
+          ],
+          child: MediaQuery(
+            data: const MediaQueryData(
+              size: Size(320, 568),
+              padding: EdgeInsets.only(top: 24, bottom: 48),
+              viewPadding: EdgeInsets.only(top: 24, bottom: 48),
+              textScaler: TextScaler.linear(1.3),
+            ),
+            child: MaterialApp(
+              theme: DamchinTheme.light(),
+              locale: const Locale('fa'),
+              supportedLocales: AppLocalizations.supportedLocales,
+              localizationsDelegates: AppLocalizations.localizationsDelegates,
+              home: const Scaffold(body: TodayFilterSheet()),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // Activate a filter so the Reset button also appears in the header on 320px @ 1.3x
+      await tester.tap(find.text('روتین‌ها'));
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+      final ctaFinder = find.byKey(const ValueKey('filter_apply_button'));
+      expect(ctaFinder, findsOneWidget);
+
+      final ctaRect = tester.getRect(ctaFinder);
+      // Must stay clearly above the 48px Android system navigation bar (568 - 48 = 520)
+      expect(ctaRect.bottom, lessThanOrEqualTo(520.0));
+
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pump(Duration.zero);
+    },
+  );
 }

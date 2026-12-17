@@ -386,12 +386,6 @@ abstract class AppLocalizations {
   /// **'اتصال به پومودورو'**
   String get linkToPomodoro;
 
-  /// No description provided for @localAttachment.
-  ///
-  /// In fa, this message translates to:
-  /// **'پیوست فایل'**
-  String get localAttachment;
-
   /// No description provided for @saveOnDevice.
   ///
   /// In fa, this message translates to:
@@ -917,13 +911,13 @@ abstract class AppLocalizations {
   /// No description provided for @lockSessionTitle.
   ///
   /// In fa, this message translates to:
-  /// **'مدت اعتبار نشست قفل'**
+  /// **'زمان قفل شدن مجدد برنامه'**
   String get lockSessionTitle;
 
   /// No description provided for @lockSessionPerLaunch.
   ///
   /// In fa, this message translates to:
-  /// **'هر سشن (یک‌بار)'**
+  /// **'با بستن کامل'**
   String get lockSessionPerLaunch;
 
   /// No description provided for @lockSessionFiveMin.
@@ -935,8 +929,26 @@ abstract class AppLocalizations {
   /// No description provided for @lockSessionImmediate.
   ///
   /// In fa, this message translates to:
-  /// **'بلافاصله'**
+  /// **'با هر خروج'**
   String get lockSessionImmediate;
+
+  /// No description provided for @lockTimingDescPerLaunch.
+  ///
+  /// In fa, this message translates to:
+  /// **'تا وقتی برنامه باز بماند نیازی به رمز نیست؛ با بستن کامل و ورود مجدد قفل می‌شود.'**
+  String get lockTimingDescPerLaunch;
+
+  /// No description provided for @lockTimingDescFiveMin.
+  ///
+  /// In fa, this message translates to:
+  /// **'اگر بیشتر از ۵ دقیقه از برنامه خارج بمانید، در ورود بعدی دوباره قفل می‌شود.'**
+  String get lockTimingDescFiveMin;
+
+  /// No description provided for @lockTimingDescImmediate.
+  ///
+  /// In fa, this message translates to:
+  /// **'به محض خروج از برنامه، هنگام بازگشت بلافاصله قفل می‌شود.'**
+  String get lockTimingDescImmediate;
 
   /// No description provided for @onboardingSkip.
   ///
@@ -1076,60 +1088,6 @@ abstract class AppLocalizations {
   /// **'تاریک نیمه‌شب'**
   String get onboardingThemeDark;
 
-  /// No description provided for @copyTaskTooltip.
-  ///
-  /// In fa, this message translates to:
-  /// **'کپی و تکثیر کار'**
-  String get copyTaskTooltip;
-
-  /// No description provided for @copySheetTitle.
-  ///
-  /// In fa, this message translates to:
-  /// **'کپی و تکثیر کار'**
-  String get copySheetTitle;
-
-  /// No description provided for @copyDuplicateSameDayTitle.
-  ///
-  /// In fa, this message translates to:
-  /// **'ساخت نسخه جدید در همین روز'**
-  String get copyDuplicateSameDayTitle;
-
-  /// No description provided for @copyDuplicateSameDaySubtitle.
-  ///
-  /// In fa, this message translates to:
-  /// **'کار و زیرکارها با وضعیت فعال تکثیر می‌شوند'**
-  String get copyDuplicateSameDaySubtitle;
-
-  /// No description provided for @copyDuplicateTomorrowTitle.
-  ///
-  /// In fa, this message translates to:
-  /// **'کپی برای برنامه فردا'**
-  String get copyDuplicateTomorrowTitle;
-
-  /// No description provided for @copyDuplicateTomorrowSubtitle.
-  ///
-  /// In fa, this message translates to:
-  /// **'ساخت نسخه تازه برای روز بعد با حفظ جزئیات'**
-  String get copyDuplicateTomorrowSubtitle;
-
-  /// No description provided for @copyClipboardTitle.
-  ///
-  /// In fa, this message translates to:
-  /// **'کپی متن کار در کلیپ‌بورد'**
-  String get copyClipboardTitle;
-
-  /// No description provided for @copyClipboardSubtitle.
-  ///
-  /// In fa, this message translates to:
-  /// **'کپی عنوان، توضیحات و لیست زیرکارها برای ارسال یا یادداشت'**
-  String get copyClipboardSubtitle;
-
-  /// No description provided for @copyClipboardSuccess.
-  ///
-  /// In fa, this message translates to:
-  /// **'متن کار «{title}» در کلیپ‌بورد کپی شد'**
-  String copyClipboardSuccess(String title);
-
   /// No description provided for @permissionsDialogTitle.
   ///
   /// In fa, this message translates to:
@@ -1207,6 +1165,468 @@ abstract class AppLocalizations {
   /// In fa, this message translates to:
   /// **'مشاهده دلیل و فعال‌سازی دسترسی‌های مورد نیاز'**
   String get permManageSettingSubtitle;
+
+  /// No description provided for @tomorrowLabel.
+  ///
+  /// In fa, this message translates to:
+  /// **'فردا'**
+  String get tomorrowLabel;
+
+  /// No description provided for @dayAfterTomorrowLabel.
+  ///
+  /// In fa, this message translates to:
+  /// **'پس‌فردا'**
+  String get dayAfterTomorrowLabel;
+
+  /// No description provided for @upcomingTabLabel.
+  ///
+  /// In fa, this message translates to:
+  /// **'آینده'**
+  String get upcomingTabLabel;
+
+  /// No description provided for @upcomingHeaderTitle.
+  ///
+  /// In fa, this message translates to:
+  /// **'برنامه روزهای آینده'**
+  String get upcomingHeaderTitle;
+
+  /// No description provided for @upcomingDaysOverviewSummary.
+  ///
+  /// In fa, this message translates to:
+  /// **'{tasks} کار در {days} روز پیش‌رو'**
+  String upcomingDaysOverviewSummary(String tasks, String days);
+
+  /// No description provided for @dayPlannedDuration.
+  ///
+  /// In fa, this message translates to:
+  /// **'{hours} ساعت و {minutes} دقیقه برنامه‌ریزی'**
+  String dayPlannedDuration(String hours, String minutes);
+
+  /// No description provided for @topPrioritiesForDay.
+  ///
+  /// In fa, this message translates to:
+  /// **'اولویت‌های {day}'**
+  String topPrioritiesForDay(String day);
+
+  /// No description provided for @topUpcomingPriorities.
+  ///
+  /// In fa, this message translates to:
+  /// **'مهم‌ترین کارهای پیش‌رو'**
+  String get topUpcomingPriorities;
+
+  /// No description provided for @backToToday.
+  ///
+  /// In fa, this message translates to:
+  /// **'امروز'**
+  String get backToToday;
+
+  /// No description provided for @emptyDayTitle.
+  ///
+  /// In fa, this message translates to:
+  /// **'برنامه‌ای برای این روز ثبت نشده است'**
+  String get emptyDayTitle;
+
+  /// No description provided for @emptyUpcomingTitle.
+  ///
+  /// In fa, this message translates to:
+  /// **'هنوز کاری برای روزهای آینده ثبت نشده است'**
+  String get emptyUpcomingTitle;
+
+  /// No description provided for @addForThisDay.
+  ///
+  /// In fa, this message translates to:
+  /// **'افزودن کار برای این روز'**
+  String get addForThisDay;
+
+  /// No description provided for @overdueBadge.
+  ///
+  /// In fa, this message translates to:
+  /// **'معوق'**
+  String get overdueBadge;
+
+  /// No description provided for @moveToToday.
+  ///
+  /// In fa, this message translates to:
+  /// **'انتقال به امروز'**
+  String get moveToToday;
+
+  /// No description provided for @moveToTomorrow.
+  ///
+  /// In fa, this message translates to:
+  /// **'انتقال به فردا'**
+  String get moveToTomorrow;
+
+  /// No description provided for @quickMoveLabel.
+  ///
+  /// In fa, this message translates to:
+  /// **'جابه‌جایی سریع روز'**
+  String get quickMoveLabel;
+
+  /// No description provided for @inDaysCount.
+  ///
+  /// In fa, this message translates to:
+  /// **'{days} روز دیگر'**
+  String inDaysCount(String days);
+
+  /// No description provided for @statsLast7DaysBadge.
+  ///
+  /// In fa, this message translates to:
+  /// **'۷ روز گذشته'**
+  String get statsLast7DaysBadge;
+
+  /// No description provided for @statsAll7DaysChip.
+  ///
+  /// In fa, this message translates to:
+  /// **'همه ۷ روز'**
+  String get statsAll7DaysChip;
+
+  /// No description provided for @statsYesterdayLabel.
+  ///
+  /// In fa, this message translates to:
+  /// **'دیروز'**
+  String get statsYesterdayLabel;
+
+  /// No description provided for @statsNoCompleted7Days.
+  ///
+  /// In fa, this message translates to:
+  /// **'در ۷ روز گذشته کار تکمیل‌شده‌ای ثبت نشده است.'**
+  String get statsNoCompleted7Days;
+
+  /// No description provided for @statsTotalRecordedArchive.
+  ///
+  /// In fa, this message translates to:
+  /// **'کل سوابق ثبت‌شده: {count} کار انجام‌شده'**
+  String statsTotalRecordedArchive(String count);
+
+  /// No description provided for @statsDownloadPdfCta.
+  ///
+  /// In fa, this message translates to:
+  /// **'دانلود PDF گزارش و تحلیل'**
+  String get statsDownloadPdfCta;
+
+  /// No description provided for @statsDownloadPdfSubtitle.
+  ///
+  /// In fa, this message translates to:
+  /// **'شامل کل سوابق ثبت‌شده و نمودارهای تحلیل رفتار'**
+  String get statsDownloadPdfSubtitle;
+
+  /// No description provided for @statsDownloadPdfTooltip.
+  ///
+  /// In fa, this message translates to:
+  /// **'دانلود فایل PDF سوابق'**
+  String get statsDownloadPdfTooltip;
+
+  /// No description provided for @statsPdfGenerating.
+  ///
+  /// In fa, this message translates to:
+  /// **'در حال آماده‌سازی PDF...'**
+  String get statsPdfGenerating;
+
+  /// No description provided for @statsPdfSavedSuccess.
+  ///
+  /// In fa, this message translates to:
+  /// **'گزارش PDF سوابق با موفقیت ذخیره شد'**
+  String get statsPdfSavedSuccess;
+
+  /// No description provided for @statsPdfShareAction.
+  ///
+  /// In fa, this message translates to:
+  /// **'اشتراک / باز کردن'**
+  String get statsPdfShareAction;
+
+  /// No description provided for @focusPomodoroSubtitle.
+  ///
+  /// In fa, this message translates to:
+  /// **'مدیریت زمان با تکنیک پومودورو'**
+  String get focusPomodoroSubtitle;
+
+  /// No description provided for @pomodoroGuideTooltip.
+  ///
+  /// In fa, this message translates to:
+  /// **'آشنایی با تکنیک پومودورو'**
+  String get pomodoroGuideTooltip;
+
+  /// No description provided for @pomodoroIntroBadge.
+  ///
+  /// In fa, this message translates to:
+  /// **'چرا پومودورو؟'**
+  String get pomodoroIntroBadge;
+
+  /// No description provided for @pomodoroIntroTitle.
+  ///
+  /// In fa, this message translates to:
+  /// **'معرفی کوتاه تکنیک پومودورو'**
+  String get pomodoroIntroTitle;
+
+  /// No description provided for @pomodoroIntroDesc.
+  ///
+  /// In fa, this message translates to:
+  /// **'در این روش، کار را به بازه‌های تمرکز ۲۵ دقیقه‌ای و استراحت‌های ۵ دقیقه‌ای تقسیم می‌کنید تا ذهن با انرژی بالا و بدون حواس‌پرتی پیش برود.'**
+  String get pomodoroIntroDesc;
+
+  /// No description provided for @pomodoroBenefit1Title.
+  ///
+  /// In fa, this message translates to:
+  /// **'شروع راحت بدون اهمال‌کاری'**
+  String get pomodoroBenefit1Title;
+
+  /// No description provided for @pomodoroBenefit1Desc.
+  ///
+  /// In fa, this message translates to:
+  /// **'شروع یک بازه کوتاه ۲۵ دقیقه‌ای برای ذهن ساده و کم‌استرس است.'**
+  String get pomodoroBenefit1Desc;
+
+  /// No description provided for @pomodoroBenefit2Title.
+  ///
+  /// In fa, this message translates to:
+  /// **'تمرکز عمیق و بدون وقفه'**
+  String get pomodoroBenefit2Title;
+
+  /// No description provided for @pomodoroBenefit2Desc.
+  ///
+  /// In fa, this message translates to:
+  /// **'زمان مشخص کمک می‌کند اعلان‌ها و کارهای حاشیه‌ای را کنار بگذارید.'**
+  String get pomodoroBenefit2Desc;
+
+  /// No description provided for @pomodoroBenefit3Title.
+  ///
+  /// In fa, this message translates to:
+  /// **'جلوگیری از خستگی ذهنی'**
+  String get pomodoroBenefit3Title;
+
+  /// No description provided for @pomodoroBenefit3Desc.
+  ///
+  /// In fa, this message translates to:
+  /// **'استراحت‌های کوتاه منظم، کیفیت و راندمان ذهن را در طول روز حفظ می‌کند.'**
+  String get pomodoroBenefit3Desc;
+
+  /// No description provided for @pomodoroStep1.
+  ///
+  /// In fa, this message translates to:
+  /// **'۱. انتخاب کار'**
+  String get pomodoroStep1;
+
+  /// No description provided for @pomodoroStep2.
+  ///
+  /// In fa, this message translates to:
+  /// **'۲. تمرکز ۲۵ د'**
+  String get pomodoroStep2;
+
+  /// No description provided for @pomodoroStep3.
+  ///
+  /// In fa, this message translates to:
+  /// **'۳. استراحت ۵ د'**
+  String get pomodoroStep3;
+
+  /// No description provided for @lockUnlockPreferenceTitle.
+  ///
+  /// In fa, this message translates to:
+  /// **'روش ورود در صفحه قفل'**
+  String get lockUnlockPreferenceTitle;
+
+  /// No description provided for @lockUnlockChooseOnScreen.
+  ///
+  /// In fa, this message translates to:
+  /// **'انتخاب آزاد (پین یا اثر انگشت)'**
+  String get lockUnlockChooseOnScreen;
+
+  /// No description provided for @lockUnlockAutoBiometric.
+  ///
+  /// In fa, this message translates to:
+  /// **'شروع خودکار اثر انگشت'**
+  String get lockUnlockAutoBiometric;
+
+  /// No description provided for @tourReplayTitle.
+  ///
+  /// In fa, this message translates to:
+  /// **'آشنایی سریع با بخش‌های برنامه'**
+  String get tourReplayTitle;
+
+  /// No description provided for @tourSkip.
+  ///
+  /// In fa, this message translates to:
+  /// **'رد کردن'**
+  String get tourSkip;
+
+  /// No description provided for @tourPrev.
+  ///
+  /// In fa, this message translates to:
+  /// **'قبلی'**
+  String get tourPrev;
+
+  /// No description provided for @tourNext.
+  ///
+  /// In fa, this message translates to:
+  /// **'بعدی'**
+  String get tourNext;
+
+  /// No description provided for @tourFinish.
+  ///
+  /// In fa, this message translates to:
+  /// **'شروع کنیم!'**
+  String get tourFinish;
+
+  /// No description provided for @tourStepBadge.
+  ///
+  /// In fa, this message translates to:
+  /// **'قدم {current} از {total}'**
+  String tourStepBadge(String current, String total);
+
+  /// No description provided for @tour1Title.
+  ///
+  /// In fa, this message translates to:
+  /// **'روزت رو با آرامش و تمرکز بچین'**
+  String get tour1Title;
+
+  /// No description provided for @tour1Desc.
+  ///
+  /// In fa, this message translates to:
+  /// **'توی صفحه اصلی فقط کارهای امروزت نیستن؛ با نوار بالا خیلی راحت بین امروز، فردا و روزهای آینده جابه‌جا می‌شی تا هیچ کاری غافلگیرت نکنه.'**
+  String get tour1Desc;
+
+  /// No description provided for @tour1Goal.
+  ///
+  /// In fa, this message translates to:
+  /// **'چطور استفاده کنم؟ روی هر کار بزن تا پنجره‌ش باز شه و زیرکارهاش رو تیک بزنی؛ با دکمه + پایین صفحه هم فوری کار جدید بساز.'**
+  String get tour1Goal;
+
+  /// No description provided for @tour2Title.
+  ///
+  /// In fa, this message translates to:
+  /// **'به هر ساعت روزت یه نقش مشخص بده'**
+  String get tour2Title;
+
+  /// No description provided for @tour2Desc.
+  ///
+  /// In fa, this message translates to:
+  /// **'نوشتن لیست کارها کافیه نیست! این‌جا می‌تونی توی نمای هفته یا ماه برنامه‌ت رو ببینی و برای هر کار یه ساعت مشخص کنار بذاری.'**
+  String get tour2Desc;
+
+  /// No description provided for @tour2Goal.
+  ///
+  /// In fa, this message translates to:
+  /// **'چطور استفاده کنم؟ روی کارهای بی‌ساعت پایین صفحه بزن و مستقیم بندازشون روی ساعت خالیِ روزت.'**
+  String get tour2Goal;
+
+  /// No description provided for @tour3Title.
+  ///
+  /// In fa, this message translates to:
+  /// **'تایمر رو بزن و غرقِ کارت شو'**
+  String get tour3Title;
+
+  /// No description provided for @tour3Desc.
+  ///
+  /// In fa, this message translates to:
+  /// **'کارهای مهمت رو به تایمر پومودورو وصل کن، موسیقی ملایم آرامش‌بخش رو روشن بذار و با استراحت‌های کوتاه منظم، بدون خستگی پیش برو.'**
+  String get tour3Desc;
+
+  /// No description provided for @tour3Goal.
+  ///
+  /// In fa, this message translates to:
+  /// **'چطور استفاده کنم؟ زیر تایمر می‌تونی سوابق ۱، ۳ یا ۷ روز اخیرت رو فیلتر کنی و هر وقت خواستی گزارش PDF تمرکز بگیری.'**
+  String get tour3Goal;
+
+  /// No description provided for @tour4Title.
+  ///
+  /// In fa, this message translates to:
+  /// **'زندگی‌ت رو مرتب کن، عادت بساز'**
+  String get tour4Title;
+
+  /// No description provided for @tour4Desc.
+  ///
+  /// In fa, this message translates to:
+  /// **'کار، درس، ورزش و برنامه‌های شخصی رو توی فضاهای جداگانه نگه دار و تیک عادت‌های روزانه‌ت رو بزن تا زنجیره موفقیتت همیشه زنده بمونه.'**
+  String get tour4Desc;
+
+  /// No description provided for @tour4Goal.
+  ///
+  /// In fa, this message translates to:
+  /// **'چطور استفاده کنم؟ روی دایره‌های ۷ روزه هر عادت بزن؛ حتی اگه امروز هنوز تیک نزدی، زنجیره دیروزت تا آخر امشب محفوظ می‌مونه!'**
+  String get tour4Goal;
+
+  /// No description provided for @tour5Title.
+  ///
+  /// In fa, this message translates to:
+  /// **'رشدت رو ببین، خیالت راحت باشه'**
+  String get tour5Title;
+
+  /// No description provided for @tour5Desc.
+  ///
+  /// In fa, this message translates to:
+  /// **'از آیکون نمودار بالای صفحه، روند پیشرفت ۷ روزه و کارهای انجام‌شده‌ت رو تحلیل کن و خروجی PDF شکیل بگیر؛ همه چیز کاملاً آفلاین فقط روی گوشی خودته.'**
+  String get tour5Desc;
+
+  /// No description provided for @tour5Goal.
+  ///
+  /// In fa, this message translates to:
+  /// **'چطور استفاده کنم؟ از صفحه تنظیمات می‌تونی قفل پین و اثر انگشت بذاری و هر زمان از اطلاعاتت فایل پشتیبان محلی بگیری.'**
+  String get tour5Goal;
+
+  /// No description provided for @focusHistoryTitle.
+  ///
+  /// In fa, this message translates to:
+  /// **'سوابق تمرکز ۷ روز اخیر'**
+  String get focusHistoryTitle;
+
+  /// No description provided for @focusHistoryRange1d.
+  ///
+  /// In fa, this message translates to:
+  /// **'روز گذشته'**
+  String get focusHistoryRange1d;
+
+  /// No description provided for @focusHistoryRange3d.
+  ///
+  /// In fa, this message translates to:
+  /// **'۳ روز گذشته'**
+  String get focusHistoryRange3d;
+
+  /// No description provided for @focusHistoryRange7d.
+  ///
+  /// In fa, this message translates to:
+  /// **'هفته گذشته'**
+  String get focusHistoryRange7d;
+
+  /// No description provided for @focusHistoryEmpty.
+  ///
+  /// In fa, this message translates to:
+  /// **'در این بازه هنوز جلسه تمرکزی ثبت نشده است.'**
+  String get focusHistoryEmpty;
+
+  /// No description provided for @focusHistorySessionsCount.
+  ///
+  /// In fa, this message translates to:
+  /// **'{count} جلسه'**
+  String focusHistorySessionsCount(String count);
+
+  /// No description provided for @focusHistoryAllTimeSummary.
+  ///
+  /// In fa, this message translates to:
+  /// **'آرشیو کل پومودورو: {days} روز فعال • {sessions} جلسه'**
+  String focusHistoryAllTimeSummary(String days, String sessions);
+
+  /// No description provided for @focusDownloadPdfCta.
+  ///
+  /// In fa, this message translates to:
+  /// **'دانلود گزارش PDF تمرکز'**
+  String get focusDownloadPdfCta;
+
+  /// No description provided for @focusDownloadPdfSubtitle.
+  ///
+  /// In fa, this message translates to:
+  /// **'تحلیل کامل تمام روزهای تمرکز همراه با نمودارهای آماری'**
+  String get focusDownloadPdfSubtitle;
+
+  /// No description provided for @focusPdfSavedSuccess.
+  ///
+  /// In fa, this message translates to:
+  /// **'گزارش تحلیلی تمرکز (PDF) با موفقیت ذخیره شد'**
+  String get focusPdfSavedSuccess;
+
+  /// No description provided for @focusFreeSessionTitle.
+  ///
+  /// In fa, this message translates to:
+  /// **'جلسه تمرکز پومودورو'**
+  String get focusFreeSessionTitle;
 }
 
 class _AppLocalizationsDelegate

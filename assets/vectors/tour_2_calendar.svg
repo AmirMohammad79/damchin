@@ -1,0 +1,80 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="360" height="240" viewBox="0 0 360 240" fill="none">
+  <defs>
+    <radialGradient id="t2_glow_c" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#06B6D4" stop-opacity="0.45"/>
+      <stop offset="60%" stop-color="#3B82F6" stop-opacity="0.14"/>
+      <stop offset="100%" stop-color="#121428" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="t2_card" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#293066" stop-opacity="0.96"/>
+      <stop offset="100%" stop-color="#161A3B" stop-opacity="0.98"/>
+    </linearGradient>
+    <linearGradient id="t2_stroke" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.35"/>
+      <stop offset="100%" stop-color="#22D3EE" stop-opacity="0.35"/>
+    </linearGradient>
+    <linearGradient id="t2_cyan" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#22D3EE"/>
+      <stop offset="100%" stop-color="#0284C7"/>
+    </linearGradient>
+    <linearGradient id="t2_violet" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#A594FF"/>
+      <stop offset="100%" stop-color="#5E60CE"/>
+    </linearGradient>
+  </defs>
+
+  <ellipse cx="182" cy="120" rx="146" ry="96" fill="url(#t2_glow_c)"/>
+
+  <!-- Left Calendar Strip Card -->
+  <rect x="38" y="34" width="122" height="174" rx="22" fill="#090B1C" fill-opacity="0.38" transform="translate(0 5)"/>
+  <rect x="38" y="32" width="122" height="174" rx="22" fill="url(#t2_card)" stroke="url(#t2_stroke)" stroke-width="1.4"/>
+  <!-- Month Bar -->
+  <rect x="54" y="48" width="58" height="8" rx="4" fill="#FFFFFF" fill-opacity="0.88"/>
+  <circle cx="136" cy="52" r="8" fill="#06B6D4" fill-opacity="0.22" stroke="#22D3EE" stroke-opacity="0.5"/>
+  <!-- Calendar Grid Dots -->
+  <g fill="#9EA3C7" fill-opacity="0.35">
+    <rect x="54" y="72" width="20" height="20" rx="6"/>
+    <rect x="80" y="72" width="20" height="20" rx="6"/>
+    <rect x="106" y="72" width="20" height="20" rx="6"/>
+    <rect x="54" y="98" width="20" height="20" rx="6"/>
+    <rect x="106" y="98" width="20" height="20" rx="6"/>
+    <rect x="54" y="124" width="20" height="20" rx="6"/>
+    <rect x="80" y="124" width="20" height="20" rx="6"/>
+    <rect x="106" y="124" width="20" height="20" rx="6"/>
+    <rect x="54" y="150" width="20" height="20" rx="6"/>
+    <rect x="80" y="150" width="20" height="20" rx="6"/>
+  </g>
+  <!-- Highlighted Today Tile -->
+  <rect x="80" y="98" width="20" height="20" rx="6" fill="url(#t2_cyan)"/>
+  <circle cx="90" cy="108" r="3" fill="#FFFFFF"/>
+  <!-- Scheduled indicator dots -->
+  <circle cx="116" cy="158" r="4" fill="#A594FF"/>
+  <rect x="54" y="182" width="72" height="8" rx="4" fill="#22D3EE" fill-opacity="0.25"/>
+
+  <!-- Right Hourly Timeline Card -->
+  <rect x="148" y="48" width="174" height="162" rx="22" fill="#090B1C" fill-opacity="0.45" transform="translate(0 6)"/>
+  <rect x="148" y="46" width="174" height="162" rx="22" fill="url(#t2_card)" stroke="url(#t2_stroke)" stroke-width="1.5"/>
+
+  <!-- Vertical timeline rail -->
+  <line x1="176" y1="68" x2="176" y2="190" stroke="url(#t2_cyan)" stroke-width="2" stroke-linecap="round" stroke-opacity="0.7"/>
+
+  <!-- Time Block 1 (09:00) -->
+  <circle cx="176" cy="82" r="5" fill="#22D3EE" stroke="#121428" stroke-width="2"/>
+  <rect x="190" y="66" width="114" height="36" rx="12" fill="#06B6D4" fill-opacity="0.22" stroke="#22D3EE" stroke-opacity="0.65" stroke-width="1.2"/>
+  <rect x="200" y="75" width="64" height="7" rx="3.5" fill="#FFFFFF" fill-opacity="0.92"/>
+  <rect x="200" y="88" width="40" height="5" rx="2.5" fill="#67E8F9" fill-opacity="0.75"/>
+
+  <!-- Time Block 2 (13:30 Active Snap) -->
+  <circle cx="176" cy="132" r="6" fill="#A594FF" stroke="#FFFFFF" stroke-width="1.8"/>
+  <rect x="190" y="114" width="114" height="40" rx="12" fill="url(#t2_violet)" fill-opacity="0.28" stroke="#A594FF" stroke-opacity="0.85" stroke-width="1.3"/>
+  <rect x="200" y="124" width="76" height="7" rx="3.5" fill="#FFFFFF"/>
+  <rect x="200" y="137" width="48" height="5" rx="2.5" fill="#DDD6FE" fill-opacity="0.8"/>
+
+  <!-- Time Block 3 (17:00 Emerald) -->
+  <circle cx="176" cy="178" r="5" fill="#34D399" stroke="#121428" stroke-width="2"/>
+  <rect x="190" y="164" width="114" height="30" rx="10" fill="#10B981" fill-opacity="0.18" stroke="#34D399" stroke-opacity="0.55" stroke-width="1.1"/>
+  <rect x="200" y="175" width="54" height="6" rx="3" fill="#D1FAE5" fill-opacity="0.9"/>
+
+  <circle cx="326" cy="54" r="3" fill="#22D3EE" fill-opacity="0.85"/>
+  <circle cx="28" cy="144" r="2.5" fill="#A594FF" fill-opacity="0.75"/>
+</svg>

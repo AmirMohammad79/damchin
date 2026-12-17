@@ -8,6 +8,7 @@ import '../../features/onboarding/presentation/onboarding_controller.dart';
 import '../../features/onboarding/presentation/onboarding_screen.dart';
 import '../../features/spaces_habits/presentation/spaces_habits_screen.dart';
 import '../../features/task_editor/presentation/task_editor_sheet.dart';
+import '../../features/today/presentation/today_controller.dart';
 import '../../features/today/presentation/today_screen.dart';
 import '../../features/vault_stats/presentation/vault_stats_screen.dart';
 import '../widgets/damchin_asset_icon.dart';
@@ -52,7 +53,14 @@ final damchinRouterProvider = Provider<GoRouter>((ref) {
                       context,
                       currentIndex: 0,
                       useDarkGlass: false,
-                      onFabPressed: () => showDamchinTaskEditorSheet(context),
+                      onFabPressed: () {
+                        final targetDate =
+                            ref.read(preferredTaskCreationDateProvider);
+                        showDamchinTaskEditorSheet(
+                          context,
+                          initialDate: targetDate,
+                        );
+                      },
                       fabTooltip: l10n.newButton,
                     ),
                   );

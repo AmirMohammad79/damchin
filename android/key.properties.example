@@ -1,0 +1,6 @@
+# Sample Android Release Signing Properties (NEVER commit real passwords or android/key.properties)
+# Copy to android/key.properties or generate automatically via setup-release-keystore.ps1
+storePassword=CHANGE_ME_KEYSTORE_PASSWORD
+keyPassword=CHANGE_ME_KEY_PASSWORD
+keyAlias=damchin-release
+storeFile=damchin-release.jks

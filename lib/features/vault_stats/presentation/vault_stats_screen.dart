@@ -9,6 +9,7 @@ import '../../../core/settings/app_settings_provider.dart';
 import '../../../core/theme/damchin_theme.dart';
 import '../../../core/theme/damchin_tokens.dart';
 import '../../../core/widgets/app_permissions_dialog.dart';
+import '../../../core/widgets/damchin_app_tour_dialog.dart';
 import '../../../core/widgets/damchin_asset_icon.dart';
 import '../../../core/widgets/damchin_dual_tone_scaffold.dart';
 import '../../../core/widgets/damchin_surfaces.dart';
@@ -68,7 +69,16 @@ class VaultStatsScreen extends ConsumerWidget {
     final isFa = Localizations.localeOf(context).languageCode == 'fa';
     try {
       final restored = await ref.read(localBackupServiceProvider).pickAndRestoreJsonBackup();
-      if (!restored || !context.mounted) return;
+      if (!restored) return;
+      final settings = ref.read(appSettingsProvider);
+      if (settings.localAlarmsEnabled) {
+        final tasks = await ref.read(damchinDatabaseProvider).watchAllActiveTasks().first;
+        await ref.read(localAlarmServiceProvider).syncAllTaskAlarms(
+              tasks,
+              isPersian: settings.locale.languageCode == 'fa',
+            );
+      }
+      if (!context.mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
@@ -118,33 +128,6 @@ class VaultStatsScreen extends ConsumerWidget {
     } else {
       await alarms.cancelAllAlarms();
     }
-  }
-
-  Future<void> _handleTestBackgroundNotification(
-    BuildContext context,
-    WidgetRef ref,
-  ) async {
-    final isFa = Localizations.localeOf(context).languageCode == 'fa';
-    final ok = await ref
-        .read(localAlarmServiceProvider)
-        .scheduleBackgroundTestNotification(isPersian: isFa);
-    if (!context.mounted) return;
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          behavior: SnackBarBehavior.floating,
-          content: Text(
-            ok
-                ? (isFa
-                    ? 'اعلان آزمایشی برای ۵ ثانیه دیگر تنظیم شد؛ می‌توانید برنامه را ببندید.'
-                    : 'Test reminder scheduled in 5s; you can close the app now.')
-                : (isFa
-                    ? 'دسترسی اعلان فعال نیست. لطفاً مجوز اعلان را تایید کنید.'
-                    : 'Notification permission is not granted.'),
-          ),
-        ),
-      );
   }
 
   Future<void> _handleToggleAppLock(BuildContext context, WidgetRef ref, bool nextValue) async {
@@ -202,6 +185,7 @@ class VaultStatsScreen extends ConsumerWidget {
   Future<String?> _showSetPinDialog(BuildContext context, {required bool isFa}) {
     return showDialog<String>(
       context: context,
+      barrierColor: DamchinColors.midnightDeep.withValues(alpha: 0.72),
       builder: (_) => _SetPinDialog(isFa: isFa),
     );
   }
@@ -237,7 +221,7 @@ class VaultStatsScreen extends ConsumerWidget {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               DamchinOfflinePill(label: l10n.statusOffline, onDarkSurface: true),
-              const DamchinVectorIcon(DamchinAssets.brandVaultLogo, size: 24),
+              const DamchinAppLogo(size: 28),
             ],
           ),
           const SizedBox(height: DamchinSpacing.gutterMd),
@@ -446,20 +430,6 @@ class VaultStatsScreen extends ConsumerWidget {
                 ),
                 const _VaultDivider(),
                 _VaultSettingRow(
-                  iconAsset: DamchinAssets.taskAlarm,
-                  title: isFa ? 'تست اعلان در پس‌زمینه' : 'Test Background Notification',
-                  subtitle: isFa
-                      ? 'ارسال یادآور آزمایشی ۵ ثانیه بعد (حتی با بستن برنامه)'
-                      : 'Fires a test reminder in 5s even when app is closed',
-                  trailing: Icon(
-                    Icons.notifications_active_outlined,
-                    size: 20,
-                    color: context.colorScheme.primary,
-                  ),
-                  onTap: () => _handleTestBackgroundNotification(context, ref),
-                ),
-                const _VaultDivider(),
-                _VaultSettingRow(
                   iconAsset: DamchinAssets.vaultLocalStorage,
                   title: l10n.deviceStorageTitle,
                   trailing: Container(
@@ -532,6 +502,37 @@ class VaultStatsScreen extends ConsumerWidget {
                       onChanged: (v) => settingsNotifier.toggleBiometricLock(v),
                     ),
                   ),
+                  if (settings.biometricLockEnabled) ...[
+                    const SizedBox(height: 10),
+                    Text(
+                      l10n.lockUnlockPreferenceTitle,
+                      style: context.textTheme.labelMedium?.copyWith(
+                        color: tokens.lightZoneTextSecondary,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    RecessedContainer(
+                      isDarkSurface: false,
+                      padding: const EdgeInsets.all(4),
+                      child: Row(
+                        children: [
+                          _SegmentOption(
+                            label: l10n.lockUnlockChooseOnScreen,
+                            isSelected: !settings.autoPromptBiometricOnLock,
+                            onTap: () =>
+                                settingsNotifier.setAutoPromptBiometricOnLock(false),
+                          ),
+                          _SegmentOption(
+                            label: l10n.lockUnlockAutoBiometric,
+                            isSelected: settings.autoPromptBiometricOnLock,
+                            onTap: () =>
+                                settingsNotifier.setAutoPromptBiometricOnLock(true),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
                   const SizedBox(height: 12),
                   Text(
                     l10n.lockSessionTitle,
@@ -560,6 +561,38 @@ class VaultStatsScreen extends ConsumerWidget {
                           label: l10n.lockSessionImmediate,
                           isSelected: settings.lockSessionMode == LockSessionMode.immediate,
                           onTap: () => settingsNotifier.setLockSessionMode(LockSessionMode.immediate),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                    decoration: BoxDecoration(
+                      color: tokens.recessedLightBg.withValues(alpha: 0.7),
+                      borderRadius: BorderRadius.circular(DamchinRadius.md),
+                    ),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Icon(
+                          Icons.info_outline_rounded,
+                          size: 15,
+                          color: context.colorScheme.primary,
+                        ),
+                        const SizedBox(width: 7),
+                        Expanded(
+                          child: Text(
+                            switch (settings.lockSessionMode) {
+                              LockSessionMode.perSession => l10n.lockTimingDescPerLaunch,
+                              LockSessionMode.fiveMinutes => l10n.lockTimingDescFiveMin,
+                              LockSessionMode.immediate => l10n.lockTimingDescImmediate,
+                            },
+                            style: context.textTheme.bodySmall?.copyWith(
+                              color: tokens.lightZoneTextSecondary,
+                              height: 1.45,
+                            ),
+                          ),
                         ),
                       ],
                     ),
@@ -634,27 +667,61 @@ class VaultStatsScreen extends ConsumerWidget {
           NeoCard(
             borderRadius: DamchinRadius.xl,
             padding: EdgeInsets.zero,
-            child: _VaultSettingRow(
-              iconAsset: DamchinAssets.brandVaultLogo,
-              title: l10n.onboardingReplayTitle,
-              trailing: Icon(
-                Directionality.of(context) == TextDirection.rtl
-                    ? Icons.chevron_left_rounded
-                    : Icons.chevron_right_rounded,
-                size: 20,
-                color: tokens.lightZoneTextSecondary,
-              ),
-              onTap: () {
-                if (GoRouter.maybeOf(context) != null) {
-                  context.push('/onboarding?replay=true');
-                } else {
-                  Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) => const OnboardingScreen(isReplay: true),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                _VaultSettingRow(
+                  leadingIcon: const SizedBox(
+                    width: 40,
+                    height: 40,
+                    child: Center(child: DamchinAppLogo(size: 34)),
+                  ),
+                  title: l10n.onboardingReplayTitle,
+                  trailing: Icon(
+                    Directionality.of(context) == TextDirection.rtl
+                        ? Icons.chevron_left_rounded
+                        : Icons.chevron_right_rounded,
+                    size: 20,
+                    color: tokens.lightZoneTextSecondary,
+                  ),
+                  onTap: () {
+                    if (GoRouter.maybeOf(context) != null) {
+                      context.push('/onboarding?replay=true');
+                    } else {
+                      Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => const OnboardingScreen(isReplay: true),
+                        ),
+                      );
+                    }
+                  },
+                ),
+                const _VaultDivider(),
+                _VaultSettingRow(
+                  leadingIcon: Container(
+                    width: 40,
+                    height: 40,
+                    decoration: BoxDecoration(
+                      color: DamchinColors.violetMid.withValues(alpha: 0.14),
+                      borderRadius: BorderRadius.circular(DamchinRadius.regular),
                     ),
-                  );
-                }
-              },
+                    child: const Icon(
+                      Icons.explore_outlined,
+                      size: 20,
+                      color: DamchinColors.violetMid,
+                    ),
+                  ),
+                  title: l10n.tourReplayTitle,
+                  trailing: Icon(
+                    Directionality.of(context) == TextDirection.rtl
+                        ? Icons.chevron_left_rounded
+                        : Icons.chevron_right_rounded,
+                    size: 20,
+                    color: tokens.lightZoneTextSecondary,
+                  ),
+                  onTap: () => showDamchinAppTourDialog(context, isReplay: true),
+                ),
+              ],
             ),
           ),
         ],
@@ -664,19 +731,21 @@ class VaultStatsScreen extends ConsumerWidget {
 }
 
 class _VaultSettingRow extends StatelessWidget {
-  final String iconAsset;
+  final String? iconAsset;
+  final Widget? leadingIcon;
   final String title;
   final String? subtitle;
   final Widget trailing;
   final VoidCallback? onTap;
 
   const _VaultSettingRow({
-    required this.iconAsset,
+    this.iconAsset,
+    this.leadingIcon,
     required this.title,
     this.subtitle,
     required this.trailing,
     this.onTap,
-  });
+  }) : assert(iconAsset != null || leadingIcon != null);
 
   @override
   Widget build(BuildContext context) {
@@ -688,7 +757,7 @@ class _VaultSettingRow extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
         child: Row(
           children: [
-            DamchinVectorIcon(iconAsset, size: 40),
+            leadingIcon ?? DamchinVectorIcon(iconAsset!, size: 40),
             const SizedBox(width: 12),
             Expanded(
               child: Column(
@@ -786,6 +855,9 @@ class _SetPinDialog extends StatefulWidget {
 
 class _SetPinDialogState extends State<_SetPinDialog> {
   final TextEditingController _controller = TextEditingController();
+  bool _obscurePin = true;
+  String _errorText = '';
+  int _enteredLength = 0;
 
   @override
   void dispose() {
@@ -793,31 +865,354 @@ class _SetPinDialogState extends State<_SetPinDialog> {
     super.dispose();
   }
 
+  void _submit() {
+    final value = DamchinFormatters.normalizeAsciiDigits(
+      _controller.text.trim(),
+    );
+    if (value.length == 4 && int.tryParse(value) != null) {
+      HapticFeedback.mediumImpact();
+      Navigator.of(context).pop(value);
+      return;
+    }
+    HapticFeedback.selectionClick();
+    setState(() {
+      _errorText = widget.isFa
+          ? 'لطفاً دقیقاً ۴ رقم وارد کنید'
+          : 'Please enter a valid 4-digit PIN';
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
-    return AlertDialog(
-      title: Text(widget.isFa ? 'تنظیم پین ۴ رقمی' : 'Set 4-Digit PIN'),
-      content: TextField(
-        controller: _controller,
-        keyboardType: TextInputType.number,
-        maxLength: 4,
-        obscureText: true,
-        autofocus: true,
-        decoration: InputDecoration(hintText: widget.isFa ? 'مثلاً ۱۲۳۴' : 'e.g., 1234'),
+    final tokens = context.damchinTokens;
+    final isDark = context.isDarkMode;
+    final cardBg = isDark ? DamchinColors.darkSurfaceLow : tokens.lightZoneBg;
+    final normalized = DamchinFormatters.normalizeAsciiDigits(
+      _controller.text.trim(),
+    );
+
+    final dialogShapeRadius = BorderRadius.circular(DamchinRadius.xl);
+    final outerBorderColor = isDark
+        ? DamchinColors.darkOutlineVariant
+        : tokens.neoCardBorder;
+    final fieldBorderRadius = BorderRadius.circular(DamchinRadius.lg);
+    final defaultFieldBorder = OutlineInputBorder(
+      borderRadius: fieldBorderRadius,
+      borderSide: BorderSide(
+        color: _errorText.isNotEmpty
+            ? DamchinColors.urgentCoral
+            : tokens.neoCardBorder,
+        width: 1.2,
       ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(),
-          child: Text(widget.isFa ? 'انصراف' : 'Cancel'),
+    );
+    final focusedFieldBorder = OutlineInputBorder(
+      borderRadius: fieldBorderRadius,
+      borderSide: BorderSide(
+        color: _errorText.isNotEmpty
+            ? DamchinColors.urgentCoral
+            : DamchinColors.violetMid,
+        width: 1.6,
+      ),
+    );
+
+    return Dialog(
+      backgroundColor: Colors.transparent,
+      insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 400),
+        child: Container(
+          key: const ValueKey('set_pin_dialog_container'),
+          decoration: BoxDecoration(
+            color: cardBg,
+            borderRadius: dialogShapeRadius,
+            boxShadow: [
+              BoxShadow(
+                color: DamchinColors.midnightDeep.withValues(alpha: 0.45),
+                blurRadius: 28,
+                offset: const Offset(0, 14),
+              ),
+            ],
+          ),
+          foregroundDecoration: BoxDecoration(
+            borderRadius: dialogShapeRadius,
+            border: Border.all(color: outerBorderColor, width: 1.2),
+          ),
+          child: ClipRRect(
+            borderRadius: dialogShapeRadius,
+            child: SingleChildScrollView(
+              physics: const BouncingScrollPhysics(),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  // Midnight Indigo Header matching Damchin Dual-Tone identity
+                  Container(
+                    padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                        colors: [tokens.darkZoneTopStart, tokens.darkZoneTopEnd],
+                      ),
+                      border: Border(
+                        bottom: BorderSide(
+                          color: DamchinColors.violetBloom.withValues(alpha: 0.25),
+                          width: 1,
+                        ),
+                      ),
+                    ),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Container(
+                          width: 42,
+                          height: 42,
+                          decoration: BoxDecoration(
+                            gradient: DamchinColors.brandGradient,
+                            borderRadius: BorderRadius.circular(DamchinRadius.md),
+                            boxShadow: [
+                              BoxShadow(
+                                color: DamchinColors.violetMid.withValues(alpha: 0.45),
+                                blurRadius: 12,
+                                offset: const Offset(0, 4),
+                              ),
+                            ],
+                          ),
+                          child: const Icon(
+                            Icons.lock_outline_rounded,
+                            color: DamchinColors.pureWhite,
+                            size: 22,
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                widget.isFa ? 'تنظیم پین ۴ رقمی' : 'Set 4-Digit PIN',
+                                style: context.textTheme.titleLarge?.copyWith(
+                                  color: DamchinColors.pureWhite,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                              const SizedBox(height: 3),
+                              Text(
+                                widget.isFa
+                                    ? 'یک رمز ۴ رقمی برای ورود به برنامه انتخاب کنید'
+                                    : 'Choose a 4-digit passcode to unlock Damchin',
+                                style: context.textTheme.bodySmall?.copyWith(
+                                  color: DamchinColors.lavenderMuted,
+                                  height: 1.4,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        IconButton(
+                          visualDensity: VisualDensity.compact,
+                          onPressed: () => Navigator.of(context).pop(),
+                          icon: const Icon(
+                            Icons.close_rounded,
+                            color: DamchinColors.lavenderMuted,
+                            size: 20,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 18, 20, 20),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        // 4 animated live PIN indicator slots (always Left-to-Right)
+                        FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Directionality(
+                            textDirection: TextDirection.ltr,
+                            child: Row(
+                              key: const ValueKey('set_pin_slots_row'),
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: List.generate(4, (i) {
+                                final isFilled = i < _enteredLength;
+                                final isCurrent = i == _enteredLength;
+                                final char = isFilled && i < normalized.length
+                                    ? (_obscurePin
+                                        ? '•'
+                                        : DamchinFormatters.formatDigits(
+                                            context,
+                                            normalized[i],
+                                          ))
+                                    : '';
+                                return AnimatedContainer(
+                                  key: ValueKey('set_pin_slot_$i'),
+                                  duration: DamchinMotion.tabSwitch,
+                                  margin: const EdgeInsets.symmetric(horizontal: 5),
+                                  width: 48,
+                                  height: 52,
+                                  decoration: BoxDecoration(
+                                    color: isFilled
+                                        ? DamchinColors.violetMid.withValues(alpha: 0.14)
+                                        : tokens.recessedLightBg,
+                                    borderRadius: BorderRadius.circular(DamchinRadius.regular),
+                                    border: Border.all(
+                                      color: _errorText.isNotEmpty
+                                          ? DamchinColors.urgentCoral
+                                          : (isFilled || isCurrent
+                                              ? DamchinColors.violetMid
+                                              : tokens.neoCardBorder),
+                                      width: (isFilled || isCurrent) ? 1.6 : 1.2,
+                                    ),
+                                  ),
+                                  alignment: Alignment.center,
+                                  child: Text(
+                                    char,
+                                    style: context.textTheme.headlineSmall?.copyWith(
+                                      color: DamchinColors.violetMid,
+                                      fontWeight: FontWeight.w800,
+                                    ),
+                                  ),
+                                );
+                              }),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 16),
+                        TextField(
+                          key: const ValueKey('set_pin_text_field'),
+                          controller: _controller,
+                          keyboardType: TextInputType.number,
+                          maxLength: 4,
+                          obscureText: _obscurePin,
+                          autofocus: true,
+                          textDirection: TextDirection.ltr,
+                          textAlign: TextAlign.center,
+                          style: context.textTheme.titleLarge?.copyWith(
+                            color: tokens.lightZoneTextPrimary,
+                            letterSpacing: 8,
+                            fontWeight: FontWeight.w700,
+                          ),
+                          decoration: InputDecoration(
+                            counterText: '',
+                            filled: true,
+                            fillColor: tokens.neoCardBg,
+                            hintText: widget.isFa ? 'مثلاً ۱۲۳۴' : 'e.g., 1234',
+                            hintStyle: context.textTheme.bodyMedium?.copyWith(
+                              color: tokens.lightZoneTextSecondary,
+                              letterSpacing: 0,
+                            ),
+                            prefixIcon: const Icon(
+                              Icons.dialpad_rounded,
+                              size: 18,
+                              color: DamchinColors.violetMid,
+                            ),
+                            suffixIcon: IconButton(
+                              onPressed: () =>
+                                  setState(() => _obscurePin = !_obscurePin),
+                              icon: Icon(
+                                _obscurePin
+                                    ? Icons.visibility_rounded
+                                    : Icons.visibility_off_rounded,
+                                size: 19,
+                                color: tokens.lightZoneTextSecondary,
+                              ),
+                            ),
+                            contentPadding: const EdgeInsets.symmetric(
+                              horizontal: 14,
+                              vertical: 14,
+                            ),
+                            border: defaultFieldBorder,
+                            enabledBorder: defaultFieldBorder,
+                            focusedBorder: focusedFieldBorder,
+                            errorBorder: defaultFieldBorder,
+                            focusedErrorBorder: focusedFieldBorder,
+                          ),
+                          onChanged: (v) {
+                            final digits = DamchinFormatters.normalizeAsciiDigits(
+                              v.trim(),
+                            );
+                            setState(() {
+                              _enteredLength = digits.length.clamp(0, 4);
+                              if (_errorText.isNotEmpty) _errorText = '';
+                            });
+                          },
+                          onSubmitted: (_) => _submit(),
+                        ),
+                        if (_errorText.isNotEmpty) ...[
+                          const SizedBox(height: 8),
+                          Text(
+                            _errorText,
+                            textAlign: TextAlign.center,
+                            style: context.textTheme.labelSmall?.copyWith(
+                              color: DamchinColors.urgentCoral,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ],
+                        const SizedBox(height: 18),
+                        LayoutBuilder(
+                          builder: (context, constraints) {
+                            final textScale =
+                                MediaQuery.textScalerOf(context).scale(14) / 14.0;
+                            final stackVertically =
+                                constraints.maxWidth < 260 || textScale >= 1.3;
+
+                            final cancelBtn = OutlinedButton(
+                              onPressed: () => Navigator.of(context).pop(),
+                              style: OutlinedButton.styleFrom(
+                                minimumSize: const Size(0, 48),
+                                foregroundColor: tokens.lightZoneTextPrimary,
+                                side: BorderSide(
+                                  color: tokens.neoCardBorder,
+                                  width: 1.2,
+                                ),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius:
+                                      BorderRadius.circular(DamchinRadius.lg),
+                                ),
+                              ),
+                              child: Text(widget.isFa ? 'انصراف' : 'Cancel'),
+                            );
+
+                            final saveBtn = Damchin3DButton(
+                              label: widget.isFa ? 'ذخیره' : 'Save',
+                              icon: const Icon(
+                                Icons.check_rounded,
+                                size: 18,
+                                color: DamchinColors.pureWhite,
+                              ),
+                              onPressed: _submit,
+                            );
+
+                            if (stackVertically) {
+                              return Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  saveBtn,
+                                  const SizedBox(height: 10),
+                                  cancelBtn,
+                                ],
+                              );
+                            }
+                            return Row(
+                              children: [
+                                Expanded(child: cancelBtn),
+                                const SizedBox(width: 12),
+                                Expanded(flex: 2, child: saveBtn),
+                              ],
+                            );
+                          },
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
         ),
-        FilledButton(
-          onPressed: () {
-            final value = _controller.text.trim();
-            if (value.length == 4) Navigator.of(context).pop(value);
-          },
-          child: Text(widget.isFa ? 'ذخیره' : 'Save'),
-        ),
-      ],
+      ),
     );
   }
 }

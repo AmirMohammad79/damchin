@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
 import '../../../core/database/damchin_database.dart';
 import '../../../core/providers/damchin_providers.dart';
+import '../../../core/settings/app_settings_provider.dart';
 
 @immutable
 class FocusState {
@@ -80,7 +81,15 @@ class FocusController extends Notifier<FocusState> {
   @override
   FocusState build() {
     ref.onDispose(() => _ticker?.cancel());
-    return const FocusState();
+    try {
+      final settings = ref.read(appSettingsProvider);
+      return FocusState(
+        hapticEnabled: settings.focusHapticEnabled,
+        keepAwakeEnabled: settings.focusKeepAwakeEnabled,
+      );
+    } catch (_) {
+      return const FocusState();
+    }
   }
 
   int _focusDurationFor(FocusPreset preset) => switch (preset) {
@@ -96,6 +105,7 @@ class FocusController extends Notifier<FocusState> {
       };
 
   void selectPreset(FocusPreset preset) {
+    if (state.hapticEnabled) HapticFeedback.selectionClick();
     _ticker?.cancel();
     final duration = _focusDurationFor(preset);
     state = state.copyWith(
@@ -106,7 +116,7 @@ class FocusController extends Notifier<FocusState> {
       isBreakPhase: false,
       currentSession: 1,
     );
-    _syncDeviceEffects();
+    unawaited(_syncDeviceEffects());
   }
 
   void setLinkedTask(String? taskId) {
@@ -114,6 +124,7 @@ class FocusController extends Notifier<FocusState> {
   }
 
   Future<void> toggleRainSound() async {
+    if (state.hapticEnabled) HapticFeedback.selectionClick();
     final next = !state.rainSoundEnabled;
     state = state.copyWith(rainSoundEnabled: next);
     unawaited(ref.read(focusAudioServiceProvider).setRainSound(next));
@@ -123,14 +134,21 @@ class FocusController extends Notifier<FocusState> {
     final next = !state.hapticEnabled;
     state = state.copyWith(hapticEnabled: next);
     if (next) HapticFeedback.selectionClick();
+    try {
+      unawaited(ref.read(appSettingsProvider.notifier).setFocusHaptic(next));
+    } catch (_) {}
   }
 
   Future<void> toggleKeepAwake() async {
+    if (state.hapticEnabled) HapticFeedback.selectionClick();
     final next = !state.keepAwakeEnabled;
     state = state.copyWith(keepAwakeEnabled: next);
     unawaited(
       ref.read(focusAudioServiceProvider).setKeepScreenAwake(next && state.isRunning),
     );
+    try {
+      unawaited(ref.read(appSettingsProvider.notifier).setFocusKeepAwake(next));
+    } catch (_) {}
   }
 
   Future<void> togglePlayPause() async {

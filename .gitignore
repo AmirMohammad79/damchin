@@ -7,3 +7,11 @@
 /build/
 /android/.gradle/
 /ios/Pods/
+
+# Android release signing secrets & generated packages
+android/key.properties
+**/*.jks
+**/*.keystore
+**/*.pepk
+**/*.bin
+CafeBazaar_*.zip

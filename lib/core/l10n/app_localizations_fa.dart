@@ -175,9 +175,6 @@ class AppLocalizationsFa extends AppLocalizations {
   String get linkToPomodoro => 'اتصال به پومودورو';
 
   @override
-  String get localAttachment => 'پیوست فایل';
-
-  @override
   String get saveOnDevice => 'ذخیره کار';
 
   @override
@@ -458,16 +455,28 @@ class AppLocalizationsFa extends AppLocalizations {
   String get changePinSubtitle => 'رمز جایگزین برای مواقع عدم کارکرد اثر انگشت';
 
   @override
-  String get lockSessionTitle => 'مدت اعتبار نشست قفل';
+  String get lockSessionTitle => 'زمان قفل شدن مجدد برنامه';
 
   @override
-  String get lockSessionPerLaunch => 'هر سشن (یک‌بار)';
+  String get lockSessionPerLaunch => 'با بستن کامل';
 
   @override
   String get lockSessionFiveMin => 'بعد از ۵ دقیقه';
 
   @override
-  String get lockSessionImmediate => 'بلافاصله';
+  String get lockSessionImmediate => 'با هر خروج';
+
+  @override
+  String get lockTimingDescPerLaunch =>
+      'تا وقتی برنامه باز بماند نیازی به رمز نیست؛ با بستن کامل و ورود مجدد قفل می‌شود.';
+
+  @override
+  String get lockTimingDescFiveMin =>
+      'اگر بیشتر از ۵ دقیقه از برنامه خارج بمانید، در ورود بعدی دوباره قفل می‌شود.';
+
+  @override
+  String get lockTimingDescImmediate =>
+      'به محض خروج از برنامه، هنگام بازگشت بلافاصله قفل می‌شود.';
 
   @override
   String get onboardingSkip => 'رد کردن';
@@ -543,38 +552,6 @@ class AppLocalizationsFa extends AppLocalizations {
   String get onboardingThemeDark => 'تاریک نیمه‌شب';
 
   @override
-  String get copyTaskTooltip => 'کپی و تکثیر کار';
-
-  @override
-  String get copySheetTitle => 'کپی و تکثیر کار';
-
-  @override
-  String get copyDuplicateSameDayTitle => 'ساخت نسخه جدید در همین روز';
-
-  @override
-  String get copyDuplicateSameDaySubtitle =>
-      'کار و زیرکارها با وضعیت فعال تکثیر می‌شوند';
-
-  @override
-  String get copyDuplicateTomorrowTitle => 'کپی برای برنامه فردا';
-
-  @override
-  String get copyDuplicateTomorrowSubtitle =>
-      'ساخت نسخه تازه برای روز بعد با حفظ جزئیات';
-
-  @override
-  String get copyClipboardTitle => 'کپی متن کار در کلیپ‌بورد';
-
-  @override
-  String get copyClipboardSubtitle =>
-      'کپی عنوان، توضیحات و لیست زیرکارها برای ارسال یا یادداشت';
-
-  @override
-  String copyClipboardSuccess(String title) {
-    return 'متن کار «$title» در کلیپ‌بورد کپی شد';
-  }
-
-  @override
   String get permissionsDialogTitle => 'دسترسی‌های مورد نیاز دم‌چین';
 
   @override
@@ -617,4 +594,269 @@ class AppLocalizationsFa extends AppLocalizations {
   @override
   String get permManageSettingSubtitle =>
       'مشاهده دلیل و فعال‌سازی دسترسی‌های مورد نیاز';
+
+  @override
+  String get tomorrowLabel => 'فردا';
+
+  @override
+  String get dayAfterTomorrowLabel => 'پس‌فردا';
+
+  @override
+  String get upcomingTabLabel => 'آینده';
+
+  @override
+  String get upcomingHeaderTitle => 'برنامه روزهای آینده';
+
+  @override
+  String upcomingDaysOverviewSummary(String tasks, String days) {
+    return '$tasks کار در $days روز پیش‌رو';
+  }
+
+  @override
+  String dayPlannedDuration(String hours, String minutes) {
+    return '$hours ساعت و $minutes دقیقه برنامه‌ریزی';
+  }
+
+  @override
+  String topPrioritiesForDay(String day) {
+    return 'اولویت‌های $day';
+  }
+
+  @override
+  String get topUpcomingPriorities => 'مهم‌ترین کارهای پیش‌رو';
+
+  @override
+  String get backToToday => 'امروز';
+
+  @override
+  String get emptyDayTitle => 'برنامه‌ای برای این روز ثبت نشده است';
+
+  @override
+  String get emptyUpcomingTitle => 'هنوز کاری برای روزهای آینده ثبت نشده است';
+
+  @override
+  String get addForThisDay => 'افزودن کار برای این روز';
+
+  @override
+  String get overdueBadge => 'معوق';
+
+  @override
+  String get moveToToday => 'انتقال به امروز';
+
+  @override
+  String get moveToTomorrow => 'انتقال به فردا';
+
+  @override
+  String get quickMoveLabel => 'جابه‌جایی سریع روز';
+
+  @override
+  String inDaysCount(String days) {
+    return '$days روز دیگر';
+  }
+
+  @override
+  String get statsLast7DaysBadge => '۷ روز گذشته';
+
+  @override
+  String get statsAll7DaysChip => 'همه ۷ روز';
+
+  @override
+  String get statsYesterdayLabel => 'دیروز';
+
+  @override
+  String get statsNoCompleted7Days =>
+      'در ۷ روز گذشته کار تکمیل‌شده‌ای ثبت نشده است.';
+
+  @override
+  String statsTotalRecordedArchive(String count) {
+    return 'کل سوابق ثبت‌شده: $count کار انجام‌شده';
+  }
+
+  @override
+  String get statsDownloadPdfCta => 'دانلود PDF گزارش و تحلیل';
+
+  @override
+  String get statsDownloadPdfSubtitle =>
+      'شامل کل سوابق ثبت‌شده و نمودارهای تحلیل رفتار';
+
+  @override
+  String get statsDownloadPdfTooltip => 'دانلود فایل PDF سوابق';
+
+  @override
+  String get statsPdfGenerating => 'در حال آماده‌سازی PDF...';
+
+  @override
+  String get statsPdfSavedSuccess => 'گزارش PDF سوابق با موفقیت ذخیره شد';
+
+  @override
+  String get statsPdfShareAction => 'اشتراک / باز کردن';
+
+  @override
+  String get focusPomodoroSubtitle => 'مدیریت زمان با تکنیک پومودورو';
+
+  @override
+  String get pomodoroGuideTooltip => 'آشنایی با تکنیک پومودورو';
+
+  @override
+  String get pomodoroIntroBadge => 'چرا پومودورو؟';
+
+  @override
+  String get pomodoroIntroTitle => 'معرفی کوتاه تکنیک پومودورو';
+
+  @override
+  String get pomodoroIntroDesc =>
+      'در این روش، کار را به بازه‌های تمرکز ۲۵ دقیقه‌ای و استراحت‌های ۵ دقیقه‌ای تقسیم می‌کنید تا ذهن با انرژی بالا و بدون حواس‌پرتی پیش برود.';
+
+  @override
+  String get pomodoroBenefit1Title => 'شروع راحت بدون اهمال‌کاری';
+
+  @override
+  String get pomodoroBenefit1Desc =>
+      'شروع یک بازه کوتاه ۲۵ دقیقه‌ای برای ذهن ساده و کم‌استرس است.';
+
+  @override
+  String get pomodoroBenefit2Title => 'تمرکز عمیق و بدون وقفه';
+
+  @override
+  String get pomodoroBenefit2Desc =>
+      'زمان مشخص کمک می‌کند اعلان‌ها و کارهای حاشیه‌ای را کنار بگذارید.';
+
+  @override
+  String get pomodoroBenefit3Title => 'جلوگیری از خستگی ذهنی';
+
+  @override
+  String get pomodoroBenefit3Desc =>
+      'استراحت‌های کوتاه منظم، کیفیت و راندمان ذهن را در طول روز حفظ می‌کند.';
+
+  @override
+  String get pomodoroStep1 => '۱. انتخاب کار';
+
+  @override
+  String get pomodoroStep2 => '۲. تمرکز ۲۵ د';
+
+  @override
+  String get pomodoroStep3 => '۳. استراحت ۵ د';
+
+  @override
+  String get lockUnlockPreferenceTitle => 'روش ورود در صفحه قفل';
+
+  @override
+  String get lockUnlockChooseOnScreen => 'انتخاب آزاد (پین یا اثر انگشت)';
+
+  @override
+  String get lockUnlockAutoBiometric => 'شروع خودکار اثر انگشت';
+
+  @override
+  String get tourReplayTitle => 'آشنایی سریع با بخش‌های برنامه';
+
+  @override
+  String get tourSkip => 'رد کردن';
+
+  @override
+  String get tourPrev => 'قبلی';
+
+  @override
+  String get tourNext => 'بعدی';
+
+  @override
+  String get tourFinish => 'شروع کنیم!';
+
+  @override
+  String tourStepBadge(String current, String total) {
+    return 'قدم $current از $total';
+  }
+
+  @override
+  String get tour1Title => 'روزت رو با آرامش و تمرکز بچین';
+
+  @override
+  String get tour1Desc =>
+      'توی صفحه اصلی فقط کارهای امروزت نیستن؛ با نوار بالا خیلی راحت بین امروز، فردا و روزهای آینده جابه‌جا می‌شی تا هیچ کاری غافلگیرت نکنه.';
+
+  @override
+  String get tour1Goal =>
+      'چطور استفاده کنم؟ روی هر کار بزن تا پنجره‌ش باز شه و زیرکارهاش رو تیک بزنی؛ با دکمه + پایین صفحه هم فوری کار جدید بساز.';
+
+  @override
+  String get tour2Title => 'به هر ساعت روزت یه نقش مشخص بده';
+
+  @override
+  String get tour2Desc =>
+      'نوشتن لیست کارها کافیه نیست! این‌جا می‌تونی توی نمای هفته یا ماه برنامه‌ت رو ببینی و برای هر کار یه ساعت مشخص کنار بذاری.';
+
+  @override
+  String get tour2Goal =>
+      'چطور استفاده کنم؟ روی کارهای بی‌ساعت پایین صفحه بزن و مستقیم بندازشون روی ساعت خالیِ روزت.';
+
+  @override
+  String get tour3Title => 'تایمر رو بزن و غرقِ کارت شو';
+
+  @override
+  String get tour3Desc =>
+      'کارهای مهمت رو به تایمر پومودورو وصل کن، موسیقی ملایم آرامش‌بخش رو روشن بذار و با استراحت‌های کوتاه منظم، بدون خستگی پیش برو.';
+
+  @override
+  String get tour3Goal =>
+      'چطور استفاده کنم؟ زیر تایمر می‌تونی سوابق ۱، ۳ یا ۷ روز اخیرت رو فیلتر کنی و هر وقت خواستی گزارش PDF تمرکز بگیری.';
+
+  @override
+  String get tour4Title => 'زندگی‌ت رو مرتب کن، عادت بساز';
+
+  @override
+  String get tour4Desc =>
+      'کار، درس، ورزش و برنامه‌های شخصی رو توی فضاهای جداگانه نگه دار و تیک عادت‌های روزانه‌ت رو بزن تا زنجیره موفقیتت همیشه زنده بمونه.';
+
+  @override
+  String get tour4Goal =>
+      'چطور استفاده کنم؟ روی دایره‌های ۷ روزه هر عادت بزن؛ حتی اگه امروز هنوز تیک نزدی، زنجیره دیروزت تا آخر امشب محفوظ می‌مونه!';
+
+  @override
+  String get tour5Title => 'رشدت رو ببین، خیالت راحت باشه';
+
+  @override
+  String get tour5Desc =>
+      'از آیکون نمودار بالای صفحه، روند پیشرفت ۷ روزه و کارهای انجام‌شده‌ت رو تحلیل کن و خروجی PDF شکیل بگیر؛ همه چیز کاملاً آفلاین فقط روی گوشی خودته.';
+
+  @override
+  String get tour5Goal =>
+      'چطور استفاده کنم؟ از صفحه تنظیمات می‌تونی قفل پین و اثر انگشت بذاری و هر زمان از اطلاعاتت فایل پشتیبان محلی بگیری.';
+
+  @override
+  String get focusHistoryTitle => 'سوابق تمرکز ۷ روز اخیر';
+
+  @override
+  String get focusHistoryRange1d => 'روز گذشته';
+
+  @override
+  String get focusHistoryRange3d => '۳ روز گذشته';
+
+  @override
+  String get focusHistoryRange7d => 'هفته گذشته';
+
+  @override
+  String get focusHistoryEmpty => 'در این بازه هنوز جلسه تمرکزی ثبت نشده است.';
+
+  @override
+  String focusHistorySessionsCount(String count) {
+    return '$count جلسه';
+  }
+
+  @override
+  String focusHistoryAllTimeSummary(String days, String sessions) {
+    return 'آرشیو کل پومودورو: $days روز فعال • $sessions جلسه';
+  }
+
+  @override
+  String get focusDownloadPdfCta => 'دانلود گزارش PDF تمرکز';
+
+  @override
+  String get focusDownloadPdfSubtitle =>
+      'تحلیل کامل تمام روزهای تمرکز همراه با نمودارهای آماری';
+
+  @override
+  String get focusPdfSavedSuccess =>
+      'گزارش تحلیلی تمرکز (PDF) با موفقیت ذخیره شد';
+
+  @override
+  String get focusFreeSessionTitle => 'جلسه تمرکز پومودورو';
 }

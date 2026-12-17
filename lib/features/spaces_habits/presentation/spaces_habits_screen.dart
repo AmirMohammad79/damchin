@@ -6,6 +6,7 @@ import 'package:uuid/uuid.dart';
 import '../../../core/database/damchin_database.dart';
 import '../../../core/l10n/damchin_formatters.dart';
 import '../../../core/providers/damchin_providers.dart';
+import '../../../core/settings/app_settings_provider.dart';
 import '../../../core/theme/damchin_theme.dart';
 import '../../../core/theme/damchin_tokens.dart';
 import '../../../core/widgets/damchin_asset_icon.dart';
@@ -119,6 +120,29 @@ class SpacesHabitsScreen extends ConsumerWidget {
                                   await ref
                                       .read(damchinDatabaseProvider)
                                       .toggleTaskCompletion(item.task.id, done);
+                                  final alarms =
+                                      ref.read(localAlarmServiceProvider);
+                                  if (done) {
+                                    await alarms.cancelTaskAlarm(item.task.id);
+                                  } else if (item.task.alarmTime != null &&
+                                      ref
+                                          .read(appSettingsProvider)
+                                          .localAlarmsEnabled) {
+                                    final isFa = ref
+                                            .read(appSettingsProvider)
+                                            .locale
+                                            .languageCode ==
+                                        'fa';
+                                    await alarms.scheduleTaskAlarm(
+                                      taskId: item.task.id,
+                                      title: item.task.title,
+                                      body: item.task.note,
+                                      alarmTime: item.task.alarmTime!,
+                                      snoozeMinutes: item.task.snoozeMinutes,
+                                      repeatRule: item.task.repeatRule,
+                                      isPersian: isFa,
+                                    );
+                                  }
                                   if (ctx.mounted) Navigator.of(ctx).pop();
                                 },
                               ),
@@ -218,12 +242,19 @@ class SpacesHabitsScreen extends ConsumerWidget {
         );
   }
 
-  List<DateTime> _currentWeekDates({required bool isFa}) {
-    final now = DateTime.now();
-    final today = DateTime(now.year, now.month, now.day);
+  List<DateTime> _currentWeekDates({
+    required DateTime today,
+    required bool isFa,
+  }) {
     final offset = isFa ? (today.weekday + 1) % 7 : today.weekday - 1;
     final start = today.subtract(Duration(days: offset));
     return List.generate(7, (i) => start.add(Duration(days: i)));
+  }
+
+  String _dayLetterFor(DateTime d, {required bool isFa}) {
+    const faLetters = ['ش', 'ی', 'د', 'س', 'چ', 'پ', 'ج'];
+    const enLetters = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
+    return isFa ? faLetters[(d.weekday + 1) % 7] : enLetters[d.weekday - 1];
   }
 
   @override
@@ -234,9 +265,9 @@ class SpacesHabitsScreen extends ConsumerWidget {
 
     final spacesAsync = ref.watch(spacesWithCountsProvider);
     final habitsAsync = ref.watch(habitsWithLogsProvider);
-    final now = DateTime.now();
-    final today = DateTime(now.year, now.month, now.day);
-    final weekDates = _currentWeekDates(isFa: isFa);
+    final rawToday = ref.watch(currentDayProvider);
+    final today = DateTime(rawToday.year, rawToday.month, rawToday.day);
+    final weekDates = _currentWeekDates(today: today, isFa: isFa);
 
     final spacesCount = spacesAsync.valueOrNull?.length ?? 6;
     final habitsCount = habitsAsync.valueOrNull?.length ?? 0;
@@ -418,6 +449,8 @@ class SpacesHabitsScreen extends ConsumerWidget {
               return Column(
                 children: habits.map((item) {
                   final isDoneToday = item.isCompletedOn(today);
+                  final liveStreak = item.currentStreak(referenceDay: today);
+                  final hasStreak = liveStreak > 0;
 
                   return Padding(
                     padding: const EdgeInsets.only(bottom: 12),
@@ -444,18 +477,32 @@ class SpacesHabitsScreen extends ConsumerWidget {
                                       decoration: BoxDecoration(
                                         color: DamchinColors.midnightDeep,
                                         borderRadius: BorderRadius.circular(DamchinRadius.full),
-                                        border: Border.all(color: DamchinColors.darkOutlineVariant),
+                                        border: Border.all(
+                                          color: hasStreak
+                                              ? DamchinColors.routineAmber.withValues(alpha: 0.45)
+                                              : DamchinColors.darkOutlineVariant,
+                                        ),
                                       ),
                                       child: Row(
                                         mainAxisSize: MainAxisSize.min,
                                         children: [
-                                          const DamchinVectorIcon(DamchinAssets.streakFlame, size: 13),
+                                          Opacity(
+                                            opacity: hasStreak ? 1.0 : 0.45,
+                                            child: const DamchinVectorIcon(
+                                              DamchinAssets.streakFlame,
+                                              size: 13,
+                                            ),
+                                          ),
                                           const SizedBox(width: 4),
                                           Text(
                                             l10n.streakDays(
-                                              DamchinFormatters.formatDigits(context, item.habit.streakDays),
+                                              DamchinFormatters.formatDigits(context, liveStreak),
                                             ),
-                                            style: context.textTheme.labelSmall?.copyWith(color: DamchinColors.pureWhite),
+                                            style: context.textTheme.labelSmall?.copyWith(
+                                              color: hasStreak
+                                                  ? DamchinColors.pureWhite
+                                                  : DamchinColors.lavenderMuted,
+                                            ),
                                           ),
                                         ],
                                       ),
@@ -464,33 +511,84 @@ class SpacesHabitsScreen extends ConsumerWidget {
                                 ),
                                 const SizedBox(height: 10),
                                 Wrap(
-                                  spacing: 8,
+                                  spacing: 6,
                                   runSpacing: 6,
                                   children: weekDates.map((d) {
                                     final checked = item.isCompletedOn(d);
-                                    return GestureDetector(
-                                      onTap: () {
-                                        HapticFeedback.selectionClick();
-                                        ref.read(damchinDatabaseProvider).toggleHabitForDate(item.habit.id, d);
-                                      },
-                                      child: AnimatedContainer(
-                                        duration: DamchinMotion.tabSwitch,
-                                        width: 13,
-                                        height: 13,
-                                        decoration: BoxDecoration(
-                                          shape: BoxShape.circle,
-                                          color: checked ? DamchinColors.violetMid : DamchinColors.midnightDeep,
-                                          border: checked
-                                              ? null
-                                              : Border.all(color: DamchinColors.darkOutlineVariant, width: 1.2),
-                                          boxShadow: checked
-                                              ? [
-                                                  BoxShadow(
-                                                    color: DamchinColors.violetMid.withValues(alpha: 0.80),
-                                                    blurRadius: 8,
-                                                  ),
-                                                ]
-                                              : null,
+                                    final isToday = d == today;
+                                    final isFuture = d.isAfter(today);
+                                    final dayLetter = _dayLetterFor(d, isFa: isFa);
+
+                                    return Opacity(
+                                      opacity: isFuture ? 0.38 : 1.0,
+                                      child: GestureDetector(
+                                        behavior: HitTestBehavior.opaque,
+                                        onTap: isFuture
+                                            ? null
+                                            : () {
+                                                HapticFeedback.selectionClick();
+                                                ref
+                                                    .read(damchinDatabaseProvider)
+                                                    .toggleHabitForDate(item.habit.id, d);
+                                              },
+                                        child: Column(
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            AnimatedContainer(
+                                              duration: DamchinMotion.tabSwitch,
+                                              width: 21,
+                                              height: 21,
+                                              decoration: BoxDecoration(
+                                                shape: BoxShape.circle,
+                                                color: checked
+                                                    ? DamchinColors.violetMid
+                                                    : DamchinColors.midnightDeep,
+                                                border: checked
+                                                    ? (isToday
+                                                        ? Border.all(
+                                                            color: DamchinColors.pureWhite.withValues(alpha: 0.7),
+                                                            width: 1.3,
+                                                          )
+                                                        : null)
+                                                    : Border.all(
+                                                        color: isToday
+                                                            ? DamchinColors.violetBloom
+                                                            : DamchinColors.darkOutlineVariant,
+                                                        width: isToday ? 1.6 : 1.1,
+                                                      ),
+                                                boxShadow: checked
+                                                    ? [
+                                                        BoxShadow(
+                                                          color: DamchinColors.violetMid.withValues(alpha: 0.72),
+                                                          blurRadius: 7,
+                                                        ),
+                                                      ]
+                                                    : null,
+                                              ),
+                                              alignment: Alignment.center,
+                                              child: checked
+                                                  ? const Icon(
+                                                      Icons.check_rounded,
+                                                      size: 13,
+                                                      color: DamchinColors.pureWhite,
+                                                    )
+                                                  : null,
+                                            ),
+                                            const SizedBox(height: 3),
+                                            Text(
+                                              dayLetter,
+                                              style: TextStyle(
+                                                fontSize: 9.5,
+                                                height: 1.1,
+                                                fontWeight: isToday
+                                                    ? FontWeight.w800
+                                                    : FontWeight.w500,
+                                                color: isToday
+                                                    ? DamchinColors.pureWhite
+                                                    : DamchinColors.lavenderMuted,
+                                              ),
+                                            ),
+                                          ],
                                         ),
                                       ),
                                     );

@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'package:drift/drift.dart' as drift;
-import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:damchin/core/l10n/app_localizations.dart';
@@ -14,9 +13,9 @@ import '../../../core/settings/app_settings_provider.dart';
 import '../../../core/theme/damchin_theme.dart';
 import '../../../core/theme/damchin_tokens.dart';
 import '../../../core/widgets/damchin_asset_icon.dart';
+import '../../../core/widgets/damchin_date_picker_dialog.dart';
 import '../../../core/widgets/damchin_surfaces.dart';
 import '../../today/presentation/today_controller.dart';
-import 'task_copy_actions.dart';
 
 Future<DamchinTaskSaveResult?> showDamchinTaskEditorSheet(
   BuildContext context, {
@@ -26,6 +25,8 @@ Future<DamchinTaskSaveResult?> showDamchinTaskEditorSheet(
 }) async {
   final messenger = ScaffoldMessenger.maybeOf(context);
   final container = ProviderScope.containerOf(context, listen: false);
+  final l10n = AppLocalizations.of(context);
+  final isFa = Localizations.localeOf(context).languageCode == 'fa';
 
   final result = await showModalBottomSheet<DamchinTaskSaveResult>(
     context: context,
@@ -43,12 +44,106 @@ Future<DamchinTaskSaveResult?> showDamchinTaskEditorSheet(
   if (result == null) return null;
 
   container.read(recentlySavedTaskProvider.notifier).notifySaved(result);
-  if (context.mounted) {
-    showDamchinTaskFeedbackSnackBar(
-      context,
-      result: result,
-      messenger: messenger,
-    );
+
+  if (messenger != null && context.mounted) {
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final String message;
+    final IconData iconData;
+    final Color iconColor;
+
+    if (result.isDeleted) {
+      message = isFa
+          ? 'کار «${result.title}» حذف شد'
+          : 'Deleted "${result.title}"';
+      iconData = Icons.delete_outline_rounded;
+      iconColor = DamchinColors.urgentCoral;
+    } else if (result.alarmWarning != null) {
+      iconData = Icons.notifications_off_rounded;
+      iconColor = DamchinColors.routineAmber;
+      message = switch (result.alarmWarning!) {
+        AlarmScheduleFailureReason.notificationsDenied => isFa
+            ? '«${result.title}» ذخیره شد، اما دسترسی اعلان بسته است؛ از تنظیمات گوشی فعالش کنید.'
+            : 'Saved "${result.title}", but notification permission is denied in system settings.',
+        AlarmScheduleFailureReason.timeInPast => isFa
+            ? '«${result.title}» ذخیره شد، اما ساعت یادآور گذشته است؛ ساعت آینده انتخاب کنید.'
+            : 'Saved "${result.title}", but the reminder time has already passed.',
+        AlarmScheduleFailureReason.alarmsDisabled => isFa
+            ? '«${result.title}» ذخیره شد، اما یادآورها در تنظیمات برنامه خاموش است.'
+            : 'Saved "${result.title}", but reminders are turned off in app settings.',
+        AlarmScheduleFailureReason.unsupportedOrFailed => isFa
+            ? '«${result.title}» ذخیره شد، اما زمان‌بندی اعلان انجام نشد.'
+            : 'Saved "${result.title}", but scheduling the system reminder failed.',
+      };
+    } else {
+      final d = result.scheduledDate!;
+      final targetDay = DateTime(d.year, d.month, d.day);
+      final isToday = targetDay == today;
+      final minute = result.startMinuteOfDay;
+      final groupName = minute == null || minute < 12 * 60
+          ? l10n.groupMorning
+          : minute < 17 * 60
+              ? l10n.groupAfternoon
+              : l10n.groupEvening;
+
+      if (isToday) {
+        message = result.alarmScheduled
+            ? (isFa
+                ? '«${result.title}» در لیست امروز ($groupName) ثبت شد و یادآور تنظیم شد'
+                : 'Saved "${result.title}" to Today ($groupName) with reminder set')
+            : (isFa
+                ? '«${result.title}» در لیست امروز ($groupName) ثبت شد'
+                : 'Saved "${result.title}" to Today ($groupName)');
+      } else {
+        final dateText = DamchinFormatters.formatFullDayDate(context, targetDay);
+        message = result.alarmScheduled
+            ? (isFa
+                ? '«${result.title}» برای $dateText ثبت شد و یادآور تنظیم شد'
+                : 'Scheduled "${result.title}" for $dateText with reminder set')
+            : (isFa
+                ? '«${result.title}» برای $dateText ثبت شد'
+                : 'Scheduled "${result.title}" for $dateText');
+      }
+      iconData = Icons.check_circle_rounded;
+      iconColor = DamchinColors.doneEmerald;
+    }
+
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          behavior: SnackBarBehavior.floating,
+          margin: const EdgeInsets.fromLTRB(16, 0, 16, 92),
+          duration: Duration(
+            milliseconds: result.alarmWarning != null ? 3600 : 2600,
+          ),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(DamchinRadius.lg),
+          ),
+          backgroundColor: DamchinColors.midnightNavy,
+          content: Row(
+            children: [
+              Icon(
+                iconData,
+                size: 20,
+                color: iconColor,
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  message,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    color: DamchinColors.pureWhite,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
   }
 
   return result;
@@ -99,11 +194,9 @@ class _DamchinTaskEditorSheetState extends ConsumerState<DamchinTaskEditorSheet>
   String _selectedSpaceId = 'space_work';
   bool _isPinnedTop3 = false;
   bool _linkedToPomodoro = false;
-  String? _localAttachmentPath;
   bool _showSubtaskInput = false;
   bool _isSaving = false;
   bool _showTitleError = false;
-  String? _inlineCopyNotice;
 
   final List<_EditableSubtask> _subtasks = [];
 
@@ -132,7 +225,6 @@ class _DamchinTaskEditorSheetState extends ConsumerState<DamchinTaskEditorSheet>
     _selectedSpaceId = t?.spaceId ?? widget.initialSpaceId ?? 'space_work';
     _isPinnedTop3 = t?.isPinnedTop3 ?? false;
     _linkedToPomodoro = t?.linkedToPomodoro ?? false;
-    _localAttachmentPath = t?.localAttachmentPath;
 
     if (existing != null) {
       for (final sub in existing.subtasks) {
@@ -155,7 +247,7 @@ class _DamchinTaskEditorSheetState extends ConsumerState<DamchinTaskEditorSheet>
     super.dispose();
   }
   Future<void> _pickDate() async {
-    final picked = await showDatePicker(
+    final picked = await showDamchinDatePicker(
       context: context,
       initialDate: _scheduledDate,
       firstDate: DateTime(2024),
@@ -171,13 +263,22 @@ class _DamchinTaskEditorSheetState extends ConsumerState<DamchinTaskEditorSheet>
     );
     if (picked != null) {
       setState(() => _alarmTime = picked);
-      unawaited(ref.read(localAlarmServiceProvider).ensurePermissions());
+      unawaited(
+        ref.read(localAlarmServiceProvider).ensurePermissions(requestExact: true),
+      );
     }
   }
-  Future<void> _pickLocalAttachment() async {
-    final result = await FilePicker.platform.pickFiles();
-    final path = result?.files.single.path;
-    if (path != null) setState(() => _localAttachmentPath = path);
+
+  bool get _isSelectedAlarmPastForOneShot {
+    if (_alarmTime == null || _repeatRule != 'none') return false;
+    final candidate = DateTime(
+      _scheduledDate.year,
+      _scheduledDate.month,
+      _scheduledDate.day,
+      _alarmTime!.hour,
+      _alarmTime!.minute,
+    );
+    return !candidate.isAfter(DateTime.now());
   }
 
   void _cycleSnooze() {
@@ -205,48 +306,10 @@ class _DamchinTaskEditorSheetState extends ConsumerState<DamchinTaskEditorSheet>
     });
   }
 
-  Future<void> _handleCopyAction() async {
+  Future<void> _saveTask() async {
+    if (_isSaving) return;
     final title = _titleController.text.trim();
     if (title.isEmpty) {
-      HapticFeedback.vibrate();
-      setState(() => _showTitleError = true);
-      _titleFocusNode.requestFocus();
-      return;
-    }
-
-    final option = await showTaskCopyOptionsSheet(context, taskTitle: title);
-    if (option == null || !mounted) return;
-
-    switch (option) {
-      case TaskCopyOption.duplicateSameDay:
-        await _saveTask(asDuplicate: true, duplicateForTomorrow: false);
-      case TaskCopyOption.duplicateTomorrow:
-        await _saveTask(asDuplicate: true, duplicateForTomorrow: true);
-      case TaskCopyOption.copyToClipboard:
-        final l10n = AppLocalizations.of(context);
-        final clipboardText = buildTaskClipboardText(
-          title: title,
-          note: _noteController.text.trim(),
-          subtasks: _subtasks
-              .map((s) => (title: s.title, isCompleted: s.isCompleted))
-              .toList(),
-        );
-        await Clipboard.setData(ClipboardData(text: clipboardText));
-        HapticFeedback.lightImpact();
-        if (!mounted) return;
-        setState(() {
-          _inlineCopyNotice = l10n.copyClipboardSuccess(title);
-        });
-    }
-  }
-
-  Future<void> _saveTask({
-    bool asDuplicate = false,
-    bool duplicateForTomorrow = false,
-  }) async {
-    if (_isSaving) return;
-    final rawTitle = _titleController.text.trim();
-    if (rawTitle.isEmpty) {
       HapticFeedback.vibrate();
       setState(() => _showTitleError = true);
       _titleFocusNode.requestFocus();
@@ -260,23 +323,16 @@ class _DamchinTaskEditorSheetState extends ConsumerState<DamchinTaskEditorSheet>
 
     try {
       final isFa = Localizations.localeOf(context).languageCode == 'fa';
-      final isNew = !_isEditing || asDuplicate;
+      final isNew = !_isEditing;
       final taskId = isNew ? _uuid.v4() : widget.existingTask!.task.id;
-      final effectiveTitle = (asDuplicate && !duplicateForTomorrow)
-          ? formatTaskCopyTitle(rawTitle, isFa: isFa)
-          : rawTitle;
-      final now = DateTime.now();
-      final targetDate = duplicateForTomorrow
-          ? DateTime(now.year, now.month, now.day).add(const Duration(days: 1))
-          : _scheduledDate;
 
       DateTime? alarmDateTime;
       int? startMinute;
       if (_alarmTime != null) {
         alarmDateTime = DateTime(
-          targetDate.year,
-          targetDate.month,
-          targetDate.day,
+          _scheduledDate.year,
+          _scheduledDate.month,
+          _scheduledDate.day,
           _alarmTime!.hour,
           _alarmTime!.minute,
         );
@@ -285,32 +341,32 @@ class _DamchinTaskEditorSheetState extends ConsumerState<DamchinTaskEditorSheet>
 
       final companion = TasksCompanion(
         id: drift.Value(taskId),
-        title: drift.Value(effectiveTitle),
+        title: drift.Value(title),
         note: drift.Value(_noteController.text.trim()),
         spaceId: drift.Value(_selectedSpaceId),
         priority: drift.Value(_priority),
         isPinnedTop3: drift.Value(_isPinnedTop3),
         isRoutine: drift.Value(_repeatRule != 'none'),
         isCompleted: drift.Value(
-          asDuplicate ? false : (widget.existingTask?.task.isCompleted ?? false),
+          widget.existingTask?.task.isCompleted ?? false,
         ),
-        scheduledDate: drift.Value(targetDate),
+        scheduledDate: drift.Value(_scheduledDate),
         startMinuteOfDay: drift.Value(startMinute),
         durationMinutes: drift.Value(_durationMinutes),
         alarmTime: drift.Value(alarmDateTime),
         snoozeMinutes: drift.Value(_snoozeMinutes),
         repeatRule: drift.Value(_repeatRule),
         linkedToPomodoro: drift.Value(_linkedToPomodoro),
-        localAttachmentPath: drift.Value(_localAttachmentPath),
+        localAttachmentPath: const drift.Value(null),
       );
 
       final subCompanions = List.generate(_subtasks.length, (i) {
         final s = _subtasks[i];
         return SubtasksCompanion.insert(
-          id: asDuplicate ? _uuid.v4() : s.id,
+          id: s.id,
           taskId: taskId,
           title: s.title,
-          isCompleted: drift.Value(asDuplicate ? false : s.isCompleted),
+          isCompleted: drift.Value(s.isCompleted),
           sortOrder: drift.Value(i),
         );
       });
@@ -319,24 +375,34 @@ class _DamchinTaskEditorSheetState extends ConsumerState<DamchinTaskEditorSheet>
       final alarms = ref.read(localAlarmServiceProvider);
       final alarmsEnabled = ref.read(appSettingsProvider).localAlarmsEnabled;
       final noteText = _noteController.text.trim();
+      final isTaskCompleted = widget.existingTask?.task.isCompleted ?? false;
 
       await db.upsertTaskWithSubtasks(companion, subCompanions);
 
-      // Schedule or cancel alarm without blocking sheet dismissal.
-      if (alarmsEnabled && alarmDateTime != null) {
-        unawaited(
-          _scheduleAlarmInBackground(
-            alarms: alarms,
+      var alarmScheduled = false;
+      AlarmScheduleFailureReason? alarmWarning;
+
+      if (alarmDateTime != null && !isTaskCompleted) {
+        if (!alarmsEnabled) {
+          alarmWarning = AlarmScheduleFailureReason.alarmsDisabled;
+          await alarms.cancelTaskAlarm(taskId);
+        } else {
+          final outcome = await alarms.scheduleTaskAlarmDetailed(
             taskId: taskId,
-            title: effectiveTitle,
+            title: title,
             body: noteText,
             alarmTime: alarmDateTime,
+            snoozeMinutes: _snoozeMinutes,
             repeatRule: _repeatRule,
             isPersian: isFa,
-          ),
-        );
-      } else if (_isEditing && !asDuplicate) {
-        unawaited(alarms.cancelTaskAlarm(taskId));
+          );
+          alarmScheduled = outcome.scheduled;
+          if (!outcome.scheduled) {
+            alarmWarning = outcome.failureReason;
+          }
+        }
+      } else if (_isEditing) {
+        await alarms.cancelTaskAlarm(taskId);
       }
 
       HapticFeedback.mediumImpact();
@@ -344,13 +410,13 @@ class _DamchinTaskEditorSheetState extends ConsumerState<DamchinTaskEditorSheet>
         Navigator.of(context).pop(
           DamchinTaskSaveResult(
             taskId: taskId,
-            title: effectiveTitle,
-            scheduledDate: targetDate,
+            title: title,
+            scheduledDate: _scheduledDate,
             startMinuteOfDay: startMinute,
             spaceId: _selectedSpaceId,
             isNew: isNew,
-            isDuplicate: asDuplicate,
-            isForTomorrow: duplicateForTomorrow,
+            alarmScheduled: alarmScheduled,
+            alarmWarning: alarmWarning,
           ),
         );
       }
@@ -359,26 +425,6 @@ class _DamchinTaskEditorSheetState extends ConsumerState<DamchinTaskEditorSheet>
         setState(() => _isSaving = false);
       }
     }
-  }
-
-  Future<void> _scheduleAlarmInBackground({
-    required LocalAlarmService alarms,
-    required String taskId,
-    required String title,
-    required String body,
-    required DateTime alarmTime,
-    required String repeatRule,
-    required bool isPersian,
-  }) async {
-    await alarms.ensurePermissions();
-    await alarms.scheduleTaskAlarm(
-      taskId: taskId,
-      title: title,
-      body: body,
-      alarmTime: alarmTime,
-      repeatRule: repeatRule,
-      isPersian: isPersian,
-    );
   }
 
   Future<void> _deleteTask() async {
@@ -832,6 +878,43 @@ class _DamchinTaskEditorSheetState extends ConsumerState<DamchinTaskEditorSheet>
                             ),
                           ),
                         ),
+                        if (_isSelectedAlarmPastForOneShot) ...[
+                          const SizedBox(height: 8),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 8,
+                            ),
+                            decoration: BoxDecoration(
+                              color: DamchinColors.routineAmber.withValues(alpha: 0.14),
+                              borderRadius: BorderRadius.circular(DamchinRadius.md),
+                              border: Border.all(
+                                color: DamchinColors.routineAmber.withValues(alpha: 0.45),
+                              ),
+                            ),
+                            child: Row(
+                              children: [
+                                const Icon(
+                                  Icons.schedule_rounded,
+                                  size: 16,
+                                  color: DamchinColors.routineAmber,
+                                ),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: Text(
+                                    isFa
+                                        ? 'این ساعت برای تاریخ انتخاب‌شده گذشته است؛ برای زنگ یادآور ساعت آینده یا تکرار انتخاب کنید.'
+                                        : 'This time has already passed for the selected date; choose a future time or enable repeat.',
+                                    style: context.textTheme.labelSmall?.copyWith(
+                                      color: tokens.lightZoneTextPrimary,
+                                      height: 1.35,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
                         const SizedBox(height: 16),
                         Text(
                           l10n.priorityLabel,
@@ -944,14 +1027,6 @@ class _DamchinTaskEditorSheetState extends ConsumerState<DamchinTaskEditorSheet>
                               isSelected: _linkedToPomodoro,
                               onTap: () => setState(() => _linkedToPomodoro = !_linkedToPomodoro),
                             ),
-                            _EditorPillChip(
-                              label: _localAttachmentPath == null
-                                  ? l10n.localAttachment
-                                  : _localAttachmentPath!.split('/').last,
-                              icon: Icons.mic_none_rounded,
-                              isSelected: _localAttachmentPath != null,
-                              onTap: _pickLocalAttachment,
-                            ),
                           ],
                         ),
                         const SizedBox(height: 20),
@@ -968,71 +1043,22 @@ class _DamchinTaskEditorSheetState extends ConsumerState<DamchinTaskEditorSheet>
                   ),
                   child: SafeArea(
                     top: false,
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                    child: Row(
                       children: [
-                        if (_inlineCopyNotice != null)
-                          Padding(
-                            padding: const EdgeInsets.only(bottom: 10),
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 12,
-                                vertical: 8,
-                              ),
-                              decoration: BoxDecoration(
-                                color: tokens.doneBadgeBg,
-                                borderRadius: BorderRadius.circular(DamchinRadius.md),
-                              ),
-                              child: Row(
-                                children: [
-                                  Icon(
-                                    Icons.assignment_turned_in_rounded,
-                                    size: 16,
-                                    color: tokens.doneBadgeText,
-                                  ),
-                                  const SizedBox(width: 8),
-                                  Expanded(
-                                    child: Text(
-                                      _inlineCopyNotice!,
-                                      maxLines: 2,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: context.textTheme.labelSmall?.copyWith(
-                                        color: tokens.doneBadgeText,
-                                        fontWeight: FontWeight.w700,
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
+                        if (_isEditing) ...[
+                          DamchinCircleIconButton(
+                            isDarkGlass: false,
+                            onTap: _deleteTask,
+                            icon: Icon(Icons.delete_outline_rounded, size: 20, color: tokens.urgentBadgeText),
                           ),
-                        Row(
-                          children: [
-                            if (_isEditing) ...[
-                              DamchinCircleIconButton(
-                                isDarkGlass: false,
-                                onTap: _deleteTask,
-                                icon: Icon(Icons.delete_outline_rounded, size: 20, color: tokens.urgentBadgeText),
-                              ),
-                              const SizedBox(width: 8),
-                              DamchinCircleIconButton(
-                                key: const ValueKey('task_editor_copy_btn'),
-                                isDarkGlass: false,
-                                tooltip: l10n.copyTaskTooltip,
-                                onTap: _handleCopyAction,
-                                icon: const Icon(Icons.content_copy_rounded, size: 19, color: DamchinColors.violetMid),
-                              ),
-                              const SizedBox(width: 12),
-                            ],
-                            Expanded(
-                              child: Damchin3DButton(
-                                label: l10n.saveOnDevice,
-                                icon: const Icon(Icons.save_outlined, size: 20, color: DamchinColors.pureWhite),
-                                onPressed: () => _saveTask(),
-                              ),
-                            ),
-                          ],
+                          const SizedBox(width: 12),
+                        ],
+                        Expanded(
+                          child: Damchin3DButton(
+                            label: l10n.saveOnDevice,
+                            icon: const Icon(Icons.save_outlined, size: 20, color: DamchinColors.pureWhite),
+                            onPressed: _saveTask,
+                          ),
                         ),
                       ],
                     ),

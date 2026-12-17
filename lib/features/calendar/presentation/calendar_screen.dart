@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/database/damchin_database.dart';
 import '../../../core/l10n/damchin_formatters.dart';
 import '../../../core/providers/damchin_providers.dart';
+import '../../../core/settings/app_settings_provider.dart';
 import '../../../core/theme/damchin_theme.dart';
 import '../../../core/theme/damchin_tokens.dart';
 import '../../../core/widgets/damchin_dual_tone_scaffold.dart';
@@ -33,11 +34,36 @@ class CalendarScreen extends ConsumerWidget {
     int hour,
   ) async {
     HapticFeedback.mediumImpact();
+    final oldAlarm = item.task.alarmTime;
+    final updatedAlarm = oldAlarm == null
+        ? null
+        : DateTime(
+            date.year,
+            date.month,
+            date.day,
+            oldAlarm.hour,
+            oldAlarm.minute,
+          );
     await ref.read(damchinDatabaseProvider).scheduleTaskOnTimeline(
           taskId: item.task.id,
           date: date,
           startMinuteOfDay: hour * 60,
+          alarmTime: updatedAlarm,
         );
+    if (updatedAlarm != null &&
+        !item.task.isCompleted &&
+        ref.read(appSettingsProvider).localAlarmsEnabled) {
+      final isFa = ref.read(appSettingsProvider).locale.languageCode == 'fa';
+      await ref.read(localAlarmServiceProvider).scheduleTaskAlarm(
+            taskId: item.task.id,
+            title: item.task.title,
+            body: item.task.note,
+            alarmTime: updatedAlarm,
+            snoozeMinutes: item.task.snoozeMinutes,
+            repeatRule: item.task.repeatRule,
+            isPersian: isFa,
+          );
+    }
   }
 
   Future<void> _openQuickHourPicker(
@@ -51,11 +77,36 @@ class CalendarScreen extends ConsumerWidget {
       initialTime: const TimeOfDay(hour: 10, minute: 0),
     );
     if (picked == null) return;
+    final oldAlarm = item.task.alarmTime;
+    final updatedAlarm = oldAlarm == null
+        ? null
+        : DateTime(
+            date.year,
+            date.month,
+            date.day,
+            oldAlarm.hour,
+            oldAlarm.minute,
+          );
     await ref.read(damchinDatabaseProvider).scheduleTaskOnTimeline(
           taskId: item.task.id,
           date: date,
           startMinuteOfDay: picked.hour * 60 + picked.minute,
+          alarmTime: updatedAlarm,
         );
+    if (updatedAlarm != null &&
+        !item.task.isCompleted &&
+        ref.read(appSettingsProvider).localAlarmsEnabled) {
+      final isFa = ref.read(appSettingsProvider).locale.languageCode == 'fa';
+      await ref.read(localAlarmServiceProvider).scheduleTaskAlarm(
+            taskId: item.task.id,
+            title: item.task.title,
+            body: item.task.note,
+            alarmTime: updatedAlarm,
+            snoozeMinutes: item.task.snoozeMinutes,
+            repeatRule: item.task.repeatRule,
+            isPersian: isFa,
+          );
+    }
   }
 
   @override

@@ -1,9 +1,6 @@
-import 'dart:async';
-import 'package:drift/drift.dart' as drift;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:uuid/uuid.dart';
 import 'package:damchin/core/l10n/app_localizations.dart';
 import '../../../core/database/damchin_database.dart';
 import '../../../core/l10n/damchin_formatters.dart';
@@ -12,8 +9,8 @@ import '../../../core/settings/app_settings_provider.dart';
 import '../../../core/theme/damchin_theme.dart';
 import '../../../core/theme/damchin_tokens.dart';
 import '../../../core/widgets/damchin_controls.dart';
+import '../../../core/widgets/damchin_date_picker_dialog.dart';
 import '../../../core/widgets/damchin_surfaces.dart';
-import '../../task_editor/presentation/task_copy_actions.dart';
 import '../../task_editor/presentation/task_editor_sheet.dart';
 import 'today_controller.dart';
 
@@ -32,7 +29,7 @@ Future<void> showDamchinTaskDetailDialog(
   );
 }
 
-class DamchinTaskDetailDialog extends ConsumerStatefulWidget {
+class DamchinTaskDetailDialog extends ConsumerWidget {
   final String taskId;
   final TaskWithDetails? initialItem;
 
@@ -41,16 +38,6 @@ class DamchinTaskDetailDialog extends ConsumerStatefulWidget {
     required this.taskId,
     this.initialItem,
   });
-
-  @override
-  ConsumerState<DamchinTaskDetailDialog> createState() =>
-      _DamchinTaskDetailDialogState();
-}
-
-class _DamchinTaskDetailDialogState
-    extends ConsumerState<DamchinTaskDetailDialog> {
-  static const _uuid = Uuid();
-  String? _inlineCopyNotice;
 
   Future<void> _toggleMainCompletion(
     WidgetRef ref,
@@ -71,148 +58,71 @@ class _DamchinTaskDetailDialogState
         title: item.task.title,
         body: item.task.note,
         alarmTime: item.task.alarmTime!,
+        snoozeMinutes: item.task.snoozeMinutes,
         repeatRule: item.task.repeatRule,
         isPersian: isFa,
       );
     }
   }
 
-  Future<void> _handleCopyAction(TaskWithDetails item) async {
-    final l10n = AppLocalizations.of(context);
-    final isFa = Localizations.localeOf(context).languageCode == 'fa';
-    final task = item.task;
-
-    final option = await showTaskCopyOptionsSheet(
-      context,
-      taskTitle: task.title,
-    );
-    if (option == null || !mounted) return;
-
-    if (option == TaskCopyOption.copyToClipboard) {
-      final clipboardText = buildTaskClipboardText(
-        title: task.title,
-        note: task.note,
-        subtasks: item.subtasks
-            .map((s) => (title: s.title, isCompleted: s.isCompleted))
-            .toList(),
-      );
-      await Clipboard.setData(ClipboardData(text: clipboardText));
-      HapticFeedback.lightImpact();
-      if (!mounted) return;
-      setState(() {
-        _inlineCopyNotice = l10n.copyClipboardSuccess(task.title);
-      });
-      return;
-    }
-
-    final forTomorrow = option == TaskCopyOption.duplicateTomorrow;
-    final now = DateTime.now();
-    final today = DateTime(now.year, now.month, now.day);
-    final targetDate = forTomorrow
-        ? today.add(const Duration(days: 1))
-        : (task.scheduledDate ?? today);
-    final newTitle = forTomorrow
-        ? task.title
-        : formatTaskCopyTitle(task.title, isFa: isFa);
-    final newTaskId = _uuid.v4();
-
-    DateTime? alarmDateTime;
-    int? startMinute = task.startMinuteOfDay;
-    if (task.alarmTime != null) {
-      alarmDateTime = DateTime(
-        targetDate.year,
-        targetDate.month,
-        targetDate.day,
-        task.alarmTime!.hour,
-        task.alarmTime!.minute,
-      );
-      startMinute = task.alarmTime!.hour * 60 + task.alarmTime!.minute;
-    }
-
-    final companion = TasksCompanion(
-      id: drift.Value(newTaskId),
-      title: drift.Value(newTitle),
-      note: drift.Value(task.note),
-      spaceId: drift.Value(task.spaceId),
-      priority: drift.Value(task.priority),
-      isPinnedTop3: drift.Value(task.isPinnedTop3),
-      isRoutine: drift.Value(task.repeatRule != 'none'),
-      isCompleted: const drift.Value(false),
-      scheduledDate: drift.Value(targetDate),
-      startMinuteOfDay: drift.Value(startMinute),
-      durationMinutes: drift.Value(task.durationMinutes),
-      alarmTime: drift.Value(alarmDateTime),
-      snoozeMinutes: drift.Value(task.snoozeMinutes),
-      repeatRule: drift.Value(task.repeatRule),
-      linkedToPomodoro: drift.Value(task.linkedToPomodoro),
-      localAttachmentPath: drift.Value(task.localAttachmentPath),
-    );
-
-    final subCompanions = List.generate(item.subtasks.length, (i) {
-      final s = item.subtasks[i];
-      return SubtasksCompanion.insert(
-        id: _uuid.v4(),
-        taskId: newTaskId,
-        title: s.title,
-        isCompleted: const drift.Value(false),
-        sortOrder: drift.Value(i),
-      );
-    });
-
+  Future<void> _rescheduleTask(
+    BuildContext context,
+    WidgetRef ref,
+    TaskWithDetails item,
+    DateTime targetDate,
+  ) async {
+    HapticFeedback.selectionClick();
     final db = ref.read(damchinDatabaseProvider);
     final alarms = ref.read(localAlarmServiceProvider);
-    final alarmsEnabled = ref.read(appSettingsProvider).localAlarmsEnabled;
+    final normalized = DateTime(targetDate.year, targetDate.month, targetDate.day);
+    final oldAlarm = item.task.alarmTime;
+    final updatedAlarm = oldAlarm == null
+        ? null
+        : DateTime(
+            normalized.year,
+            normalized.month,
+            normalized.day,
+            oldAlarm.hour,
+            oldAlarm.minute,
+          );
+    await db.rescheduleTaskDate(
+      taskId: item.task.id,
+      date: normalized,
+      alarmTime: updatedAlarm,
+    );
 
-    await db.upsertTaskWithSubtasks(companion, subCompanions);
-    if (alarmsEnabled && alarmDateTime != null) {
-      unawaited(
-        alarms.scheduleTaskAlarm(
-          taskId: newTaskId,
-          title: newTitle,
-          body: task.note,
-          alarmTime: alarmDateTime,
-          repeatRule: task.repeatRule,
-          isPersian: isFa,
-        ),
+    if (updatedAlarm != null &&
+        !item.task.isCompleted &&
+        ref.read(appSettingsProvider).localAlarmsEnabled) {
+      final isFa = ref.read(appSettingsProvider).locale.languageCode == 'fa';
+      await alarms.scheduleTaskAlarm(
+        taskId: item.task.id,
+        title: item.task.title,
+        body: item.task.note,
+        alarmTime: updatedAlarm,
+        snoozeMinutes: item.task.snoozeMinutes,
+        repeatRule: item.task.repeatRule,
+        isPersian: isFa,
       );
     }
 
-    HapticFeedback.mediumImpact();
-    if (!mounted) return;
-
-    final saveResult = DamchinTaskSaveResult(
-      taskId: newTaskId,
-      title: newTitle,
-      scheduledDate: targetDate,
-      startMinuteOfDay: startMinute,
-      spaceId: task.spaceId,
-      isNew: true,
-      isDuplicate: true,
-      isForTomorrow: forTomorrow,
-    );
-
-    ref.read(recentlySavedTaskProvider.notifier).notifySaved(saveResult);
-    final messenger = ScaffoldMessenger.maybeOf(context);
-    final nav = Navigator.of(context);
-    nav.pop();
-    showDamchinTaskFeedbackSnackBar(
-      nav.context,
-      result: saveResult,
-      messenger: messenger,
-    );
+    if (context.mounted) {
+      Navigator.of(context).pop();
+      ref.read(todayHorizonProvider.notifier).selectDate(normalized);
+    }
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final tokens = context.damchinTokens;
     final isFa = Localizations.localeOf(context).languageCode == 'fa';
 
     final allTasks = ref.watch(allActiveTasksProvider).valueOrNull;
-    TaskWithDetails? current = widget.initialItem;
+    TaskWithDetails? current = initialItem;
     if (allTasks != null) {
       for (final t in allTasks) {
-        if (t.task.id == widget.taskId) {
+        if (t.task.id == taskId) {
           current = t;
           break;
         }
@@ -324,19 +234,6 @@ class _DamchinTaskDetailDialogState
                             ),
                             const SizedBox(width: 8),
                             DamchinCircleIconButton(
-                              key: const ValueKey('task_detail_copy_btn'),
-                              size: 36,
-                              isDarkGlass: false,
-                              tooltip: l10n.copyTaskTooltip,
-                              onTap: () => _handleCopyAction(item),
-                              icon: const Icon(
-                                Icons.content_copy_rounded,
-                                size: 17,
-                                color: DamchinColors.violetMid,
-                              ),
-                            ),
-                            const SizedBox(width: 6),
-                            DamchinCircleIconButton(
                               size: 36,
                               isDarkGlass: false,
                               onTap: () => Navigator.of(context).pop(),
@@ -348,40 +245,6 @@ class _DamchinTaskDetailDialogState
                             ),
                           ],
                         ),
-                        if (_inlineCopyNotice != null) ...[
-                          const SizedBox(height: 10),
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 12,
-                              vertical: 8,
-                            ),
-                            decoration: BoxDecoration(
-                              color: tokens.doneBadgeBg,
-                              borderRadius: BorderRadius.circular(DamchinRadius.md),
-                            ),
-                            child: Row(
-                              children: [
-                                Icon(
-                                  Icons.assignment_turned_in_rounded,
-                                  size: 16,
-                                  color: tokens.doneBadgeText,
-                                ),
-                                const SizedBox(width: 8),
-                                Expanded(
-                                  child: Text(
-                                    _inlineCopyNotice!,
-                                    maxLines: 2,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: context.textTheme.labelSmall?.copyWith(
-                                      color: tokens.doneBadgeText,
-                                      fontWeight: FontWeight.w700,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
                         const SizedBox(height: 14),
                         Row(
                           crossAxisAlignment: CrossAxisAlignment.start,
@@ -674,6 +537,101 @@ class _DamchinTaskDetailDialogState
                               ),
                           ],
                         ),
+                        if (!task.isCompleted) ...[
+                          const SizedBox(height: 14),
+                          Text(
+                            l10n.quickMoveLabel,
+                            style: context.textTheme.labelMedium?.copyWith(
+                              color: tokens.lightZoneTextSecondary,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          Wrap(
+                            spacing: 8,
+                            runSpacing: 8,
+                            children: () {
+                              final now = DateTime.now();
+                              final today =
+                                  DateTime(now.year, now.month, now.day);
+                              final tomorrow =
+                                  DateTime(today.year, today.month, today.day + 1);
+                              final sched = task.scheduledDate == null
+                                  ? null
+                                  : DateTime(
+                                      task.scheduledDate!.year,
+                                      task.scheduledDate!.month,
+                                      task.scheduledDate!.day,
+                                    );
+                              final isAlreadyToday = sched == today;
+                              final isAlreadyTomorrow = sched == tomorrow;
+                              return [
+                                if (!isAlreadyToday)
+                                  ActionChip(
+                                    avatar: const Icon(
+                                      Icons.today_rounded,
+                                      size: 16,
+                                      color: DamchinColors.violetMid,
+                                    ),
+                                    label: Text(l10n.moveToToday),
+                                    backgroundColor: tokens.recessedLightBg,
+                                    side: BorderSide(color: tokens.neoCardBorder),
+                                    onPressed: () => _rescheduleTask(
+                                      context,
+                                      ref,
+                                      item,
+                                      today,
+                                    ),
+                                  ),
+                                if (!isAlreadyTomorrow)
+                                  ActionChip(
+                                    avatar: const Icon(
+                                      Icons.next_plan_outlined,
+                                      size: 16,
+                                      color: DamchinColors.violetMid,
+                                    ),
+                                    label: Text(l10n.moveToTomorrow),
+                                    backgroundColor: tokens.recessedLightBg,
+                                    side: BorderSide(color: tokens.neoCardBorder),
+                                    onPressed: () => _rescheduleTask(
+                                      context,
+                                      ref,
+                                      item,
+                                      tomorrow,
+                                    ),
+                                  ),
+                                ActionChip(
+                                  avatar: const Icon(
+                                    Icons.date_range_rounded,
+                                    size: 16,
+                                    color: DamchinColors.violetMid,
+                                  ),
+                                  label: Text(l10n.scheduleAndAlarm),
+                                  backgroundColor: tokens.recessedLightBg,
+                                  side: BorderSide(color: tokens.neoCardBorder),
+                                  onPressed: () async {
+                                    final picked = await showDamchinDatePicker(
+                                      context: context,
+                                      initialDate: sched != null && !sched.isBefore(today)
+                                          ? sched
+                                          : tomorrow,
+                                      firstDate: today,
+                                      lastDate: today.add(const Duration(days: 365)),
+                                    );
+                                    if (picked != null && context.mounted) {
+                                      await _rescheduleTask(
+                                        context,
+                                        ref,
+                                        item,
+                                        picked,
+                                      );
+                                    }
+                                  },
+                                ),
+                              ];
+                            }(),
+                          ),
+                        ],
                       ],
                     ),
                   ),

@@ -134,6 +134,12 @@ class HabitWithLogs {
 
   bool isCompletedOn(DateTime date) =>
       completedDateKeys.contains(DamchinDatabase.toDateKey(date));
+
+  int currentStreak({DateTime? referenceDay}) =>
+      DamchinDatabase.calculateStreak(
+        completedDateKeys,
+        referenceDay: referenceDay,
+      );
 }
 
 @DriftDatabase(
@@ -350,8 +356,21 @@ class DamchinDatabase extends _$DamchinDatabase {
 
   Stream<List<FocusSession>> watchFocusSessionsSince(DateTime since) {
     return (select(focusSessions)
-          ..where((f) => f.completedAt.isBiggerOrEqualValue(since)))
+          ..where((f) => f.completedAt.isBiggerOrEqualValue(since))
+          ..orderBy([(f) => OrderingTerm.desc(f.completedAt)]))
         .watch();
+  }
+
+  Stream<List<FocusSession>> watchAllFocusSessions() {
+    return (select(focusSessions)
+          ..orderBy([(f) => OrderingTerm.desc(f.completedAt)]))
+        .watch();
+  }
+
+  Future<List<FocusSession>> getAllFocusSessions() {
+    return (select(focusSessions)
+          ..orderBy([(f) => OrderingTerm.desc(f.completedAt)]))
+        .get();
   }
 
   Future<void> upsertTaskWithSubtasks(
@@ -387,11 +406,26 @@ class DamchinDatabase extends _$DamchinDatabase {
     required String taskId,
     required DateTime date,
     required int startMinuteOfDay,
+    DateTime? alarmTime,
   }) async {
     await (update(tasks)..where((t) => t.id.equals(taskId))).write(
       TasksCompanion(
         scheduledDate: Value(DateTime(date.year, date.month, date.day)),
         startMinuteOfDay: Value(startMinuteOfDay),
+        alarmTime: alarmTime == null ? const Value.absent() : Value(alarmTime),
+      ),
+    );
+  }
+
+  Future<void> rescheduleTaskDate({
+    required String taskId,
+    required DateTime date,
+    DateTime? alarmTime,
+  }) async {
+    await (update(tasks)..where((t) => t.id.equals(taskId))).write(
+      TasksCompanion(
+        scheduledDate: Value(DateTime(date.year, date.month, date.day)),
+        alarmTime: alarmTime == null ? const Value.absent() : Value(alarmTime),
       ),
     );
   }
@@ -400,8 +434,36 @@ class DamchinDatabase extends _$DamchinDatabase {
     await (delete(tasks)..where((t) => t.id.equals(taskId))).go();
   }
 
+  static int calculateStreak(Set<String> keys, {DateTime? referenceDay}) {
+    if (keys.isEmpty) return 0;
+    final ref = referenceDay ?? DateTime.now();
+    final today = DateTime(ref.year, ref.month, ref.day);
+    final yesterday = DateTime(today.year, today.month, today.day - 1);
+
+    DateTime cursor;
+    if (keys.contains(toDateKey(today))) {
+      cursor = today;
+    } else if (keys.contains(toDateKey(yesterday))) {
+      cursor = yesterday;
+    } else {
+      return 0;
+    }
+
+    var streak = 0;
+    while (keys.contains(toDateKey(cursor))) {
+      streak++;
+      cursor = DateTime(cursor.year, cursor.month, cursor.day - 1);
+    }
+    return streak;
+  }
+
   Future<void> toggleHabitForDate(String habitId, DateTime date) async {
-    final key = toDateKey(date);
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final targetDay = DateTime(date.year, date.month, date.day);
+    if (targetDay.isAfter(today)) return;
+
+    final key = toDateKey(targetDay);
     final existing = await (select(habitLogs)
           ..where((l) => l.habitId.equals(habitId) & l.dateKey.equals(key)))
         .getSingleOrNull();
@@ -423,12 +485,7 @@ class DamchinDatabase extends _$DamchinDatabase {
             ..where((l) => l.habitId.equals(habitId)))
           .get();
       final keys = allLogs.map((e) => e.dateKey).toSet();
-      int streak = 0;
-      var cursor = DateTime.now();
-      while (keys.contains(toDateKey(cursor))) {
-        streak++;
-        cursor = cursor.subtract(const Duration(days: 1));
-      }
+      final streak = calculateStreak(keys, referenceDay: today);
       await (update(habits)..where((h) => h.id.equals(habitId)))
           .write(HabitsCompanion(streakDays: Value(streak)));
     });

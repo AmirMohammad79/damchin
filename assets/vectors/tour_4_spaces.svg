@@ -1,0 +1,80 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="360" height="240" viewBox="0 0 360 240" fill="none">
+  <defs>
+    <radialGradient id="t4_glow_e" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#10B981" stop-opacity="0.44"/>
+      <stop offset="60%" stop-color="#06B6D4" stop-opacity="0.14"/>
+      <stop offset="100%" stop-color="#121428" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="t4_card" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#293066" stop-opacity="0.96"/>
+      <stop offset="100%" stop-color="#171B3E" stop-opacity="0.98"/>
+    </linearGradient>
+    <linearGradient id="t4_emerald" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#34D399"/>
+      <stop offset="100%" stop-color="#059669"/>
+    </linearGradient>
+    <linearGradient id="t4_flame" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FDE047"/>
+      <stop offset="55%" stop-color="#FB923C"/>
+      <stop offset="100%" stop-color="#EF4444"/>
+    </linearGradient>
+  </defs>
+
+  <ellipse cx="180" cy="122" rx="146" ry="96" fill="url(#t4_glow_e)"/>
+
+  <!-- 4 Space Cards (2x2 Top) -->
+  <!-- Work -->
+  <rect x="44" y="28" width="128" height="46" rx="16" fill="url(#t4_card)" stroke="#A594FF" stroke-opacity="0.5" stroke-width="1.2"/>
+  <rect x="56" y="39" width="24" height="24" rx="8" fill="#7B74FF" fill-opacity="0.28"/>
+  <rect x="63" y="46" width="10" height="10" rx="3" fill="#A594FF"/>
+  <rect x="88" y="44" width="60" height="7" rx="3.5" fill="#FFFFFF" fill-opacity="0.9"/>
+  <rect x="88" y="56" width="38" height="5" rx="2.5" fill="#9EA3C7" fill-opacity="0.6"/>
+
+  <!-- Study -->
+  <rect x="188" y="28" width="128" height="46" rx="16" fill="url(#t4_card)" stroke="#22D3EE" stroke-opacity="0.5" stroke-width="1.2"/>
+  <rect x="200" y="39" width="24" height="24" rx="8" fill="#06B6D4" fill-opacity="0.28"/>
+  <circle cx="212" cy="51" r="5" fill="#22D3EE"/>
+  <rect x="232" y="44" width="56" height="7" rx="3.5" fill="#FFFFFF" fill-opacity="0.9"/>
+  <rect x="232" y="56" width="42" height="5" rx="2.5" fill="#67E8F9" fill-opacity="0.65"/>
+
+  <!-- Health -->
+  <rect x="44" y="84" width="128" height="46" rx="16" fill="url(#t4_card)" stroke="#34D399" stroke-opacity="0.5" stroke-width="1.2"/>
+  <rect x="56" y="95" width="24" height="24" rx="8" fill="#10B981" fill-opacity="0.28"/>
+  <path d="M68 113 L63 107.5 C61 105.5 62.5 102 65.5 102 C67 102 68 103 68 103 C68 103 69 102 70.5 102 C73.5 102 75 105.5 73 107.5 Z" fill="#34D399"/>
+  <rect x="88" y="100" width="54" height="7" rx="3.5" fill="#FFFFFF" fill-opacity="0.9"/>
+  <rect x="88" y="112" width="44" height="5" rx="2.5" fill="#6EE7B7" fill-opacity="0.65"/>
+
+  <!-- Personal -->
+  <rect x="188" y="84" width="128" height="46" rx="16" fill="url(#t4_card)" stroke="#FB923C" stroke-opacity="0.5" stroke-width="1.2"/>
+  <rect x="200" y="95" width="24" height="24" rx="8" fill="#FB923C" fill-opacity="0.28"/>
+  <circle cx="212" cy="107" r="5" fill="#FDBA74"/>
+  <rect x="232" y="100" width="60" height="7" rx="3.5" fill="#FFFFFF" fill-opacity="0.9"/>
+  <rect x="232" y="112" width="36" height="5" rx="2.5" fill="#FDBA74" fill-opacity="0.65"/>
+
+  <!-- Habit 7-Day Streak Card (Bottom Wide) -->
+  <rect x="44" y="146" width="272" height="72" rx="20" fill="#080A19" fill-opacity="0.4" transform="translate(0 5)"/>
+  <rect x="44" y="144" width="272" height="72" rx="20" fill="url(#t4_card)" stroke="#34D399" stroke-opacity="0.45" stroke-width="1.4"/>
+
+  <!-- Flame Streak Pill -->
+  <path d="M68 162 C73 166, 75 171, 72 176 C70 179, 65 179, 63 175 C61 171, 64 166, 68 162 Z" fill="url(#t4_flame)"/>
+  <rect x="82" y="164" width="94" height="7" rx="3.5" fill="#FFFFFF" fill-opacity="0.9"/>
+
+  <!-- 7 Day Check Circles -->
+  <g>
+    <circle cx="70" cy="194" r="11" fill="url(#t4_emerald)"/>
+    <path d="M65.5 194 L68.5 197 L74.5 191" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="106" cy="194" r="11" fill="url(#t4_emerald)"/>
+    <path d="M101.5 194 L104.5 197 L110.5 191" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="142" cy="194" r="11" fill="url(#t4_emerald)"/>
+    <path d="M137.5 194 L140.5 197 L146.5 191" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="178" cy="194" r="11" fill="url(#t4_emerald)"/>
+    <path d="M173.5 194 L176.5 197 L182.5 191" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="214" cy="194" r="11" fill="url(#t4_emerald)"/>
+    <path d="M209.5 194 L212.5 197 L218.5 191" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <!-- Today pulsing ring -->
+    <circle cx="250" cy="194" r="11" fill="#10B981" fill-opacity="0.22" stroke="#34D399" stroke-width="2"/>
+    <circle cx="250" cy="194" r="4" fill="#34D399"/>
+    <!-- Future disabled -->
+    <circle cx="286" cy="194" r="11" fill="#121428" fill-opacity="0.65" stroke="#FFFFFF" stroke-opacity="0.18" stroke-width="1.2"/>
+  </g>
+</svg>

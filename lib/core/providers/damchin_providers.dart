@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../database/damchin_database.dart';
 import '../services/biometric_auth_service.dart';
 import '../services/focus_audio_service.dart';
+import '../services/history_pdf_service.dart';
 import '../services/local_alarm_service.dart';
 import '../services/local_backup_service.dart';
 
@@ -27,6 +28,10 @@ final focusAudioServiceProvider = Provider<FocusAudioService>((ref) {
 
 final localBackupServiceProvider = Provider<LocalBackupService>((ref) {
   return LocalBackupService(ref.watch(damchinDatabaseProvider));
+});
+
+final historyPdfServiceProvider = Provider<HistoryPdfService>((ref) {
+  return HistoryPdfService(ref.watch(damchinDatabaseProvider));
 });
 
 final allActiveTasksProvider = StreamProvider<List<TaskWithDetails>>((ref) {
@@ -99,6 +104,10 @@ final weeklyFocusSessionsProvider = StreamProvider<List<FocusSession>>((ref) {
   return ref.watch(damchinDatabaseProvider).watchFocusSessionsSince(startOfDay);
 });
 
+final allFocusSessionsProvider = StreamProvider<List<FocusSession>>((ref) {
+  return ref.watch(damchinDatabaseProvider).watchAllFocusSessions();
+});
+
 class DailyActivityPoint {
   final DateTime date;
   final int completedTasks;
@@ -129,6 +138,11 @@ class LocalVaultStats {
   final Map<String, int> completedCountBySpaceId;
   final Map<String, int> totalCountBySpaceId;
   final List<TaskWithDetails> recentCompletedTasks;
+  final List<TaskWithDetails> last7DaysCompletedTasks;
+  final List<TaskWithDetails> allCompletedTasks;
+  final int morningCompletedCount;
+  final int afternoonCompletedCount;
+  final int eveningCompletedCount;
 
   const LocalVaultStats({
     required this.weeklyCompletionRate,
@@ -144,6 +158,11 @@ class LocalVaultStats {
     required this.completedCountBySpaceId,
     required this.totalCountBySpaceId,
     required this.recentCompletedTasks,
+    required this.last7DaysCompletedTasks,
+    required this.allCompletedTasks,
+    required this.morningCompletedCount,
+    required this.afternoonCompletedCount,
+    required this.eveningCompletedCount,
   });
 
   List<int> get dailyCompletedCounts =>
@@ -155,6 +174,8 @@ final localVaultStatsProvider = Provider<LocalVaultStats>((ref) {
   final habits = ref.watch(habitsWithLogsProvider).valueOrNull ?? const [];
   final sessions = ref.watch(weeklyFocusSessionsProvider).valueOrNull ?? const [];
   final today = ref.watch(currentDayProvider);
+  final sevenDaysStart = DateTime(today.year, today.month, today.day)
+      .subtract(const Duration(days: 6));
 
   final totalCount = tasks.length;
   final doneCount = tasks.where((t) => t.task.isCompleted).length;
@@ -167,6 +188,10 @@ final localVaultStatsProvider = Provider<LocalVaultStats>((ref) {
   final tasksByDayKey = <String, int>{};
   final focusByDayKey = <String, int>{};
   final completedTasks = <TaskWithDetails>[];
+  final last7DaysCompleted = <TaskWithDetails>[];
+  int morningCompleted = 0;
+  int afternoonCompleted = 0;
+  int eveningCompleted = 0;
 
   for (final item in tasks) {
     final t = item.task;
@@ -181,8 +206,23 @@ final localVaultStatsProvider = Provider<LocalVaultStats>((ref) {
       completedTasks.add(item);
       bySpaceCompleted.update(item.space.id, (v) => v + 1, ifAbsent: () => 1);
       final doneDate = t.completedAt ?? t.scheduledDate ?? t.createdAt;
+      final doneDay = DateTime(doneDate.year, doneDate.month, doneDate.day);
       final key = DamchinDatabase.toDateKey(doneDate);
       tasksByDayKey.update(key, (v) => v + 1, ifAbsent: () => 1);
+      if (!doneDay.isBefore(sevenDaysStart)) {
+        last7DaysCompleted.add(item);
+      }
+
+      final minuteOfDay = t.completedAt != null
+          ? (t.completedAt!.hour * 60 + t.completedAt!.minute)
+          : (t.startMinuteOfDay ?? 9 * 60);
+      if (minuteOfDay < 12 * 60) {
+        morningCompleted++;
+      } else if (minuteOfDay < 17 * 60) {
+        afternoonCompleted++;
+      } else {
+        eveningCompleted++;
+      }
     }
   }
 
@@ -198,16 +238,20 @@ final localVaultStatsProvider = Provider<LocalVaultStats>((ref) {
     }
   }
 
-  completedTasks.sort((a, b) {
-    final aTime = a.task.completedAt ?? a.task.createdAt;
-    final bTime = b.task.completedAt ?? b.task.createdAt;
+  int sortCompletedDesc(TaskWithDetails a, TaskWithDetails b) {
+    final aTime = a.task.completedAt ?? a.task.scheduledDate ?? a.task.createdAt;
+    final bTime = b.task.completedAt ?? b.task.scheduledDate ?? b.task.createdAt;
     return bTime.compareTo(aTime);
-  });
+  }
+
+  completedTasks.sort(sortCompletedDesc);
+  last7DaysCompleted.sort(sortCompletedDesc);
 
   int bestStreak = 0;
   for (final h in habits) {
-    if (h.habit.streakDays > bestStreak) {
-      bestStreak = h.habit.streakDays;
+    final streak = h.currentStreak(referenceDay: today);
+    if (streak > bestStreak) {
+      bestStreak = streak;
     }
   }
 
@@ -259,6 +303,11 @@ final localVaultStatsProvider = Provider<LocalVaultStats>((ref) {
     completedCountBySpaceId: bySpaceCompleted,
     totalCountBySpaceId: bySpaceTotal,
     recentCompletedTasks: completedTasks.take(15).toList(growable: false),
+    last7DaysCompletedTasks: List.unmodifiable(last7DaysCompleted),
+    allCompletedTasks: List.unmodifiable(completedTasks),
+    morningCompletedCount: morningCompleted,
+    afternoonCompletedCount: afternoonCompleted,
+    eveningCompletedCount: eveningCompleted,
   );
 });
 

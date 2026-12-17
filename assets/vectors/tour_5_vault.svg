@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="360" height="240" viewBox="0 0 360 240" fill="none">
+  <defs>
+    <radialGradient id="t5_glow_v" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#A594FF" stop-opacity="0.46"/>
+      <stop offset="60%" stop-color="#5E60CE" stop-opacity="0.16"/>
+      <stop offset="100%" stop-color="#121428" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="t5_card" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#2B3066" stop-opacity="0.96"/>
+      <stop offset="100%" stop-color="#161A3B" stop-opacity="0.98"/>
+    </linearGradient>
+    <linearGradient id="t5_bar" x1="0%" y1="100%" x2="0%" y2="0%">
+      <stop offset="0%" stop-color="#5E60CE"/>
+      <stop offset="100%" stop-color="#A594FF"/>
+    </linearGradient>
+    <linearGradient id="t5_emerald" x1="0%" y1="100%" x2="0%" y2="0%">
+      <stop offset="0%" stop-color="#059669"/>
+      <stop offset="100%" stop-color="#34D399"/>
+    </linearGradient>
+    <linearGradient id="t5_coral" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FB7185"/>
+      <stop offset="100%" stop-color="#E11D48"/>
+    </linearGradient>
+  </defs>
+
+  <ellipse cx="178" cy="120" rx="146" ry="96" fill="url(#t5_glow_v)"/>
+
+  <!-- Main Analytics Dashboard Board -->
+  <rect x="44" y="38" width="218" height="164" rx="22" fill="#080A19" fill-opacity="0.4" transform="translate(0 6)"/>
+  <rect x="44" y="36" width="218" height="164" rx="22" fill="url(#t5_card)" stroke="#A594FF" stroke-opacity="0.38" stroke-width="1.4"/>
+
+  <!-- Top Header Strip inside board -->
+  <rect x="62" y="54" width="90" height="8" rx="4" fill="#FFFFFF" fill-opacity="0.9"/>
+  <rect x="62" y="67" width="56" height="5" rx="2.5" fill="#9EA3C7" fill-opacity="0.6"/>
+  <circle cx="236" cy="60" r="10" fill="#10B981" fill-opacity="0.22" stroke="#34D399" stroke-opacity="0.6"/>
+  <path d="M232 60 L235 63 L241 57" stroke="#34D399" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <!-- Bar Chart Columns -->
+  <line x1="62" y1="168" x2="244" y2="168" stroke="#FFFFFF" stroke-opacity="0.14" stroke-width="1"/>
+  <rect x="68" y="128" width="16" height="40" rx="6" fill="url(#t5_bar)" fill-opacity="0.65"/>
+  <rect x="94" y="108" width="16" height="60" rx="6" fill="url(#t5_bar)"/>
+  <rect x="120" y="120" width="16" height="48" rx="6" fill="url(#t5_bar)" fill-opacity="0.78"/>
+  <rect x="146" y="94" width="16" height="74" rx="6" fill="url(#t5_emerald)"/>
+  <rect x="172" y="114" width="16" height="54" rx="6" fill="url(#t5_bar)"/>
+  <rect x="198" y="88" width="16" height="80" rx="6" fill="url(#t5_emerald)"/>
+  <rect x="224" y="104" width="16" height="64" rx="6" fill="#22D3EE"/>
+
+  <!-- Trend Line Overlay -->
+  <path d="M76 122 L102 102 L128 114 L154 88 L180 106 L206 82 L232 96" stroke="#FDE047" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="206" cy="82" r="4" fill="#FDE047" stroke="#121428" stroke-width="1.5"/>
+
+  <!-- Floating PDF Badge Card (Top Right) -->
+  <rect x="234" y="48" width="88" height="64" rx="18" fill="#080A19" fill-opacity="0.42" transform="translate(0 5)"/>
+  <rect x="234" y="46" width="88" height="64" rx="18" fill="url(#t5_card)" stroke="#FB7185" stroke-opacity="0.6" stroke-width="1.3"/>
+  <rect x="248" y="58" width="38" height="18" rx="6" fill="url(#t5_coral)"/>
+  <rect x="255" y="65" width="24" height="4" rx="2" fill="#FFFFFF"/>
+  <rect x="248" y="84" width="58" height="6" rx="3" fill="#FFFFFF" fill-opacity="0.85"/>
+  <rect x="248" y="95" width="42" height="4" rx="2" fill="#9EA3C7" fill-opacity="0.6"/>
+
+  <!-- Floating Biometric & PIN Lock Card (Bottom Right) -->
+  <rect x="228" y="128" width="96" height="78" rx="20" fill="#080A19" fill-opacity="0.42" transform="translate(0 5)"/>
+  <rect x="228" y="126" width="96" height="78" rx="20" fill="url(#t5_card)" stroke="#34D399" stroke-opacity="0.6" stroke-width="1.4"/>
+  <!-- Shield + Fingerprint arcs -->
+  <circle cx="276" cy="158" r="18" fill="#10B981" fill-opacity="0.18" stroke="#34D399" stroke-opacity="0.55"/>
+  <path d="M268 158 C268 152, 272 148, 276 148 C280 148, 284 152, 284 158" stroke="#34D399" stroke-width="1.8" stroke-linecap="round"/>
+  <path d="M271 160 C271 155, 273.5 152, 276 152 C278.5 152, 281 155, 281 160 C281 164, 278 167, 276 167" stroke="#6EE7B7" stroke-width="1.8" stroke-linecap="round"/>
+  <circle cx="276" cy="159" r="2" fill="#FFFFFF"/>
+  <!-- 4 PIN Dots -->
+  <circle cx="258" cy="188" r="3.5" fill="#A594FF"/>
+  <circle cx="270" cy="188" r="3.5" fill="#A594FF"/>
+  <circle cx="282" cy="188" r="3.5" fill="#A594FF"/>
+  <circle cx="294" cy="188" r="3.5" fill="#34D399"/>
+</svg>

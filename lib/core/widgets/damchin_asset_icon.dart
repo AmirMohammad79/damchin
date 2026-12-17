@@ -8,6 +8,8 @@ abstract final class DamchinAssets {
   static const String sCurveLightTop = '$_base/02_s_curve_light_top.svg';
   static const String progressRing3d = '$_base/03_progress_ring_3d.svg';
   static const String brandVaultLogo = '$_base/04_brand_vault_logo.svg';
+  static const String appLogoTransparent = 'assets/icon/damchin_logo_transparent.png';
+  static const String appIcon = 'assets/icon/app_icon.png';
   static const String plusOrbGlyph = '$_base/05_plus_orb_glyph.svg';
 
   static const String spaceInbox = '$_base/06_space_inbox.svg';
@@ -39,6 +41,12 @@ abstract final class DamchinAssets {
   static const String onboarding3Spaces = '$_base/onboarding_3_spaces.svg';
   static const String onboarding4Vault = '$_base/onboarding_4_vault.svg';
 
+  static const String tour1Today = '$_base/tour_1_today.svg';
+  static const String tour2Calendar = '$_base/tour_2_calendar.svg';
+  static const String tour3Focus = '$_base/tour_3_focus.svg';
+  static const String tour4Spaces = '$_base/tour_4_spaces.svg';
+  static const String tour5Vault = '$_base/tour_5_vault.svg';
+
   static const List<String> _precacheList = [
     brandVaultLogo,
     navToday,
@@ -64,6 +72,11 @@ abstract final class DamchinAssets {
     onboarding2Focus,
     onboarding3Spaces,
     onboarding4Vault,
+    tour1Today,
+    tour2Calendar,
+    tour3Focus,
+    tour4Spaces,
+    tour5Vault,
   ];
 
   static bool _precached = false;
@@ -106,6 +119,33 @@ class DamchinVectorIcon extends StatelessWidget {
       colorFilter: color != null
           ? ColorFilter.mode(color!, BlendMode.srcIn)
           : null,
+    );
+  }
+}
+
+class DamchinAppLogo extends StatelessWidget {
+  final double size;
+  final String? semanticsLabel;
+
+  const DamchinAppLogo({
+    super.key,
+    this.size = 26,
+    this.semanticsLabel,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final decodedSize = (size * 3).round().clamp(48, 512);
+    return Image.asset(
+      DamchinAssets.appLogoTransparent,
+      width: size,
+      height: size,
+      cacheWidth: decodedSize,
+      cacheHeight: decodedSize,
+      fit: BoxFit.contain,
+      filterQuality: FilterQuality.high,
+      isAntiAlias: true,
+      semanticLabel: semanticsLabel,
     );
   }
 }

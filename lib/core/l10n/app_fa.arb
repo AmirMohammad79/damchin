@@ -137,7 +137,6 @@
   "spaceCategoryLabel": "فضا و دسته‌بندی",
   "pinToTopThree": "سنجاق به ۳ اولویت",
   "linkToPomodoro": "اتصال به پومودورو",
-  "localAttachment": "پیوست فایل",
   "saveOnDevice": "ذخیره کار",
   "calendarMonthView": "ماه",
   "calendarWeekView": "هفته",
@@ -294,10 +293,13 @@
   "biometricUnlockSubtitle": "در کنار پین برای باز کردن سریع‌تر",
   "changePinTitle": "تنظیم یا تغییر پین ۴ رقمی",
   "changePinSubtitle": "رمز جایگزین برای مواقع عدم کارکرد اثر انگشت",
-  "lockSessionTitle": "مدت اعتبار نشست قفل",
-  "lockSessionPerLaunch": "هر سشن (یک‌بار)",
+  "lockSessionTitle": "زمان قفل شدن مجدد برنامه",
+  "lockSessionPerLaunch": "با بستن کامل",
   "lockSessionFiveMin": "بعد از ۵ دقیقه",
-  "lockSessionImmediate": "بلافاصله",
+  "lockSessionImmediate": "با هر خروج",
+  "lockTimingDescPerLaunch": "تا وقتی برنامه باز بماند نیازی به رمز نیست؛ با بستن کامل و ورود مجدد قفل می‌شود.",
+  "lockTimingDescFiveMin": "اگر بیشتر از ۵ دقیقه از برنامه خارج بمانید، در ورود بعدی دوباره قفل می‌شود.",
+  "lockTimingDescImmediate": "به محض خروج از برنامه، هنگام بازگشت بلافاصله قفل می‌شود.",
   "onboardingSkip": "رد کردن",
   "onboardingCtaFirst": "بزن بریم",
   "onboardingNext": "ادامه",
@@ -321,22 +323,6 @@
   "onboardingQuickTheme": "ظاهر",
   "onboardingThemeLight": "روشن دوگانه",
   "onboardingThemeDark": "تاریک نیمه‌شب",
-  "copyTaskTooltip": "کپی و تکثیر کار",
-  "copySheetTitle": "کپی و تکثیر کار",
-  "copyDuplicateSameDayTitle": "ساخت نسخه جدید در همین روز",
-  "copyDuplicateSameDaySubtitle": "کار و زیرکارها با وضعیت فعال تکثیر می‌شوند",
-  "copyDuplicateTomorrowTitle": "کپی برای برنامه فردا",
-  "copyDuplicateTomorrowSubtitle": "ساخت نسخه تازه برای روز بعد با حفظ جزئیات",
-  "copyClipboardTitle": "کپی متن کار در کلیپ‌بورد",
-  "copyClipboardSubtitle": "کپی عنوان، توضیحات و لیست زیرکارها برای ارسال یا یادداشت",
-  "copyClipboardSuccess": "متن کار «{title}» در کلیپ‌بورد کپی شد",
-  "@copyClipboardSuccess": {
-    "placeholders": {
-      "title": {
-        "type": "String"
-      }
-    }
-  },
   "permissionsDialogTitle": "دسترسی‌های مورد نیاز دم‌چین",
   "permissionsDialogSubtitle": "برای اینکه یادآورها دقیق و بدون تاخیر به دستتان برسند، هر دسترسی به این دلیل لازم است:",
   "permNotificationsTitle": "ارسال اعلان یادآورها",
@@ -349,5 +335,150 @@
   "permissionsAllowCta": "تایید و فعال‌سازی",
   "permissionsNotNow": "فعلاً نه",
   "permManageSettingTitle": "مجوزهای اعلان و زمان‌بندی",
-  "permManageSettingSubtitle": "مشاهده دلیل و فعال‌سازی دسترسی‌های مورد نیاز"
+  "permManageSettingSubtitle": "مشاهده دلیل و فعال‌سازی دسترسی‌های مورد نیاز",
+  "tomorrowLabel": "فردا",
+  "dayAfterTomorrowLabel": "پس‌فردا",
+  "upcomingTabLabel": "آینده",
+  "upcomingHeaderTitle": "برنامه روزهای آینده",
+  "upcomingDaysOverviewSummary": "{tasks} کار در {days} روز پیش‌رو",
+  "@upcomingDaysOverviewSummary": {
+    "placeholders": {
+      "tasks": {
+        "type": "String"
+      },
+      "days": {
+        "type": "String"
+      }
+    }
+  },
+  "dayPlannedDuration": "{hours} ساعت و {minutes} دقیقه برنامه‌ریزی",
+  "@dayPlannedDuration": {
+    "placeholders": {
+      "hours": {
+        "type": "String"
+      },
+      "minutes": {
+        "type": "String"
+      }
+    }
+  },
+  "topPrioritiesForDay": "اولویت‌های {day}",
+  "@topPrioritiesForDay": {
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "topUpcomingPriorities": "مهم‌ترین کارهای پیش‌رو",
+  "backToToday": "امروز",
+  "emptyDayTitle": "برنامه‌ای برای این روز ثبت نشده است",
+  "emptyUpcomingTitle": "هنوز کاری برای روزهای آینده ثبت نشده است",
+  "addForThisDay": "افزودن کار برای این روز",
+  "overdueBadge": "معوق",
+  "moveToToday": "انتقال به امروز",
+  "moveToTomorrow": "انتقال به فردا",
+  "quickMoveLabel": "جابه‌جایی سریع روز",
+  "inDaysCount": "{days} روز دیگر",
+  "@inDaysCount": {
+    "placeholders": {
+      "days": {
+        "type": "String"
+      }
+    }
+  },
+  "statsLast7DaysBadge": "۷ روز گذشته",
+  "statsAll7DaysChip": "همه ۷ روز",
+  "statsYesterdayLabel": "دیروز",
+  "statsNoCompleted7Days": "در ۷ روز گذشته کار تکمیل‌شده‌ای ثبت نشده است.",
+  "statsTotalRecordedArchive": "کل سوابق ثبت‌شده: {count} کار انجام‌شده",
+  "@statsTotalRecordedArchive": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "statsDownloadPdfCta": "دانلود PDF گزارش و تحلیل",
+  "statsDownloadPdfSubtitle": "شامل کل سوابق ثبت‌شده و نمودارهای تحلیل رفتار",
+  "statsDownloadPdfTooltip": "دانلود فایل PDF سوابق",
+  "statsPdfGenerating": "در حال آماده‌سازی PDF...",
+  "statsPdfSavedSuccess": "گزارش PDF سوابق با موفقیت ذخیره شد",
+  "statsPdfShareAction": "اشتراک / باز کردن",
+  "focusPomodoroSubtitle": "مدیریت زمان با تکنیک پومودورو",
+  "pomodoroGuideTooltip": "آشنایی با تکنیک پومودورو",
+  "pomodoroIntroBadge": "چرا پومودورو؟",
+  "pomodoroIntroTitle": "معرفی کوتاه تکنیک پومودورو",
+  "pomodoroIntroDesc": "در این روش، کار را به بازه‌های تمرکز ۲۵ دقیقه‌ای و استراحت‌های ۵ دقیقه‌ای تقسیم می‌کنید تا ذهن با انرژی بالا و بدون حواس‌پرتی پیش برود.",
+  "pomodoroBenefit1Title": "شروع راحت بدون اهمال‌کاری",
+  "pomodoroBenefit1Desc": "شروع یک بازه کوتاه ۲۵ دقیقه‌ای برای ذهن ساده و کم‌استرس است.",
+  "pomodoroBenefit2Title": "تمرکز عمیق و بدون وقفه",
+  "pomodoroBenefit2Desc": "زمان مشخص کمک می‌کند اعلان‌ها و کارهای حاشیه‌ای را کنار بگذارید.",
+  "pomodoroBenefit3Title": "جلوگیری از خستگی ذهنی",
+  "pomodoroBenefit3Desc": "استراحت‌های کوتاه منظم، کیفیت و راندمان ذهن را در طول روز حفظ می‌کند.",
+  "pomodoroStep1": "۱. انتخاب کار",
+  "pomodoroStep2": "۲. تمرکز ۲۵ د",
+  "pomodoroStep3": "۳. استراحت ۵ د",
+  "lockUnlockPreferenceTitle": "روش ورود در صفحه قفل",
+  "lockUnlockChooseOnScreen": "انتخاب آزاد (پین یا اثر انگشت)",
+  "lockUnlockAutoBiometric": "شروع خودکار اثر انگشت",
+  "tourReplayTitle": "آشنایی سریع با بخش‌های برنامه",
+  "tourSkip": "رد کردن",
+  "tourPrev": "قبلی",
+  "tourNext": "بعدی",
+  "tourFinish": "شروع کنیم!",
+  "tourStepBadge": "قدم {current} از {total}",
+  "@tourStepBadge": {
+    "placeholders": {
+      "current": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "tour1Title": "روزت رو با آرامش و تمرکز بچین",
+  "tour1Desc": "توی صفحه اصلی فقط کارهای امروزت نیستن؛ با نوار بالا خیلی راحت بین امروز، فردا و روزهای آینده جابه‌جا می‌شی تا هیچ کاری غافلگیرت نکنه.",
+  "tour1Goal": "چطور استفاده کنم؟ روی هر کار بزن تا پنجره‌ش باز شه و زیرکارهاش رو تیک بزنی؛ با دکمه + پایین صفحه هم فوری کار جدید بساز.",
+  "tour2Title": "به هر ساعت روزت یه نقش مشخص بده",
+  "tour2Desc": "نوشتن لیست کارها کافیه نیست! این‌جا می‌تونی توی نمای هفته یا ماه برنامه‌ت رو ببینی و برای هر کار یه ساعت مشخص کنار بذاری.",
+  "tour2Goal": "چطور استفاده کنم؟ روی کارهای بی‌ساعت پایین صفحه بزن و مستقیم بندازشون روی ساعت خالیِ روزت.",
+  "tour3Title": "تایمر رو بزن و غرقِ کارت شو",
+  "tour3Desc": "کارهای مهمت رو به تایمر پومودورو وصل کن، موسیقی ملایم آرامش‌بخش رو روشن بذار و با استراحت‌های کوتاه منظم، بدون خستگی پیش برو.",
+  "tour3Goal": "چطور استفاده کنم؟ زیر تایمر می‌تونی سوابق ۱، ۳ یا ۷ روز اخیرت رو فیلتر کنی و هر وقت خواستی گزارش PDF تمرکز بگیری.",
+  "tour4Title": "زندگی‌ت رو مرتب کن، عادت بساز",
+  "tour4Desc": "کار، درس، ورزش و برنامه‌های شخصی رو توی فضاهای جداگانه نگه دار و تیک عادت‌های روزانه‌ت رو بزن تا زنجیره موفقیتت همیشه زنده بمونه.",
+  "tour4Goal": "چطور استفاده کنم؟ روی دایره‌های ۷ روزه هر عادت بزن؛ حتی اگه امروز هنوز تیک نزدی، زنجیره دیروزت تا آخر امشب محفوظ می‌مونه!",
+  "tour5Title": "رشدت رو ببین، خیالت راحت باشه",
+  "tour5Desc": "از آیکون نمودار بالای صفحه، روند پیشرفت ۷ روزه و کارهای انجام‌شده‌ت رو تحلیل کن و خروجی PDF شکیل بگیر؛ همه چیز کاملاً آفلاین فقط روی گوشی خودته.",
+  "tour5Goal": "چطور استفاده کنم؟ از صفحه تنظیمات می‌تونی قفل پین و اثر انگشت بذاری و هر زمان از اطلاعاتت فایل پشتیبان محلی بگیری.",
+  "focusHistoryTitle": "سوابق تمرکز ۷ روز اخیر",
+  "focusHistoryRange1d": "روز گذشته",
+  "focusHistoryRange3d": "۳ روز گذشته",
+  "focusHistoryRange7d": "هفته گذشته",
+  "focusHistoryEmpty": "در این بازه هنوز جلسه تمرکزی ثبت نشده است.",
+  "focusHistorySessionsCount": "{count} جلسه",
+  "@focusHistorySessionsCount": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "focusHistoryAllTimeSummary": "آرشیو کل پومودورو: {days} روز فعال • {sessions} جلسه",
+  "@focusHistoryAllTimeSummary": {
+    "placeholders": {
+      "days": {
+        "type": "String"
+      },
+      "sessions": {
+        "type": "String"
+      }
+    }
+  },
+  "focusDownloadPdfCta": "دانلود گزارش PDF تمرکز",
+  "focusDownloadPdfSubtitle": "تحلیل کامل تمام روزهای تمرکز همراه با نمودارهای آماری",
+  "focusPdfSavedSuccess": "گزارش تحلیلی تمرکز (PDF) با موفقیت ذخیره شد",
+  "focusFreeSessionTitle": "جلسه تمرکز پومودورو"
 }

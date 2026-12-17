@@ -3,12 +3,17 @@ import 'package:just_audio/just_audio.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
 
 class FocusAudioService {
-  FocusAudioService({AudioPlayer Function()? playerFactory})
-      : _playerFactory = playerFactory ?? AudioPlayer.new;
+  FocusAudioService({
+    AudioPlayer Function()? playerFactory,
+    Future<void> Function(bool enable)? wakelockToggle,
+  })  : _playerFactory = playerFactory ?? AudioPlayer.new,
+        _wakelockToggle =
+            wakelockToggle ?? ((enable) => WakelockPlus.toggle(enable: enable));
 
   static const String ambientAssetPath = 'assets/audio/calm_ambient.wav';
 
   final AudioPlayer Function() _playerFactory;
+  final Future<void> Function(bool enable) _wakelockToggle;
   AudioPlayer? _player;
   bool _isRainPlaying = false;
   bool _desiredPlaying = false;
@@ -16,8 +21,12 @@ class FocusAudioService {
   Future<void>? _loadFuture;
   int _opSeq = 0;
   bool _isWakelockEnabled = false;
+  bool _desiredWakelock = false;
+  int _wakelockSeq = 0;
+  Future<void>? _wakelockPending;
 
   bool get isRainPlaying => _isRainPlaying;
+  bool get isWakelockEnabled => _isWakelockEnabled;
 
   AudioPlayer _ensurePlayer() => _player ??= _playerFactory();
 
@@ -68,20 +77,44 @@ class FocusAudioService {
   }
 
   Future<void> setKeepScreenAwake(bool enabled) async {
-    if (enabled == _isWakelockEnabled) return;
-    try {
-      await WakelockPlus.toggle(enable: enabled);
-      _isWakelockEnabled = enabled;
-    } catch (_) {}
+    final seq = ++_wakelockSeq;
+    _desiredWakelock = enabled;
+    if (enabled == _isWakelockEnabled && _wakelockPending == null) return;
+
+    final prev = _wakelockPending;
+    final op = () async {
+      if (prev != null) {
+        await prev.catchError((_) {});
+      }
+      if (seq != _wakelockSeq) return;
+      final target = _desiredWakelock;
+      if (target == _isWakelockEnabled) return;
+      try {
+        await _wakelockToggle(target);
+        _isWakelockEnabled = target;
+      } catch (_) {}
+    }();
+    _wakelockPending = op;
+    await op;
+    if (identical(_wakelockPending, op)) {
+      _wakelockPending = null;
+    }
   }
 
   Future<void> dispose() async {
     _opSeq++;
+    _wakelockSeq++;
     _desiredPlaying = false;
     _isRainPlaying = false;
-    if (_isWakelockEnabled) {
-      await WakelockPlus.disable();
-      _isWakelockEnabled = false;
+    _desiredWakelock = false;
+    if (_isWakelockEnabled || _wakelockPending != null) {
+      await _wakelockPending?.catchError((_) {});
+      if (_isWakelockEnabled) {
+        try {
+          await _wakelockToggle(false);
+        } catch (_) {}
+        _isWakelockEnabled = false;
+      }
     }
     await _player?.dispose();
     _player = null;

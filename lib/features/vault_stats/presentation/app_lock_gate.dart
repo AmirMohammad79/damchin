@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../core/l10n/damchin_formatters.dart';
 import '../../../core/providers/damchin_providers.dart';
 import '../../../core/settings/app_settings_provider.dart';
 import '../../../core/theme/damchin_theme.dart';
@@ -21,6 +22,8 @@ class DamchinAppLockGate extends ConsumerStatefulWidget {
   ConsumerState<DamchinAppLockGate> createState() => _DamchinAppLockGateState();
 }
 
+enum _LockInputMode { pin, biometric }
+
 class _DamchinAppLockGateState extends ConsumerState<DamchinAppLockGate>
     with WidgetsBindingObserver {
   bool _isLocked = false;
@@ -28,6 +31,8 @@ class _DamchinAppLockGateState extends ConsumerState<DamchinAppLockGate>
   bool _hasPinFallback = false;
   bool _canUseBiometrics = false;
   bool _isBiometricInFlight = false;
+  bool _hasPromptedBiometricForCurrentLock = false;
+  _LockInputMode _selectedMode = _LockInputMode.pin;
   DateTime? _backgroundedAt;
   String _pinError = '';
   final TextEditingController _pinController = TextEditingController();
@@ -38,6 +43,25 @@ class _DamchinAppLockGateState extends ConsumerState<DamchinAppLockGate>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    ref.listenManual<bool>(
+      appSettingsProvider.select((s) => s.appLockEnabled),
+      (previous, next) {
+        if (next && previous != true) {
+          // User just turned App Lock ON inside Settings -> keep current session unlocked.
+          _sessionUnlocked = true;
+          _isLocked = false;
+          _backgroundedAt = null;
+          _hasPromptedBiometricForCurrentLock = false;
+        } else if (!next) {
+          _backgroundedAt = null;
+          _sessionUnlocked = false;
+          _hasPromptedBiometricForCurrentLock = false;
+          if (_isLocked && mounted) {
+            setState(() => _isLocked = false);
+          }
+        }
+      },
+    );
     WidgetsBinding.instance.addPostFrameCallback((_) => _evaluateLock());
   }
 
@@ -63,27 +87,29 @@ class _DamchinAppLockGateState extends ConsumerState<DamchinAppLockGate>
         setState(() {
           _isLocked = true;
           _sessionUnlocked = false;
+          _hasPromptedBiometricForCurrentLock = false;
+          _pinError = '';
         });
       }
     } else if (state == AppLifecycleState.resumed) {
-      var shouldLock = _isLocked;
-      if (!shouldLock) {
-        switch (settings.lockSessionMode) {
-          case LockSessionMode.perSession:
-            shouldLock = !_sessionUnlocked;
-          case LockSessionMode.fiveMinutes:
-            final bgAt = _backgroundedAt;
-            if (bgAt != null &&
-                _now().difference(bgAt) >= const Duration(minutes: 5)) {
-              shouldLock = true;
-            }
-          case LockSessionMode.immediate:
-            shouldLock = true;
-        }
-      }
+      final bgAt = _backgroundedAt;
       _backgroundedAt = null;
 
-      if (shouldLock) {
+      if (!_isLocked) {
+        if (settings.lockSessionMode == LockSessionMode.fiveMinutes &&
+            bgAt != null &&
+            _now().difference(bgAt) >= const Duration(minutes: 5)) {
+          _hasPromptedBiometricForCurrentLock = false;
+          _lockAndPrompt();
+        } else if (settings.lockSessionMode == LockSessionMode.perSession &&
+            !_sessionUnlocked) {
+          _hasPromptedBiometricForCurrentLock = false;
+          _lockAndPrompt();
+        }
+        return;
+      }
+
+      if (!_hasPromptedBiometricForCurrentLock) {
         _lockAndPrompt();
       }
     }
@@ -92,6 +118,7 @@ class _DamchinAppLockGateState extends ConsumerState<DamchinAppLockGate>
   Future<void> _evaluateLock() async {
     final settings = ref.read(appSettingsProvider);
     if (!settings.appLockEnabled || _sessionUnlocked) return;
+    _hasPromptedBiometricForCurrentLock = false;
     await _lockAndPrompt();
   }
 
@@ -107,6 +134,7 @@ class _DamchinAppLockGateState extends ConsumerState<DamchinAppLockGate>
       setState(() {
         _isLocked = false;
         _sessionUnlocked = true;
+        _hasPromptedBiometricForCurrentLock = false;
       });
       return;
     }
@@ -116,10 +144,17 @@ class _DamchinAppLockGateState extends ConsumerState<DamchinAppLockGate>
       _sessionUnlocked = false;
       _hasPinFallback = hasPin;
       _canUseBiometrics = canBio;
+      _selectedMode = (!hasPin && settings.biometricLockEnabled && canBio)
+          ? _LockInputMode.biometric
+          : _LockInputMode.pin;
       _pinError = '';
     });
 
-    if (settings.biometricLockEnabled && canBio) {
+    if (settings.biometricLockEnabled &&
+        settings.autoPromptBiometricOnLock &&
+        canBio &&
+        !_hasPromptedBiometricForCurrentLock) {
+      _hasPromptedBiometricForCurrentLock = true;
       await _attemptBiometricUnlock();
     }
   }
@@ -144,6 +179,8 @@ class _DamchinAppLockGateState extends ConsumerState<DamchinAppLockGate>
         setState(() {
           _isLocked = false;
           _sessionUnlocked = true;
+          _hasPromptedBiometricForCurrentLock = false;
+          _backgroundedAt = null;
           _pinError = '';
         });
       }
@@ -154,7 +191,7 @@ class _DamchinAppLockGateState extends ConsumerState<DamchinAppLockGate>
 
   Future<void> _verifyPin() async {
     final isFa = ref.read(appSettingsProvider).locale.languageCode == 'fa';
-    final pin = _pinController.text.trim();
+    final pin = DamchinFormatters.normalizeAsciiDigits(_pinController.text.trim());
     if (pin.length < 4) return;
     final ok = await ref.read(biometricAuthServiceProvider).verifyLocalPin(pin);
     if (!mounted) return;
@@ -163,6 +200,8 @@ class _DamchinAppLockGateState extends ConsumerState<DamchinAppLockGate>
       setState(() {
         _isLocked = false;
         _sessionUnlocked = true;
+        _hasPromptedBiometricForCurrentLock = false;
+        _backgroundedAt = null;
         _pinError = '';
       });
     } else {
@@ -179,6 +218,11 @@ class _DamchinAppLockGateState extends ConsumerState<DamchinAppLockGate>
     final isFa = ref.watch(appSettingsProvider.select((s) => s.locale.languageCode == 'fa'));
 
     if (!lockEnabled || !_isLocked) return widget.child;
+
+    final bothMethodsAvailable =
+        _hasPinFallback && bioEnabled && _canUseBiometrics;
+    final showPinPanel =
+        _hasPinFallback && (!bothMethodsAvailable || _selectedMode == _LockInputMode.pin);
 
     return Stack(
       children: [
@@ -205,22 +249,96 @@ class _DamchinAppLockGateState extends ConsumerState<DamchinAppLockGate>
                         child: Column(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                    const DamchinVectorIcon(DamchinAssets.brandVaultLogo, size: 72),
-                    const SizedBox(height: 16),
+                    Stack(
+                      clipBehavior: Clip.none,
+                      children: [
+                        const DamchinAppLogo(size: 68),
+                        PositionedDirectional(
+                          bottom: -4,
+                          end: -6,
+                          child: Container(
+                            padding: const EdgeInsets.all(5),
+                            decoration: BoxDecoration(
+                              color: DamchinColors.midnightNavy,
+                              shape: BoxShape.circle,
+                              border: Border.all(
+                                color: DamchinColors.violetBloom.withValues(alpha: 0.7),
+                                width: 1.3,
+                              ),
+                            ),
+                            child: const Icon(
+                              Icons.lock_rounded,
+                              size: 14,
+                              color: DamchinColors.violetBloom,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 18),
                     Text(
                       isFa ? 'دم‌چین قفل است' : 'Damchin is Locked',
                       style: context.textTheme.headlineMedium?.copyWith(color: DamchinColors.pureWhite),
                     ),
                     const SizedBox(height: 8),
                     Text(
-                      isFa
-                          ? 'برای ادامه هویت خود را تایید کنید'
-                          : 'Authenticate to continue',
+                      bothMethodsAvailable
+                          ? (isFa
+                              ? 'روش ورود خود را انتخاب کنید (پین یا اثر انگشت)'
+                              : 'Choose your unlock method (PIN or Biometrics)')
+                          : (isFa
+                              ? 'برای ادامه هویت خود را تایید کنید'
+                              : 'Authenticate to continue'),
                       textAlign: TextAlign.center,
                       style: context.textTheme.bodySmall?.copyWith(color: DamchinColors.lavenderMuted),
                     ),
-                    const SizedBox(height: 28),
-                    if (_hasPinFallback) ...[
+                    const SizedBox(height: 22),
+                    if (bothMethodsAvailable) ...[
+                      ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 300),
+                        child: Container(
+                          padding: const EdgeInsets.all(4),
+                          decoration: BoxDecoration(
+                            color: DamchinColors.midnightNavy.withValues(alpha: 0.75),
+                            borderRadius: BorderRadius.circular(DamchinRadius.full),
+                            border: Border.all(color: DamchinColors.darkOutlineVariant),
+                          ),
+                          child: Row(
+                            children: [
+                              Expanded(
+                                child: _LockMethodTab(
+                                  key: const ValueKey('lock_method_pin_tab'),
+                                  icon: Icons.dialpad_rounded,
+                                  label: isFa ? 'پین انتخابی' : 'PIN Code',
+                                  isSelected: _selectedMode == _LockInputMode.pin,
+                                  onTap: () => setState(() {
+                                    _selectedMode = _LockInputMode.pin;
+                                  }),
+                                ),
+                              ),
+                              const SizedBox(width: 4),
+                              Expanded(
+                                child: _LockMethodTab(
+                                  key: const ValueKey('lock_method_bio_tab'),
+                                  icon: Icons.fingerprint_rounded,
+                                  label: isFa ? 'اثر انگشت' : 'Biometrics',
+                                  isSelected: _selectedMode == _LockInputMode.biometric,
+                                  onTap: () {
+                                    setState(() {
+                                      _selectedMode = _LockInputMode.biometric;
+                                      _pinError = '';
+                                    });
+                                    _attemptBiometricUnlock();
+                                  },
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 20),
+                    ],
+                    if (showPinPanel) ...[
                       SizedBox(
                         width: 220,
                         child: RecessedContainer(
@@ -232,6 +350,7 @@ class _DamchinAppLockGateState extends ConsumerState<DamchinAppLockGate>
                             keyboardType: TextInputType.number,
                             maxLength: 4,
                             obscureText: true,
+                            textDirection: TextDirection.ltr,
                             textAlign: TextAlign.center,
                             style: context.textTheme.headlineMedium?.copyWith(
                               color: DamchinColors.pureWhite,
@@ -247,7 +366,9 @@ class _DamchinAppLockGateState extends ConsumerState<DamchinAppLockGate>
                               if (_pinError.isNotEmpty) {
                                 setState(() => _pinError = '');
                               }
-                              if (value.trim().length == 4) {
+                              final normalized =
+                                  DamchinFormatters.normalizeAsciiDigits(value.trim());
+                              if (normalized.length == 4) {
                                 _verifyPin();
                               }
                             },
@@ -272,23 +393,66 @@ class _DamchinAppLockGateState extends ConsumerState<DamchinAppLockGate>
                       ),
                       const SizedBox(height: 14),
                     ],
-                    if (bioEnabled && _canUseBiometrics)
+                    if (bioEnabled &&
+                        _canUseBiometrics &&
+                        (!bothMethodsAvailable || _selectedMode == _LockInputMode.biometric))
                       DamchinTapScale(
+                        key: const ValueKey('lock_biometric_cta'),
                         onTap: _attemptBiometricUnlock,
                         child: DarkGlassCard(
+                          borderRadius: DamchinRadius.xl,
+                          padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 16),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Container(
+                                width: 54,
+                                height: 54,
+                                decoration: BoxDecoration(
+                                  color: DamchinColors.violetMid.withValues(alpha: 0.22),
+                                  shape: BoxShape.circle,
+                                  border: Border.all(
+                                    color: DamchinColors.violetBloom.withValues(alpha: 0.55),
+                                  ),
+                                ),
+                                child: const Center(
+                                  child: DamchinVectorIcon(DamchinAssets.vaultFingerprint, size: 30),
+                                ),
+                              ),
+                              const SizedBox(height: 10),
+                              Text(
+                                isFa ? 'ورود با اثر انگشت / چهره' : 'Unlock with Biometrics',
+                                textAlign: TextAlign.center,
+                                style: context.textTheme.labelLarge?.copyWith(
+                                  color: DamchinColors.pureWhite,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      )
+                    else if (bothMethodsAvailable && _selectedMode == _LockInputMode.pin)
+                      DamchinTapScale(
+                        key: const ValueKey('lock_quick_bio_pill'),
+                        onTap: () {
+                          setState(() => _selectedMode = _LockInputMode.biometric);
+                          _attemptBiometricUnlock();
+                        },
+                        child: DarkGlassCard(
                           borderRadius: DamchinRadius.full,
-                          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+                          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              const DamchinVectorIcon(DamchinAssets.vaultFingerprint, size: 26),
-                              const SizedBox(width: 10),
+                              const DamchinVectorIcon(DamchinAssets.vaultFingerprint, size: 22),
+                              const SizedBox(width: 8),
                               Flexible(
                                 child: Text(
                                   isFa ? 'ورود با اثر انگشت / چهره' : 'Unlock with Biometrics',
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
-                                  style: context.textTheme.labelLarge?.copyWith(color: DamchinColors.pureWhite),
+                                  style: context.textTheme.labelMedium?.copyWith(color: DamchinColors.pureWhite),
                                 ),
                               ),
                             ],
@@ -306,6 +470,64 @@ class _DamchinAppLockGateState extends ConsumerState<DamchinAppLockGate>
           ),
         ),
       ],
+    );
+  }
+}
+
+class _LockMethodTab extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final bool isSelected;
+  final VoidCallback onTap;
+
+  const _LockMethodTab({
+    super.key,
+    required this.icon,
+    required this.label,
+    required this.isSelected,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onTap,
+      behavior: HitTestBehavior.opaque,
+      child: AnimatedContainer(
+        duration: DamchinMotion.tabSwitch,
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
+        decoration: BoxDecoration(
+          gradient: isSelected ? DamchinColors.brandGradient : null,
+          borderRadius: BorderRadius.circular(DamchinRadius.full),
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              icon,
+              size: 16,
+              color: isSelected
+                  ? DamchinColors.pureWhite
+                  : DamchinColors.lavenderMuted,
+            ),
+            const SizedBox(width: 6),
+            Flexible(
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: context.textTheme.labelSmall?.copyWith(
+                  color: isSelected
+                      ? DamchinColors.pureWhite
+                      : DamchinColors.lavenderMuted,
+                  fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

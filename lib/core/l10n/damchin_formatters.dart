@@ -33,14 +33,59 @@ abstract final class DamchinFormatters {
     return String.fromCharCodes(codes);
   }
 
+  /// Normalizes Persian (۰-۹) and Arabic-Indic (٠-٩) digits to ASCII (0-9).
+  static String normalizeAsciiDigits(String input) {
+    if (input.isEmpty) return input;
+    final codes = List<int>.filled(input.length, 0);
+    for (var i = 0; i < input.length; i++) {
+      final c = input.codeUnitAt(i);
+      if (c >= 0x06F0 && c <= 0x06F9) {
+        codes[i] = 48 + (c - 0x06F0);
+      } else if (c >= 0x0660 && c <= 0x0669) {
+        codes[i] = 48 + (c - 0x0660);
+      } else {
+        codes[i] = c;
+      }
+    }
+    return String.fromCharCodes(codes);
+  }
+
   static String formatFullDayDate(BuildContext context, DateTime date) {
     final isFa = Localizations.localeOf(context).languageCode == 'fa';
+    return formatFullDayDateByLocale(date, isFa: isFa);
+  }
+
+  static String formatFullDayDateByLocale(DateTime date, {required bool isFa}) {
     if (!isFa) {
       return DateFormat('EEE, MMM d').format(date);
     }
     final j = Jalali.fromDateTime(date);
     final f = j.formatter;
-    return formatDigits(context, '${f.wN} ${j.day} ${f.mN}');
+    return formatDigitsByLocale('${f.wN} ${j.day} ${f.mN}', isFa: true);
+  }
+
+  static String formatFullDateWithYearByLocale(DateTime date, {required bool isFa}) {
+    if (!isFa) {
+      return DateFormat('yyyy/MM/dd').format(date);
+    }
+    final j = Jalali.fromDateTime(date);
+    final mm = j.month.toString().padLeft(2, '0');
+    final dd = j.day.toString().padLeft(2, '0');
+    return formatDigitsByLocale('${j.year}/$mm/$dd', isFa: true);
+  }
+
+  static String formatWeekdayShort(BuildContext context, DateTime date) {
+    final isFa = Localizations.localeOf(context).languageCode == 'fa';
+    if (!isFa) {
+      return DateFormat('EEE').format(date);
+    }
+    return Jalali.fromDateTime(date).formatter.wN;
+  }
+
+  static String formatDayNumber(BuildContext context, DateTime date) {
+    final isFa = Localizations.localeOf(context).languageCode == 'fa';
+    final dayNum = isFa ? Jalali.fromDateTime(date).day : date.day;
+    return formatDigits(context, dayNum);
   }
 
   static String formatMonthYear(BuildContext context, DateTime date) {

@@ -46,12 +46,12 @@ void main() {
 
     await db.addHabit(
       HabitsCompanion.insert(
-        id: 'habit_read',
+        id: 'habit_stats_read',
         title: 'مطالعه روزانه',
         streakDays: const Value(1),
       ),
     );
-    await db.toggleHabitForDate('habit_read', today);
+    await db.toggleHabitForDate('habit_stats_read', today);
 
     await db.recordFocusSession(
       FocusSessionsCompanion.insert(

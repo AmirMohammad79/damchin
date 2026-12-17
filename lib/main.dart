@@ -51,7 +51,7 @@ class _DamchinAppState extends ConsumerState<DamchinApp>
       final alarms = ref.read(localAlarmServiceProvider);
       final settings = ref.read(appSettingsProvider);
       final isFa = settings.locale.languageCode == 'fa';
-      await DamchinSeedData.seedIfFirstLaunch(db: db, prefs: prefs, isPersian: isFa);
+      await DamchinSeedData.purgeSampleSeedDataIfNeeded(db: db, prefs: prefs);
       // Pre-compile SVG vectors in background isolates after first frame.
       unawaited(DamchinAssets.precacheCoreVectors());
       if (!mounted) return;
@@ -81,6 +81,18 @@ class _DamchinAppState extends ConsumerState<DamchinApp>
       final today = DateTime(now.year, now.month, now.day);
       if (ref.read(currentDayProvider) != today) {
         ref.read(currentDayProvider.notifier).state = today;
+      }
+      final settings = ref.read(appSettingsProvider);
+      if (settings.localAlarmsEnabled) {
+        final db = ref.read(damchinDatabaseProvider);
+        final alarms = ref.read(localAlarmServiceProvider);
+        final isFa = settings.locale.languageCode == 'fa';
+        unawaited(
+          db.watchAllActiveTasks().first.then((tasks) {
+            if (!mounted) return Future<void>.value();
+            return alarms.syncAllTaskAlarms(tasks, isPersian: isFa).then((_) {});
+          }),
+        );
       }
     }
   }

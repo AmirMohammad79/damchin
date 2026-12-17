@@ -378,12 +378,16 @@ class _MiniAnalyticalChip extends StatelessWidget {
         children: [
           _LegendDot(color: dotColor),
           const SizedBox(width: 5),
-          Text(
-            label,
-            style: context.textTheme.labelSmall?.copyWith(
-              fontSize: 10.5,
-              color: DamchinColors.pureWhite,
-              fontWeight: FontWeight.w600,
+          Flexible(
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: context.textTheme.labelSmall?.copyWith(
+                fontSize: 10.5,
+                color: DamchinColors.pureWhite,
+                fontWeight: FontWeight.w600,
+              ),
             ),
           ),
         ],
@@ -426,8 +430,17 @@ class _GridLineRow extends StatelessWidget {
   }
 }
 
-class StatsAnalyticsScreen extends ConsumerWidget {
+class StatsAnalyticsScreen extends ConsumerStatefulWidget {
   const StatsAnalyticsScreen({super.key});
+
+  @override
+  ConsumerState<StatsAnalyticsScreen> createState() =>
+      _StatsAnalyticsScreenState();
+}
+
+class _StatsAnalyticsScreenState extends ConsumerState<StatsAnalyticsScreen> {
+  String? _selectedHistoryDateKey;
+  bool _isExportingPdf = false;
 
   String _formatFocusDuration(BuildContext context, int totalMinutes) {
     final isFa = Localizations.localeOf(context).languageCode == 'fa';
@@ -436,12 +449,66 @@ class StatsAnalyticsScreen extends ConsumerWidget {
     return isFa ? '$hس $mد' : '${h}h ${m}m';
   }
 
+  Future<void> _exportPdfReport({
+    required LocalVaultStats stats,
+    required List<SpaceWithCount> spaces,
+    required List<HabitWithLogs> habits,
+    required bool isFa,
+  }) async {
+    if (_isExportingPdf) return;
+    setState(() => _isExportingPdf = true);
+    final l10n = AppLocalizations.of(context);
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    final pdfService = ref.read(historyPdfServiceProvider);
+
+    try {
+      final outcome = await pdfService.exportAndDownloadHistoryPdf(
+        stats: stats,
+        spaces: spaces,
+        habits: habits,
+        isFa: isFa,
+      );
+      if (!mounted) return;
+      messenger
+        ?..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            behavior: SnackBarBehavior.floating,
+            backgroundColor: DamchinColors.midnightNavy,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(DamchinRadius.lg),
+            ),
+            content: Text(
+              l10n.statsPdfSavedSuccess,
+              style: const TextStyle(
+                color: DamchinColors.pureWhite,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+            action: SnackBarAction(
+              label: l10n.statsPdfShareAction,
+              textColor: DamchinColors.violetBloom,
+              onPressed: () => pdfService.sharePdfFile(
+                outcome.appCopyFile,
+                isFa: isFa,
+              ),
+            ),
+          ),
+        );
+    } finally {
+      if (mounted) {
+        setState(() => _isExportingPdf = false);
+      }
+    }
+  }
+
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final tokens = context.damchinTokens;
     final isFa = Localizations.localeOf(context).languageCode == 'fa';
 
+    final today = ref.watch(currentDayProvider);
     final stats = ref.watch(localVaultStatsProvider);
     final habits = ref.watch(habitsWithLogsProvider).valueOrNull ?? const [];
     final spaces = (ref.watch(spacesWithCountsProvider).valueOrNull ?? const [])
@@ -502,20 +569,31 @@ class StatsAnalyticsScreen extends ConsumerWidget {
                 ),
               ),
               const SizedBox(width: 8),
-              Container(
-                padding: const EdgeInsets.all(8),
-                decoration: BoxDecoration(
-                  color: DamchinColors.violetMid.withValues(alpha: 0.22),
-                  shape: BoxShape.circle,
-                  border: Border.all(
-                    color: DamchinColors.violetBloom.withValues(alpha: 0.45),
-                  ),
-                ),
-                child: const Icon(
-                  Icons.insights_rounded,
-                  size: 18,
-                  color: DamchinColors.violetBloom,
-                ),
+              DamchinCircleIconButton(
+                isDarkGlass: true,
+                tooltip: l10n.statsDownloadPdfTooltip,
+                onTap: _isExportingPdf
+                    ? () {}
+                    : () => _exportPdfReport(
+                          stats: stats,
+                          spaces: spaces,
+                          habits: habits,
+                          isFa: isFa,
+                        ),
+                icon: _isExportingPdf
+                    ? const SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: DamchinColors.violetBloom,
+                        ),
+                      )
+                    : const Icon(
+                        Icons.picture_as_pdf_rounded,
+                        size: 19,
+                        color: DamchinColors.violetBloom,
+                      ),
               ),
             ],
           ),
@@ -820,7 +898,7 @@ class StatsAnalyticsScreen extends ConsumerWidget {
                                 l10n.streakDays(
                                   DamchinFormatters.formatDigits(
                                     context,
-                                    h.habit.streakDays,
+                                    h.currentStreak(referenceDay: today),
                                   ),
                                 ),
                                 style: context.textTheme.labelSmall?.copyWith(
@@ -971,29 +1049,357 @@ class StatsAnalyticsScreen extends ConsumerWidget {
           NeoCard(
             borderRadius: DamchinRadius.xl,
             padding: const EdgeInsets.all(14),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text(
-                  l10n.statsRecentHistoryTitle,
-                  style: context.textTheme.titleMedium?.copyWith(
-                    color: tokens.lightZoneTextPrimary,
-                  ),
-                ),
-                const SizedBox(height: 12),
-                if (stats.recentCompletedTasks.isEmpty)
-                  Text(
-                    l10n.statsNoCompletedHistory,
-                    style: context.textTheme.bodySmall?.copyWith(
-                      color: tokens.lightZoneTextSecondary,
-                    ),
-                  )
-                else
-                  ...stats.recentCompletedTasks.map((item) => _HistoryTaskRow(item: item)),
-              ],
+            child: _SevenDayHistorySection(
+              today: today,
+              stats: stats,
+              selectedDateKey: _selectedHistoryDateKey,
+              isExportingPdf: _isExportingPdf,
+              onSelectDateKey: (key) =>
+                  setState(() => _selectedHistoryDateKey = key),
+              onDownloadPdf: () => _exportPdfReport(
+                stats: stats,
+                spaces: spaces,
+                habits: habits,
+                isFa: isFa,
+              ),
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _SevenDayHistorySection extends StatelessWidget {
+  final DateTime today;
+  final LocalVaultStats stats;
+  final String? selectedDateKey;
+  final bool isExportingPdf;
+  final ValueChanged<String?> onSelectDateKey;
+  final VoidCallback onDownloadPdf;
+
+  const _SevenDayHistorySection({
+    required this.today,
+    required this.stats,
+    required this.selectedDateKey,
+    required this.isExportingPdf,
+    required this.onSelectDateKey,
+    required this.onDownloadPdf,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final tokens = context.damchinTokens;
+    final isFa = Localizations.localeOf(context).languageCode == 'fa';
+
+    final baseToday = DateTime(today.year, today.month, today.day);
+    final daySlots = List.generate(7, (offset) {
+      final d = baseToday.subtract(Duration(days: offset));
+      return (date: d, key: DamchinDatabase.toDateKey(d), offset: offset);
+    });
+
+    final tasksByKey = <String, List<TaskWithDetails>>{};
+    for (final item in stats.last7DaysCompletedTasks) {
+      final t = item.task;
+      final doneDate = t.completedAt ?? t.scheduledDate ?? t.createdAt;
+      final key = DamchinDatabase.toDateKey(doneDate);
+      tasksByKey.putIfAbsent(key, () => []).add(item);
+    }
+
+    final visibleSlots = selectedDateKey == null
+        ? daySlots
+            .where((s) => (tasksByKey[s.key] ?? const []).isNotEmpty)
+            .toList()
+        : daySlots.where((s) => s.key == selectedDateKey).toList();
+
+    final hasVisibleTasks = visibleSlots.any(
+      (s) => (tasksByKey[s.key] ?? const []).isNotEmpty,
+    );
+
+    String chipTitleFor(int offset, DateTime date) {
+      if (offset == 0) return l10n.todayTitle;
+      if (offset == 1) return l10n.statsYesterdayLabel;
+      return _dayFullNameFor(date, isFa);
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Wrap(
+          spacing: 8,
+          runSpacing: 6,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          alignment: WrapAlignment.spaceBetween,
+          children: [
+            Text(
+              l10n.statsRecentHistoryTitle,
+              style: context.textTheme.titleMedium?.copyWith(
+                color: tokens.lightZoneTextPrimary,
+              ),
+            ),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+              decoration: BoxDecoration(
+                color: DamchinColors.violetMid.withValues(alpha: 0.14),
+                borderRadius: BorderRadius.circular(DamchinRadius.full),
+              ),
+              child: Text(
+                l10n.statsLast7DaysBadge,
+                style: context.textTheme.labelSmall?.copyWith(
+                  color: DamchinColors.violetMid,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 10),
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          physics: const BouncingScrollPhysics(),
+          child: Row(
+            children: [
+              _HistoryDayChip(
+                label: l10n.statsAll7DaysChip,
+                count: stats.last7DaysCompletedTasks.length,
+                isSelected: selectedDateKey == null,
+                onTap: () => onSelectDateKey(null),
+              ),
+              for (final slot in daySlots) ...[
+                const SizedBox(width: 7),
+                _HistoryDayChip(
+                  key: ValueKey('history_day_chip_${slot.offset}'),
+                  label: chipTitleFor(slot.offset, slot.date),
+                  count: (tasksByKey[slot.key] ?? const []).length,
+                  isSelected: selectedDateKey == slot.key,
+                  onTap: () => onSelectDateKey(slot.key),
+                ),
+              ],
+            ],
+          ),
+        ),
+        const SizedBox(height: 12),
+        if (!hasVisibleTasks)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 8),
+            child: Text(
+              stats.allCompletedTasks.isEmpty
+                  ? l10n.statsNoCompletedHistory
+                  : l10n.statsNoCompleted7Days,
+              style: context.textTheme.bodySmall?.copyWith(
+                color: tokens.lightZoneTextSecondary,
+              ),
+            ),
+          )
+        else
+          ...visibleSlots.map((slot) {
+            final dayItems = tasksByKey[slot.key] ?? const [];
+            if (dayItems.isEmpty) return const SizedBox.shrink();
+            final totalDayMinutes = dayItems.fold<int>(
+              0,
+              (sum, e) => sum + e.task.durationMinutes,
+            );
+            final dayPrefix = slot.offset == 0
+                ? l10n.todayTitle
+                : slot.offset == 1
+                    ? l10n.statsYesterdayLabel
+                    : null;
+            final fullDate = DamchinFormatters.formatFullDayDate(context, slot.date);
+            final headerTitle =
+                dayPrefix == null ? fullDate : '$dayPrefix • $fullDate';
+
+            return Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 8),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            headerTitle,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: context.textTheme.labelMedium?.copyWith(
+                              color: DamchinColors.violetMid,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Text(
+                          '${DamchinFormatters.formatDigits(context, dayItems.length)} • ${l10n.durationMinutesShort(DamchinFormatters.formatDigits(context, totalDayMinutes))}',
+                          style: context.textTheme.labelSmall?.copyWith(
+                            color: tokens.lightZoneTextSecondary,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  ...dayItems.map((item) => _HistoryTaskRow(item: item)),
+                ],
+              ),
+            );
+          }),
+        const SizedBox(height: 6),
+        Container(
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            color: tokens.recessedLightBg,
+            borderRadius: BorderRadius.circular(DamchinRadius.lg),
+            border: Border.all(
+              color: DamchinColors.violetMid.withValues(alpha: 0.28),
+            ),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(8),
+                    decoration: BoxDecoration(
+                      color: DamchinColors.violetMid.withValues(alpha: 0.14),
+                      borderRadius: BorderRadius.circular(DamchinRadius.md),
+                    ),
+                    child: const Icon(
+                      Icons.picture_as_pdf_rounded,
+                      size: 20,
+                      color: DamchinColors.violetMid,
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          l10n.statsTotalRecordedArchive(
+                            DamchinFormatters.formatDigits(
+                              context,
+                              stats.allCompletedTasks.length,
+                            ),
+                          ),
+                          style: context.textTheme.titleSmall?.copyWith(
+                            color: tokens.lightZoneTextPrimary,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          l10n.statsDownloadPdfSubtitle,
+                          style: context.textTheme.bodySmall?.copyWith(
+                            color: tokens.lightZoneTextSecondary,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              Damchin3DButton(
+                key: const ValueKey('stats_download_pdf_btn'),
+                label: isExportingPdf
+                    ? l10n.statsPdfGenerating
+                    : l10n.statsDownloadPdfCta,
+                icon: isExportingPdf
+                    ? const SizedBox(
+                        width: 16,
+                        height: 16,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: DamchinColors.pureWhite,
+                        ),
+                      )
+                    : const Icon(
+                        Icons.download_rounded,
+                        size: 18,
+                        color: DamchinColors.pureWhite,
+                      ),
+                onPressed: isExportingPdf ? null : onDownloadPdf,
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _HistoryDayChip extends StatelessWidget {
+  final String label;
+  final int count;
+  final bool isSelected;
+  final VoidCallback onTap;
+
+  const _HistoryDayChip({
+    super.key,
+    required this.label,
+    required this.count,
+    required this.isSelected,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = context.damchinTokens;
+    final countText = DamchinFormatters.formatDigits(context, count);
+
+    return GestureDetector(
+      onTap: onTap,
+      child: AnimatedContainer(
+        duration: DamchinMotion.tabSwitch,
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+        decoration: BoxDecoration(
+          gradient: isSelected ? DamchinColors.brandGradient : null,
+          color: isSelected ? null : tokens.recessedLightBg,
+          borderRadius: BorderRadius.circular(DamchinRadius.full),
+          border: Border.all(
+            color: isSelected
+                ? DamchinColors.violetMid
+                : tokens.neoCardBorder,
+          ),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              label,
+              style: context.textTheme.labelSmall?.copyWith(
+                color: isSelected
+                    ? DamchinColors.pureWhite
+                    : tokens.lightZoneTextPrimary,
+                fontWeight: isSelected ? FontWeight.w700 : FontWeight.w600,
+              ),
+            ),
+            const SizedBox(width: 5),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+              decoration: BoxDecoration(
+                color: isSelected
+                    ? DamchinColors.pureWhite.withValues(alpha: 0.24)
+                    : DamchinColors.violetMid.withValues(alpha: 0.14),
+                borderRadius: BorderRadius.circular(DamchinRadius.full),
+              ),
+              child: Text(
+                countText,
+                style: TextStyle(
+                  fontSize: 10,
+                  fontWeight: FontWeight.w700,
+                  color: isSelected
+                      ? DamchinColors.pureWhite
+                      : DamchinColors.violetMid,
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

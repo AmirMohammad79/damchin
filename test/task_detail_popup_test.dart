@@ -67,6 +67,10 @@ void main() {
     );
     await tester.pumpAndSettle();
 
+    // Scroll task card into clear view above floating bottom nav bar
+    await tester.drag(find.byType(CustomScrollView), const Offset(0, -240));
+    await tester.pumpAndSettle();
+
     // Home card shows initial 0% progress
     expect(find.text('آماده‌سازی ارائه'), findsOneWidget);
     expect(find.text('۰%'), findsWidgets);

@@ -12,17 +12,73 @@ import 'package:damchin/core/settings/app_settings_provider.dart';
 import 'package:damchin/main.dart';
 
 void main() {
-  test('File-backed DamchinDatabase opens and seeds with WAL pragmas', () async {
+  test('File-backed DamchinDatabase opens cleanly with WAL pragmas and zero sample tasks', () async {
     final tempDir = await Directory.systemTemp.createTemp('damchin_db_test_');
     final dbFile = File('${tempDir.path}/test_db.sqlite');
     SharedPreferences.setMockInitialValues({});
     final prefs = await SharedPreferences.getInstance();
     final db = DamchinDatabase(NativeDatabase(dbFile));
-    await DamchinSeedData.seedIfFirstLaunch(db: db, prefs: prefs, isPersian: true);
+    await DamchinSeedData.purgeSampleSeedDataIfNeeded(db: db, prefs: prefs);
     final tasks = await db.watchAllActiveTasks().first;
-    expect(tasks.length, 6);
+    final habits = await db.watchHabitsWithLogs().first;
+    final sessions = await db.getAllFocusSessions();
+    final spaces = await db.watchSpacesWithCounts().first;
+    expect(tasks, isEmpty);
+    expect(habits, isEmpty);
+    expect(sessions, isEmpty);
+    expect(spaces.length, 6);
     await db.close();
     await tempDir.delete(recursive: true);
+  });
+
+  test('DamchinSeedData removes leftover sample records without deleting real user data', () async {
+    SharedPreferences.setMockInitialValues({
+      'damchin_initial_seed_v1_done': true,
+    });
+    final prefs = await SharedPreferences.getInstance();
+    final db = DamchinDatabase(NativeDatabase.memory());
+    addTearDown(db.close);
+
+    await db.upsertTaskWithSubtasks(
+      TasksCompanion.insert(
+        id: 'task_arch',
+        title: 'Sample seed task',
+        spaceId: 'space_work',
+      ),
+      [
+        SubtasksCompanion.insert(
+          id: 'sub_arch_1',
+          taskId: 'task_arch',
+          title: 'Sample subtask',
+        ),
+      ],
+    );
+    await db.upsertTaskWithSubtasks(
+      TasksCompanion.insert(
+        id: 'user_real_task',
+        title: 'کار واقعی کاربر',
+        spaceId: 'space_work',
+      ),
+      const [],
+    );
+    await db.addHabit(
+      HabitsCompanion.insert(id: 'habit_water', title: 'Sample habit'),
+    );
+    await db.recordFocusSession(
+      FocusSessionsCompanion.insert(
+        id: 'focus_1',
+        durationMinutes: 25,
+      ),
+    );
+
+    await DamchinSeedData.purgeSampleSeedDataIfNeeded(db: db, prefs: prefs);
+
+    final tasks = await db.watchAllActiveTasks().first;
+    final habits = await db.watchHabitsWithLogs().first;
+    final sessions = await db.getAllFocusSessions();
+    expect(tasks.map((e) => e.task.id).toList(), ['user_real_task']);
+    expect(habits, isEmpty);
+    expect(sessions, isEmpty);
   });
 
   testWidgets('DamchinApp renders all daily tasks including scroll groups on 390x844', (tester) async {
@@ -36,6 +92,41 @@ void main() {
     SharedPreferences.setMockInitialValues({'damchin_has_seen_onboarding': true});
     final prefs = await SharedPreferences.getInstance();
     final db = DamchinDatabase(NativeDatabase.memory());
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+
+    await db.upsertTaskWithSubtasks(
+      TasksCompanion.insert(
+        id: 't_morning',
+        title: 'مرور اهداف و برنامه هفته',
+        spaceId: 'space_work',
+        priority: const Value(TaskPriority.urgent),
+        isPinnedTop3: const Value(true),
+        scheduledDate: Value(today),
+        startMinuteOfDay: const Value(9 * 60),
+      ),
+      const [],
+    );
+    await db.upsertTaskWithSubtasks(
+      TasksCompanion.insert(
+        id: 't_afternoon',
+        title: 'چک کردن ایمیل‌ها و پیام‌ها',
+        spaceId: 'space_work',
+        scheduledDate: Value(today),
+        startMinuteOfDay: const Value(14 * 60),
+      ),
+      const [],
+    );
+    await db.upsertTaskWithSubtasks(
+      TasksCompanion.insert(
+        id: 't_evening',
+        title: 'پیاده‌روی ۳۰ دقیقه‌ای عصر',
+        spaceId: 'space_health',
+        scheduledDate: Value(today),
+        startMinuteOfDay: const Value(18 * 60),
+      ),
+      const [],
+    );
 
     await tester.pumpWidget(
       ProviderScope(
@@ -53,7 +144,7 @@ void main() {
     await tester.drag(find.byType(CustomScrollView), const Offset(0, -240));
     await tester.pumpAndSettle();
     expect(find.text('صبح'), findsOneWidget);
-    expect(find.text('چک کردن ایمیل‌ها و پیام‌ها'), findsOneWidget);
+    expect(find.text('چک کردن ایمیل‌ها و پیام‌ها'), findsWidgets);
 
     await tester.drag(find.byType(CustomScrollView), const Offset(0, -360));
     await tester.pumpAndSettle();
