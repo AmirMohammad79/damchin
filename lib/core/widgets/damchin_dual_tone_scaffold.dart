@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../theme/damchin_theme.dart';
@@ -149,7 +150,7 @@ class _SCurveWavePainter extends CustomPainter {
       isRtl != oldDelegate.isRtl;
 }
 
-class DamchinDualToneScaffold extends StatelessWidget {
+class DamchinDualToneScaffold extends StatefulWidget {
   final DualTonePolarity polarity;
   final Widget topZoneChild;
   final Widget? bottomZoneChild;
@@ -170,12 +171,76 @@ class DamchinDualToneScaffold extends StatelessWidget {
   }) : assert(bottomZoneChild != null || bottomSlivers != null);
 
   @override
+  State<DamchinDualToneScaffold> createState() => _DamchinDualToneScaffoldState();
+}
+
+class _DamchinDualToneScaffoldState extends State<DamchinDualToneScaffold> {
+  ScrollController? _internalController;
+  bool _showStatusShield = false;
+
+  ScrollController get _effectiveController =>
+      widget.scrollController ?? (_internalController ??= ScrollController());
+
+  @override
+  void initState() {
+    super.initState();
+    _effectiveController.addListener(_handleScroll);
+  }
+
+  @override
+  void didUpdateWidget(covariant DamchinDualToneScaffold oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.scrollController != widget.scrollController) {
+      (oldWidget.scrollController ?? _internalController)
+          ?.removeListener(_handleScroll);
+      _effectiveController.addListener(_handleScroll);
+      _handleScroll();
+    }
+  }
+
+  void _handleScroll() {
+    final controller = _effectiveController;
+    if (!controller.hasClients) return;
+    final next = controller.offset > 12.0;
+    if (next != _showStatusShield && mounted) {
+      setState(() => _showStatusShield = next);
+    }
+  }
+
+  @override
+  void dispose() {
+    _effectiveController.removeListener(_handleScroll);
+    _internalController?.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     final tokens = context.damchinTokens;
-    final isDarkTop = polarity == DualTonePolarity.darkTopLightBottom;
-    final statusOverlay = (isDarkTop || context.isDarkMode)
-        ? SystemUiOverlayStyle.light
-        : SystemUiOverlayStyle.dark;
+    final isDarkTop = widget.polarity == DualTonePolarity.darkTopLightBottom;
+    final useLightStatusIcons = isDarkTop || context.isDarkMode;
+    final statusOverlay = SystemUiOverlayStyle(
+      statusBarColor: Colors.transparent,
+      statusBarIconBrightness:
+          useLightStatusIcons ? Brightness.light : Brightness.dark,
+      statusBarBrightness:
+          useLightStatusIcons ? Brightness.dark : Brightness.light,
+      systemNavigationBarColor: Colors.transparent,
+      systemNavigationBarIconBrightness:
+          (widget.bottomNavigationBar != null || !isDarkTop || context.isDarkMode)
+              ? (context.isDarkMode || widget.polarity == DualTonePolarity.lightTopDarkBottom
+                  ? Brightness.light
+                  : Brightness.dark)
+              : Brightness.dark,
+    );
+    final mediaPadding = MediaQuery.paddingOf(context);
+    final effectiveBottomSafePadding = widget.bottomNavigationBar == null
+        ? math.max(widget.bottomSafePadding, mediaPadding.bottom + 28.0)
+        : widget.bottomSafePadding + mediaPadding.bottom * 0.45;
+    final statusShieldBg = isDarkTop ? tokens.darkZoneTopStart : tokens.lightZoneBg;
+    final statusShieldBorder = isDarkTop
+        ? DamchinColors.darkOutlineVariant.withValues(alpha: 0.45)
+        : tokens.neoCardBorder;
 
     final topDecoration = isDarkTop
         ? BoxDecoration(
@@ -226,7 +291,7 @@ class DamchinDualToneScaffold extends StatelessWidget {
         body: Stack(
           children: [
             CustomScrollView(
-              controller: scrollController,
+              controller: _effectiveController,
               physics: const BouncingScrollPhysics(
                 parent: AlwaysScrollableScrollPhysics(),
               ),
@@ -251,7 +316,7 @@ class DamchinDualToneScaffold extends StatelessWidget {
                               horizontalMargin,
                               DamchinSpacing.gutterLg,
                             ),
-                            child: wrapResponsiveWidth(topZoneChild),
+                            child: wrapResponsiveWidth(widget.topZoneChild),
                           ),
                         ),
                       ],
@@ -261,24 +326,24 @@ class DamchinDualToneScaffold extends StatelessWidget {
                 SliverToBoxAdapter(
                   child: Transform.translate(
                     offset: const Offset(0, -1),
-                    child: DamchinSCurveDivider(polarity: polarity),
+                    child: DamchinSCurveDivider(polarity: widget.polarity),
                   ),
                 ),
-                if (bottomSlivers != null)
-                  ...List.generate(bottomSlivers!.length, (index) {
+                if (widget.bottomSlivers != null)
+                  ...List.generate(widget.bottomSlivers!.length, (index) {
                     final sidePadding = screenWidth > maxContentWidth
                         ? (screenWidth - maxContentWidth) / 2 + horizontalMargin
                         : horizontalMargin;
                     final isFirst = index == 0;
-                    final isLast = index == bottomSlivers!.length - 1;
+                    final isLast = index == widget.bottomSlivers!.length - 1;
                     return SliverPadding(
                       padding: EdgeInsets.fromLTRB(
                         sidePadding,
                         isFirst ? DamchinSpacing.gutterSm : 0,
                         sidePadding,
-                        isLast ? bottomSafePadding : 0,
+                        isLast ? effectiveBottomSafePadding : 0,
                       ),
-                      sliver: bottomSlivers![index],
+                      sliver: widget.bottomSlivers![index],
                     );
                   })
                 else
@@ -304,9 +369,9 @@ class DamchinDualToneScaffold extends StatelessWidget {
                                     horizontalMargin,
                                     DamchinSpacing.gutterSm,
                                     horizontalMargin,
-                                    bottomSafePadding,
+                                    effectiveBottomSafePadding,
                                   ),
-                                  child: wrapResponsiveWidth(bottomZoneChild!),
+                                  child: wrapResponsiveWidth(widget.bottomZoneChild!),
                                 ),
                               ],
                             ),
@@ -317,12 +382,33 @@ class DamchinDualToneScaffold extends StatelessWidget {
                   ),
               ],
             ),
-            if (bottomNavigationBar != null)
+            if (mediaPadding.top > 0)
+              Positioned(
+                top: 0,
+                left: 0,
+                right: 0,
+                height: mediaPadding.top,
+                child: IgnorePointer(
+                  child: AnimatedOpacity(
+                    duration: const Duration(milliseconds: 160),
+                    opacity: _showStatusShield ? 1.0 : 0.0,
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        color: statusShieldBg,
+                        border: Border(
+                          bottom: BorderSide(color: statusShieldBorder, width: 0.6),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            if (widget.bottomNavigationBar != null)
               Positioned(
                 left: 0,
                 right: 0,
                 bottom: 0,
-                child: bottomNavigationBar!,
+                child: widget.bottomNavigationBar!,
               ),
           ],
         ),

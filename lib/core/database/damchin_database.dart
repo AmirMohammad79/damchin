@@ -611,6 +611,13 @@ class DamchinDatabase extends _$DamchinDatabase {
       if (await dbFile.exists()) {
         return await dbFile.length();
       }
+      final countRows = await customSelect('PRAGMA page_count;').get();
+      final sizeRows = await customSelect('PRAGMA page_size;').get();
+      if (countRows.isNotEmpty && sizeRows.isNotEmpty) {
+        final pages = countRows.first.data.values.first as int? ?? 0;
+        final pageSize = sizeRows.first.data.values.first as int? ?? 0;
+        if (pages > 0 && pageSize > 0) return pages * pageSize;
+      }
       return 0;
     } catch (_) {
       return 0;

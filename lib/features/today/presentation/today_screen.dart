@@ -890,81 +890,98 @@ class _DayHorizonStrip extends ConsumerWidget {
     final hasCustomBeyondStrip = horizon.isSingleDay &&
         !slots.any((s) => TodayHorizonState.normalize(s.date) == horizon.selectedDate);
 
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      physics: const BouncingScrollPhysics(),
-      child: Row(
-        children: [
-          if (slots.isNotEmpty)
-            _buildDayPill(
-              context,
-              slot: slots[0],
-              topLabel: l10n.todayTitle,
-              isSelected: horizon.isSameSelectedDay(slots[0].date),
-              onTap: () => notifier.selectDate(slots[0].date),
-            ),
-          if (slots.length > 1) ...[
-            const SizedBox(width: 8),
-            _buildDayPill(
-              context,
-              slot: slots[1],
-              topLabel: l10n.tomorrowLabel,
-              isSelected: horizon.isSameSelectedDay(slots[1].date),
-              onTap: () => notifier.selectDate(slots[1].date),
-            ),
+    return ShaderMask(
+      shaderCallback: (bounds) {
+        final isRtl = Directionality.of(context) == TextDirection.rtl;
+        return LinearGradient(
+          begin: isRtl ? Alignment.centerRight : Alignment.centerLeft,
+          end: isRtl ? Alignment.centerLeft : Alignment.centerRight,
+          colors: const [
+            Colors.white,
+            Colors.white,
+            Colors.transparent,
           ],
-          const SizedBox(width: 8),
-          _UpcomingModePill(
-            label: l10n.upcomingTabLabel,
-            count: summary.upcomingRemainingCount,
-            isSelected: horizon.isUpcoming,
-            onTap: notifier.selectUpcoming,
-          ),
-          for (var i = 2; i < slots.length; i++) ...[
-            const SizedBox(width: 8),
-            _buildDayPill(
-              context,
-              slot: slots[i],
-              topLabel: DamchinFormatters.formatWeekdayShort(context, slots[i].date),
-              isSelected: horizon.isSameSelectedDay(slots[i].date),
-              onTap: () => notifier.selectDate(slots[i].date),
+          stops: const [0.0, 0.93, 1.0],
+        ).createShader(bounds);
+      },
+      blendMode: BlendMode.dstIn,
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        physics: const BouncingScrollPhysics(),
+        padding: const EdgeInsetsDirectional.only(end: 12),
+        child: Row(
+          children: [
+            if (slots.isNotEmpty)
+              _buildDayPill(
+                context,
+                slot: slots[0],
+                topLabel: l10n.todayTitle,
+                isSelected: horizon.isSameSelectedDay(slots[0].date),
+                onTap: () => notifier.selectDate(slots[0].date),
+              ),
+            if (slots.length > 1) ...[
+              const SizedBox(width: 7),
+              _buildDayPill(
+                context,
+                slot: slots[1],
+                topLabel: l10n.tomorrowLabel,
+                isSelected: horizon.isSameSelectedDay(slots[1].date),
+                onTap: () => notifier.selectDate(slots[1].date),
+              ),
+            ],
+            const SizedBox(width: 7),
+            _UpcomingModePill(
+              label: l10n.upcomingTabLabel,
+              count: summary.upcomingRemainingCount,
+              isSelected: horizon.isUpcoming,
+              onTap: notifier.selectUpcoming,
             ),
-          ],
-          if (hasCustomBeyondStrip) ...[
-            const SizedBox(width: 8),
-            _DayPill(
-              topLabel: DamchinFormatters.formatWeekdayShort(
+            for (var i = 2; i < slots.length; i++) ...[
+              const SizedBox(width: 7),
+              _buildDayPill(
                 context,
-                horizon.selectedDate,
+                slot: slots[i],
+                topLabel: DamchinFormatters.formatWeekdayShort(context, slots[i].date),
+                isSelected: horizon.isSameSelectedDay(slots[i].date),
+                onTap: () => notifier.selectDate(slots[i].date),
               ),
-              dayNumber: DamchinFormatters.formatDayNumber(
-                context,
-                horizon.selectedDate,
+            ],
+            if (hasCustomBeyondStrip) ...[
+              const SizedBox(width: 7),
+              _DayPill(
+                topLabel: DamchinFormatters.formatWeekdayShort(
+                  context,
+                  horizon.selectedDate,
+                ),
+                dayNumber: DamchinFormatters.formatDayNumber(
+                  context,
+                  horizon.selectedDate,
+                ),
+                count: 0,
+                hasUrgent: false,
+                isSelected: true,
+                onTap: onPickCustomDate,
               ),
-              count: 0,
-              hasUrgent: false,
-              isSelected: true,
+            ],
+            const SizedBox(width: 7),
+            DamchinTapScale(
               onTap: onPickCustomDate,
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
+                decoration: BoxDecoration(
+                  color: DamchinColors.midnightNavy.withValues(alpha: 0.55),
+                  borderRadius: BorderRadius.circular(DamchinRadius.lg),
+                  border: Border.all(color: DamchinColors.darkOutlineVariant),
+                ),
+                child: const Icon(
+                  Icons.date_range_rounded,
+                  size: 18,
+                  color: DamchinColors.lavenderMuted,
+                ),
+              ),
             ),
           ],
-          const SizedBox(width: 8),
-          DamchinTapScale(
-            onTap: onPickCustomDate,
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
-              decoration: BoxDecoration(
-                color: DamchinColors.midnightNavy.withValues(alpha: 0.55),
-                borderRadius: BorderRadius.circular(DamchinRadius.lg),
-                border: Border.all(color: DamchinColors.darkOutlineVariant),
-              ),
-              child: const Icon(
-                Icons.date_range_rounded,
-                size: 18,
-                color: DamchinColors.lavenderMuted,
-              ),
-            ),
-          ),
-        ],
+        ),
       ),
     );
   }
@@ -1015,8 +1032,8 @@ class _DayPill extends StatelessWidget {
       child: AnimatedContainer(
         duration: DamchinMotion.tabSwitch,
         curve: Curves.easeOutCubic,
-        constraints: const BoxConstraints(minWidth: 64),
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        constraints: const BoxConstraints(minWidth: 56),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
         decoration: BoxDecoration(
           gradient: isSelected ? DamchinColors.brandGradient : null,
           color: isSelected
@@ -1318,40 +1335,35 @@ class _TopThreePrioritiesStrip extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 8),
-        SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          physics: const BouncingScrollPhysics(),
-          child: Row(
-            children: items.map((item) {
-              final accent = _dotColor(item);
-              return Padding(
-                padding: const EdgeInsetsDirectional.only(end: 8, bottom: 4),
-                child: NeoCard(
-                  borderRadius: DamchinRadius.full,
-                  accentStripColor: accent,
-                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
-                  onTap: () => onItemTap(item),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Container(
-                        width: 8,
-                        height: 8,
-                        decoration: BoxDecoration(color: accent, shape: BoxShape.circle),
-                      ),
-                      const SizedBox(width: 8),
-                      Text(
-                        item.task.title,
-                        style: context.textTheme.labelMedium?.copyWith(
-                          color: tokens.lightZoneTextPrimary,
-                        ),
-                      ),
-                    ],
+        Wrap(
+          spacing: 7,
+          runSpacing: 8,
+          children: items.map((item) {
+            final accent = _dotColor(item);
+            return NeoCard(
+              borderRadius: DamchinRadius.full,
+              accentStripColor: accent,
+              padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 8),
+              onTap: () => onItemTap(item),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(
+                    width: 8,
+                    height: 8,
+                    decoration: BoxDecoration(color: accent, shape: BoxShape.circle),
                   ),
-                ),
-              );
-            }).toList(),
-          ),
+                  const SizedBox(width: 7),
+                  Text(
+                    item.task.title,
+                    style: context.textTheme.labelMedium?.copyWith(
+                      color: tokens.lightZoneTextPrimary,
+                    ),
+                  ),
+                ],
+              ),
+            );
+          }).toList(),
         ),
       ],
     );
@@ -1493,6 +1505,34 @@ class _TodayTaskCard extends StatelessWidget {
                           tone: DamchinBadgeTone.urgent,
                         ),
                       ],
+                      if (task.startMinuteOfDay != null &&
+                          (task.alarmTime == null ||
+                              (task.alarmTime!.hour * 60 + task.alarmTime!.minute) !=
+                                  task.startMinuteOfDay!)) ...[
+                        Text('•', style: TextStyle(color: tokens.lightZoneTextSecondary)),
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              Icons.schedule_rounded,
+                              size: 13.5,
+                              color: tokens.lightZoneTextSecondary,
+                            ),
+                            const SizedBox(width: 3),
+                            Text(
+                              DamchinFormatters.formatDigits(
+                                context,
+                                '${(task.startMinuteOfDay! ~/ 60).toString().padLeft(2, '0')}:${(task.startMinuteOfDay! % 60).toString().padLeft(2, '0')}',
+                              ),
+                              textDirection: TextDirection.ltr,
+                              style: context.textTheme.bodySmall?.copyWith(
+                                color: tokens.lightZoneTextSecondary,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
                       if (task.alarmTime != null) ...[
                         Text('•', style: TextStyle(color: tokens.lightZoneTextSecondary)),
                         Row(
@@ -1502,6 +1542,7 @@ class _TodayTaskCard extends StatelessWidget {
                             const SizedBox(width: 4),
                             Text(
                               DamchinFormatters.formatTime(context, task.alarmTime!),
+                              textDirection: TextDirection.ltr,
                               style: context.textTheme.bodySmall?.copyWith(
                                 color: tokens.lightZoneTextSecondary,
                               ),

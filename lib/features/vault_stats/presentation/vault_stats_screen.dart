@@ -380,7 +380,11 @@ class VaultStatsScreen extends ConsumerWidget {
                   iconAsset: DamchinAssets.vaultBackupExport,
                   title: l10n.exportBackupTitle,
                   subtitle: l10n.lastSavedSubtitle(lastBackupText),
-                  trailing: Text('.JSON', style: DamchinTypography.monoSmall(context.colorScheme.primary)),
+                  trailing: Text(
+                    '.JSON',
+                    textDirection: TextDirection.ltr,
+                    style: DamchinTypography.monoSmall(context.colorScheme.primary),
+                  ),
                   onTap: () => _handleExportBackup(context, ref),
                 ),
                 const _VaultDivider(),
