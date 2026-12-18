@@ -526,6 +526,26 @@ GroupedTodayTasks _groupTasksByTimeOfDay(List<TaskWithDetails> filtered) {
     }
   }
 
+  int sortMinute(TaskWithDetails item) {
+    return item.task.startMinuteOfDay ??
+        (item.task.alarmTime != null
+            ? item.task.alarmTime!.hour * 60 + item.task.alarmTime!.minute
+            : 24 * 60);
+  }
+
+  int compareChrono(TaskWithDetails a, TaskWithDetails b) {
+    final minCmp = sortMinute(a).compareTo(sortMinute(b));
+    if (minCmp != 0) return minCmp;
+    final doneCmp =
+        (a.task.isCompleted ? 1 : 0).compareTo(b.task.isCompleted ? 1 : 0);
+    if (doneCmp != 0) return doneCmp;
+    return b.task.priority.index.compareTo(a.task.priority.index);
+  }
+
+  morning.sort(compareChrono);
+  afternoon.sort(compareChrono);
+  evening.sort(compareChrono);
+
   return GroupedTodayTasks(
     morning: morning,
     afternoon: afternoon,

@@ -859,4 +859,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get focusFreeSessionTitle => 'Pomodoro Focus Sprint';
+
+  @override
+  String statsCompletedOfTotal(String done, String total) {
+    return '$done of $total tasks';
+  }
+
+  @override
+  String statsRatioShort(String done, String total) {
+    return '$done of $total';
+  }
 }

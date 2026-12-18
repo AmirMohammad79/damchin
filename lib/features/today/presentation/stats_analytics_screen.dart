@@ -175,7 +175,8 @@ class _WeeklyOverviewMiniChartCardState
               children: [
                 // Subtle horizontal reference grid lines for visual scale
                 Positioned.fill(
-                  bottom: 24,
+                  top: 18,
+                  bottom: 26,
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
@@ -197,10 +198,10 @@ class _WeeklyOverviewMiniChartCardState
                       final isToday = i == points.length - 1;
                       final taskH = p.completedTasks == 0
                           ? 6.0
-                          : 12.0 + ((p.completedTasks / maxMetric) * 58.0);
+                          : 10.0 + ((p.completedTasks / maxMetric) * 60.0);
                       final habitH = p.completedHabits == 0
                           ? 6.0
-                          : 12.0 + ((p.completedHabits / maxMetric) * 58.0);
+                          : 10.0 + ((p.completedHabits / maxMetric) * 60.0);
 
                       return Expanded(
                         child: GestureDetector(
@@ -337,7 +338,7 @@ class _WeeklyOverviewMiniChartCardState
                 Expanded(
                   child: Text(
                     isFa
-                        ? '${DamchinFormatters.formatDigits(context, selectedPoint.completedTasks)} کار • ${DamchinFormatters.formatDigits(context, selectedPoint.completedHabits)} عادت • ${DamchinFormatters.formatDigits(context, selectedPoint.focusMinutes)} د تمرکز'
+                        ? '${DamchinFormatters.formatDigits(context, selectedPoint.completedTasks)} کار • ${DamchinFormatters.formatDigits(context, selectedPoint.completedHabits)} عادت • ${DamchinFormatters.formatDurationReadable(context, selectedPoint.focusMinutes)} تمرکز'
                         : '${selectedPoint.completedTasks} tasks • ${selectedPoint.completedHabits} habits • ${selectedPoint.focusMinutes}m focus',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
@@ -443,10 +444,7 @@ class _StatsAnalyticsScreenState extends ConsumerState<StatsAnalyticsScreen> {
   bool _isExportingPdf = false;
 
   String _formatFocusDuration(BuildContext context, int totalMinutes) {
-    final isFa = Localizations.localeOf(context).languageCode == 'fa';
-    final h = DamchinFormatters.formatDigits(context, totalMinutes ~/ 60);
-    final m = DamchinFormatters.formatDigits(context, totalMinutes % 60);
-    return isFa ? '$hس $mد' : '${h}h ${m}m';
+    return DamchinFormatters.formatDurationReadable(context, totalMinutes);
   }
 
   Future<void> _exportPdfReport({
@@ -606,8 +604,10 @@ class _StatsAnalyticsScreenState extends ConsumerState<StatsAnalyticsScreen> {
               final tasksCard = _KpiStatCard(
                 label: l10n.weeklyCompletion,
                 value: completionPercent,
-                subtitle:
-                    '${DamchinFormatters.formatDigits(context, stats.completedTasksCount)} / ${DamchinFormatters.formatDigits(context, stats.totalTasksCount)}',
+                subtitle: l10n.statsCompletedOfTotal(
+                  DamchinFormatters.formatDigits(context, stats.completedTasksCount),
+                  DamchinFormatters.formatDigits(context, stats.totalTasksCount),
+                ),
                 icon: Icons.task_alt_rounded,
                 accentColor: DamchinColors.violetBloom,
               );
@@ -723,107 +723,131 @@ class _StatsAnalyticsScreenState extends ConsumerState<StatsAnalyticsScreen> {
                   ),
                   const SizedBox(height: 16),
                   SizedBox(
-                    height: 128,
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.end,
-                      children: List.generate(points.length, (i) {
-                        final p = points[i];
-                        final isPeak = i == stats.peakDayIndex && p.totalActions > 0;
-                        final isToday = i == points.length - 1;
-                        final taskH = p.completedTasks == 0
-                            ? 6.0
-                            : 14.0 + ((p.completedTasks / maxBarValue) * 64.0);
-                        final habitH = p.completedHabits == 0
-                            ? 6.0
-                            : 14.0 + ((p.completedHabits / maxBarValue) * 64.0);
-
-                        return Expanded(
+                    height: 132,
+                    child: Stack(
+                      children: [
+                        Positioned.fill(
+                          top: 18,
+                          bottom: 26,
                           child: Column(
-                            mainAxisAlignment: MainAxisAlignment.end,
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
-                              Text(
-                                DamchinFormatters.formatDigits(context, p.totalActions),
-                                style: context.textTheme.labelSmall?.copyWith(
-                                  fontSize: 10,
-                                  color: p.totalActions > 0
-                                      ? DamchinColors.pureWhite
-                                      : DamchinColors.lavenderMuted.withValues(alpha: 0.6),
-                                  fontWeight: FontWeight.w600,
+                              _GridLineRow(
+                                label: DamchinFormatters.formatDigits(
+                                  context,
+                                  maxBarValue,
                                 ),
                               ),
-                              const SizedBox(height: 5),
-                              Row(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                crossAxisAlignment: CrossAxisAlignment.end,
-                                children: [
-                                  AnimatedContainer(
-                                    duration: const Duration(milliseconds: 360),
-                                    curve: Curves.easeOutCubic,
-                                    width: 9,
-                                    height: taskH,
-                                    decoration: BoxDecoration(
-                                      borderRadius: BorderRadius.circular(DamchinRadius.full),
-                                      gradient: p.completedTasks > 0
-                                          ? DamchinColors.brandGradient
-                                          : null,
-                                      color: p.completedTasks > 0
-                                          ? null
-                                          : DamchinColors.midnightNavy,
-                                      boxShadow: isPeak && p.completedTasks > 0
-                                          ? [
-                                              BoxShadow(
-                                                color: DamchinColors.violetBloom
-                                                    .withValues(alpha: 0.6),
-                                                blurRadius: 10,
-                                              ),
-                                            ]
-                                          : null,
-                                    ),
-                                  ),
-                                  const SizedBox(width: 3),
-                                  AnimatedContainer(
-                                    duration: const Duration(milliseconds: 360),
-                                    curve: Curves.easeOutCubic,
-                                    width: 9,
-                                    height: habitH,
-                                    decoration: BoxDecoration(
-                                      borderRadius: BorderRadius.circular(DamchinRadius.full),
-                                      color: p.completedHabits > 0
-                                          ? DamchinColors.doneEmerald
-                                          : DamchinColors.midnightNavy,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                              const SizedBox(height: 7),
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 6,
-                                  vertical: 2,
-                                ),
-                                decoration: isToday
-                                    ? BoxDecoration(
-                                        color: DamchinColors.violetMid.withValues(alpha: 0.35),
-                                        borderRadius:
-                                            BorderRadius.circular(DamchinRadius.full),
-                                      )
-                                    : null,
-                                child: Text(
-                                  _dayLetterFor(p.date, isFa),
-                                  style: context.textTheme.labelSmall?.copyWith(
-                                    color: (isToday || isPeak)
-                                        ? DamchinColors.pureWhite
-                                        : DamchinColors.lavenderMuted,
-                                    fontWeight: (isToday || isPeak)
-                                        ? FontWeight.w700
-                                        : FontWeight.w500,
-                                  ),
-                                ),
-                              ),
+                              const _GridLineRow(),
+                              const _GridLineRow(),
                             ],
                           ),
-                        );
-                      }),
+                        ),
+                        Padding(
+                          padding: const EdgeInsetsDirectional.only(start: 20),
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.end,
+                            children: List.generate(points.length, (i) {
+                              final p = points[i];
+                              final isPeak = i == stats.peakDayIndex && p.totalActions > 0;
+                              final isToday = i == points.length - 1;
+                              final taskH = p.completedTasks == 0
+                                  ? 6.0
+                                  : 12.0 + ((p.completedTasks / maxBarValue) * 66.0);
+                              final habitH = p.completedHabits == 0
+                                  ? 6.0
+                                  : 12.0 + ((p.completedHabits / maxBarValue) * 66.0);
+
+                              return Expanded(
+                                child: Column(
+                                  mainAxisAlignment: MainAxisAlignment.end,
+                                  children: [
+                                    Text(
+                                      DamchinFormatters.formatDigits(context, p.totalActions),
+                                      style: context.textTheme.labelSmall?.copyWith(
+                                        fontSize: 10,
+                                        color: p.totalActions > 0
+                                            ? DamchinColors.pureWhite
+                                            : DamchinColors.lavenderMuted.withValues(alpha: 0.6),
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 5),
+                                    Row(
+                                      mainAxisAlignment: MainAxisAlignment.center,
+                                      crossAxisAlignment: CrossAxisAlignment.end,
+                                      children: [
+                                        AnimatedContainer(
+                                          duration: const Duration(milliseconds: 360),
+                                          curve: Curves.easeOutCubic,
+                                          width: 9,
+                                          height: taskH,
+                                          decoration: BoxDecoration(
+                                            borderRadius: BorderRadius.circular(DamchinRadius.full),
+                                            gradient: p.completedTasks > 0
+                                                ? DamchinColors.brandGradient
+                                                : null,
+                                            color: p.completedTasks > 0
+                                                ? null
+                                                : DamchinColors.midnightNavy,
+                                            boxShadow: isPeak && p.completedTasks > 0
+                                                ? [
+                                                    BoxShadow(
+                                                      color: DamchinColors.violetBloom
+                                                          .withValues(alpha: 0.6),
+                                                      blurRadius: 10,
+                                                    ),
+                                                  ]
+                                                : null,
+                                          ),
+                                        ),
+                                        const SizedBox(width: 3),
+                                        AnimatedContainer(
+                                          duration: const Duration(milliseconds: 360),
+                                          curve: Curves.easeOutCubic,
+                                          width: 9,
+                                          height: habitH,
+                                          decoration: BoxDecoration(
+                                            borderRadius: BorderRadius.circular(DamchinRadius.full),
+                                            color: p.completedHabits > 0
+                                                ? DamchinColors.doneEmerald
+                                                : DamchinColors.midnightNavy,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                    const SizedBox(height: 7),
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 6,
+                                        vertical: 2,
+                                      ),
+                                      decoration: isToday
+                                          ? BoxDecoration(
+                                              color: DamchinColors.violetMid.withValues(alpha: 0.35),
+                                              borderRadius:
+                                                  BorderRadius.circular(DamchinRadius.full),
+                                            )
+                                          : null,
+                                      child: Text(
+                                        _dayLetterFor(p.date, isFa),
+                                        style: context.textTheme.labelSmall?.copyWith(
+                                          color: (isToday || isPeak)
+                                              ? DamchinColors.pureWhite
+                                              : DamchinColors.lavenderMuted,
+                                          fontWeight: (isToday || isPeak)
+                                              ? FontWeight.w700
+                                              : FontWeight.w500,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              );
+                            }),
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 ],
@@ -978,7 +1002,6 @@ class _StatsAnalyticsScreenState extends ConsumerState<StatsAnalyticsScreen> {
                   final totalInSpace = stats.totalCountBySpaceId[sp.id] ?? 0;
                   final ratio = mins == 0 ? 0.06 : (mins / maxSpaceMinutes);
                   final hoursStr = (mins / 60).toStringAsFixed(1);
-                  final unit = isFa ? 'س' : 'h';
                   final textScale =
                       (MediaQuery.textScalerOf(context).scale(14) / 14.0).clamp(1.0, 1.35);
 
@@ -1020,21 +1043,27 @@ class _StatsAnalyticsScreenState extends ConsumerState<StatsAnalyticsScreen> {
                         ),
                         const SizedBox(width: 8),
                         Text(
-                          '${DamchinFormatters.formatDigits(context, doneInSpace)}/${DamchinFormatters.formatDigits(context, totalInSpace)}',
+                          l10n.statsRatioShort(
+                            DamchinFormatters.formatDigits(context, doneInSpace),
+                            DamchinFormatters.formatDigits(context, totalInSpace),
+                          ),
                           style: context.textTheme.labelSmall?.copyWith(
                             color: tokens.lightZoneTextSecondary,
                           ),
                         ),
                         const SizedBox(width: 8),
                         SizedBox(
-                          width: 44 * textScale,
-                          child: Text(
-                            '${DamchinFormatters.formatDigits(context, hoursStr)} $unit',
-                            maxLines: 1,
-                            textAlign: TextAlign.end,
-                            style: context.textTheme.labelSmall?.copyWith(
-                              color: tokens.lightZoneTextPrimary,
-                              fontWeight: FontWeight.w600,
+                          width: 48 * textScale,
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: AlignmentDirectional.centerEnd,
+                            child: Text(
+                              '${DamchinFormatters.formatDigits(context, hoursStr)} ${isFa ? 'ساعت' : 'h'}',
+                              maxLines: 1,
+                              style: context.textTheme.labelSmall?.copyWith(
+                                color: tokens.lightZoneTextPrimary,
+                                fontWeight: FontWeight.w600,
+                              ),
                             ),
                           ),
                         ),
@@ -1445,13 +1474,16 @@ class _KpiStatCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 6),
-          Text(
-            value,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: context.textTheme.headlineSmall?.copyWith(
-              color: DamchinColors.pureWhite,
-              fontWeight: FontWeight.w700,
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: AlignmentDirectional.centerStart,
+            child: Text(
+              value,
+              maxLines: 1,
+              style: context.textTheme.headlineSmall?.copyWith(
+                color: DamchinColors.pureWhite,
+                fontWeight: FontWeight.w700,
+              ),
             ),
           ),
           const SizedBox(height: 3),

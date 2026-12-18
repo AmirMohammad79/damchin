@@ -98,10 +98,12 @@ final habitsWithLogsProvider = StreamProvider<List<HabitWithLogs>>((ref) {
 });
 
 final weeklyFocusSessionsProvider = StreamProvider<List<FocusSession>>((ref) {
-  final sevenDaysAgo = DateTime.now().subtract(const Duration(days: 6));
-  final startOfDay =
-      DateTime(sevenDaysAgo.year, sevenDaysAgo.month, sevenDaysAgo.day);
-  return ref.watch(damchinDatabaseProvider).watchFocusSessionsSince(startOfDay);
+  final today = ref.watch(currentDayProvider);
+  final sevenDaysAgo = DateTime(today.year, today.month, today.day)
+      .subtract(const Duration(days: 6));
+  return ref
+      .watch(damchinDatabaseProvider)
+      .watchFocusSessionsSince(sevenDaysAgo);
 });
 
 final allFocusSessionsProvider = StreamProvider<List<FocusSession>>((ref) {
@@ -172,7 +174,9 @@ class LocalVaultStats {
 final localVaultStatsProvider = Provider<LocalVaultStats>((ref) {
   final tasks = ref.watch(allActiveTasksProvider).valueOrNull ?? const [];
   final habits = ref.watch(habitsWithLogsProvider).valueOrNull ?? const [];
-  final sessions = ref.watch(weeklyFocusSessionsProvider).valueOrNull ?? const [];
+  final sessions = ref.watch(allFocusSessionsProvider).valueOrNull ??
+      ref.watch(weeklyFocusSessionsProvider).valueOrNull ??
+      const [];
   final today = ref.watch(currentDayProvider);
   final sevenDaysStart = DateTime(today.year, today.month, today.day)
       .subtract(const Duration(days: 6));
@@ -227,8 +231,16 @@ final localVaultStatsProvider = Provider<LocalVaultStats>((ref) {
   }
 
   for (final s in sessions) {
-    final sKey = DamchinDatabase.toDateKey(s.completedAt);
-    focusByDayKey.update(sKey, (v) => v + s.durationMinutes, ifAbsent: () => s.durationMinutes);
+    final sessionDay =
+        DateTime(s.completedAt.year, s.completedAt.month, s.completedAt.day);
+    if (!sessionDay.isBefore(sevenDaysStart)) {
+      final sKey = DamchinDatabase.toDateKey(s.completedAt);
+      focusByDayKey.update(
+        sKey,
+        (v) => v + s.durationMinutes,
+        ifAbsent: () => s.durationMinutes,
+      );
+    }
     if (s.spaceId != null) {
       bySpaceMinutes.update(
         s.spaceId!,

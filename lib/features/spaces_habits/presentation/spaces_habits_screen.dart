@@ -274,7 +274,7 @@ class SpacesHabitsScreen extends ConsumerWidget {
 
     return DamchinDualToneScaffold(
       polarity: DualTonePolarity.lightTopDarkBottom,
-      bottomSafePadding: 118,
+      bottomSafePadding: 128,
       bottomNavigationBar: bottomNavigationBar,
       topZoneChild: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -468,9 +468,14 @@ class SpacesHabitsScreen extends ConsumerWidget {
                                   runSpacing: 4,
                                   crossAxisAlignment: WrapCrossAlignment.center,
                                   children: [
-                                    Text(
-                                      item.habit.title,
-                                      style: context.textTheme.titleMedium?.copyWith(color: DamchinColors.pureWhite),
+                                    ConstrainedBox(
+                                      constraints: const BoxConstraints(maxWidth: 230),
+                                      child: Text(
+                                        item.habit.title,
+                                        maxLines: 2,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: context.textTheme.titleMedium?.copyWith(color: DamchinColors.pureWhite),
+                                      ),
                                     ),
                                     Container(
                                       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
@@ -520,7 +525,7 @@ class SpacesHabitsScreen extends ConsumerWidget {
                                     final dayLetter = _dayLetterFor(d, isFa: isFa);
 
                                     return Opacity(
-                                      opacity: isFuture ? 0.38 : 1.0,
+                                      opacity: isFuture ? 0.62 : 1.0,
                                       child: GestureDetector(
                                         behavior: HitTestBehavior.opaque,
                                         onTap: isFuture
@@ -578,8 +583,8 @@ class SpacesHabitsScreen extends ConsumerWidget {
                                             Text(
                                               dayLetter,
                                               style: TextStyle(
-                                                fontSize: 9.5,
-                                                height: 1.1,
+                                                fontSize: 10.5,
+                                                height: 1.15,
                                                 fontWeight: isToday
                                                     ? FontWeight.w800
                                                     : FontWeight.w500,

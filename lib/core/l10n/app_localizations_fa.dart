@@ -91,12 +91,12 @@ class AppLocalizationsFa extends AppLocalizations {
 
   @override
   String subtasksProgress(String done, String total) {
-    return '$done/$total زیرکار';
+    return '$done از $total زیرکار';
   }
 
   @override
   String durationMinutesShort(String minutes) {
-    return '$minutes د';
+    return '$minutes دقیقه';
   }
 
   @override
@@ -154,7 +154,7 @@ class AppLocalizationsFa extends AppLocalizations {
 
   @override
   String snoozePrefix(String minutes) {
-    return 'تعویق: $minutes د';
+    return 'تعویق: $minutes دقیقه';
   }
 
   @override
@@ -497,11 +497,11 @@ class AppLocalizationsFa extends AppLocalizations {
   String get onboarding1Badge => 'برنامه‌ریزی هوشمند';
 
   @override
-  String get onboarding1Title => 'به دم‌چین خوش اومدی؛ روزت رو بچین!';
+  String get onboarding1Title => 'به دم‌چین خوش اومدی!';
 
   @override
   String get onboarding1Desc =>
-      'کارهات رو فقط لیست نکن؛ با ۳ اولویت برتر و جدول ساعتی، برای هر لحظه از روزت جای مشخصی بچین تا ذهنت سبک و آروم بمونه.';
+      'کارهای مهمت رو مشخص کن، برای هر کدوم وقت بذار و با خیال راحت به کارهات برس.';
 
   @override
   String get onboarding2Badge => 'پومودورو و آرامش';
@@ -859,4 +859,14 @@ class AppLocalizationsFa extends AppLocalizations {
 
   @override
   String get focusFreeSessionTitle => 'جلسه تمرکز پومودورو';
+
+  @override
+  String statsCompletedOfTotal(String done, String total) {
+    return '$done از $total کار';
+  }
+
+  @override
+  String statsRatioShort(String done, String total) {
+    return '$done از $total';
+  }
 }

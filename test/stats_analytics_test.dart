@@ -76,7 +76,7 @@ void main() {
     // Home shows larger analytical 7-day chart and analytics button
     expect(find.text('روند ۷ روز اخیر'), findsOneWidget);
     expect(find.text('آمار کامل'), findsOneWidget);
-    expect(find.textContaining('۱ کار • ۱ عادت • ۵۰ د تمرکز'), findsOneWidget);
+    expect(find.textContaining('۱ کار • ۱ عادت • ۵۰ دقیقه تمرکز'), findsOneWidget);
     expect(find.byTooltip('آمار و سوابق'), findsOneWidget);
     expect(find.text('آمار، نمودارها و سوابق'), findsNothing);
 

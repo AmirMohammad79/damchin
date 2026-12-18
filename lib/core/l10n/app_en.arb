@@ -271,5 +271,7 @@
   "focusDownloadPdfCta": "Download Focus PDF Report",
   "focusDownloadPdfSubtitle": "Includes all recorded focus days and analytical charts",
   "focusPdfSavedSuccess": "Focus analytics PDF report saved successfully",
-  "focusFreeSessionTitle": "Pomodoro Focus Sprint"
+  "focusFreeSessionTitle": "Pomodoro Focus Sprint",
+  "statsCompletedOfTotal": "{done} of {total} tasks",
+  "statsRatioShort": "{done} of {total}"
 }

@@ -251,13 +251,13 @@ abstract class AppLocalizations {
   /// No description provided for @subtasksProgress.
   ///
   /// In fa, this message translates to:
-  /// **'{done}/{total} زیرکار'**
+  /// **'{done} از {total} زیرکار'**
   String subtasksProgress(String done, String total);
 
   /// No description provided for @durationMinutesShort.
   ///
   /// In fa, this message translates to:
-  /// **'{minutes} د'**
+  /// **'{minutes} دقیقه'**
   String durationMinutesShort(String minutes);
 
   /// No description provided for @completedAtTime.
@@ -353,7 +353,7 @@ abstract class AppLocalizations {
   /// No description provided for @snoozePrefix.
   ///
   /// In fa, this message translates to:
-  /// **'تعویق: {minutes} د'**
+  /// **'تعویق: {minutes} دقیقه'**
   String snoozePrefix(String minutes);
 
   /// No description provided for @durationPrefix.
@@ -989,13 +989,13 @@ abstract class AppLocalizations {
   /// No description provided for @onboarding1Title.
   ///
   /// In fa, this message translates to:
-  /// **'به دم‌چین خوش اومدی؛ روزت رو بچین!'**
+  /// **'به دم‌چین خوش اومدی!'**
   String get onboarding1Title;
 
   /// No description provided for @onboarding1Desc.
   ///
   /// In fa, this message translates to:
-  /// **'کارهات رو فقط لیست نکن؛ با ۳ اولویت برتر و جدول ساعتی، برای هر لحظه از روزت جای مشخصی بچین تا ذهنت سبک و آروم بمونه.'**
+  /// **'کارهای مهمت رو مشخص کن، برای هر کدوم وقت بذار و با خیال راحت به کارهات برس.'**
   String get onboarding1Desc;
 
   /// No description provided for @onboarding2Badge.
@@ -1627,6 +1627,18 @@ abstract class AppLocalizations {
   /// In fa, this message translates to:
   /// **'جلسه تمرکز پومودورو'**
   String get focusFreeSessionTitle;
+
+  /// No description provided for @statsCompletedOfTotal.
+  ///
+  /// In fa, this message translates to:
+  /// **'{done} از {total} کار'**
+  String statsCompletedOfTotal(String done, String total);
+
+  /// No description provided for @statsRatioShort.
+  ///
+  /// In fa, this message translates to:
+  /// **'{done} از {total}'**
+  String statsRatioShort(String done, String total);
 }
 
 class _AppLocalizationsDelegate

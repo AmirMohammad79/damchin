@@ -96,7 +96,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('۵۰%'), findsOneWidget);
-    expect(find.text('۱/۲ زیرکار'), findsOneWidget);
+    expect(find.text('۱ از ۲ زیرکار'), findsOneWidget);
 
     // Open New Task sheet via + FAB and verify bordered title & note fields exist
     await tester.tap(find.byIcon(Icons.add_rounded));

@@ -128,6 +128,7 @@ class CalendarScreen extends ConsumerWidget {
     final textScale = MediaQuery.textScalerOf(context).scale(14) / 14.0;
     final isCompactHeader = screenWidth < 460 || textScale > 1.15;
 
+    final isRtl = Directionality.of(context) == TextDirection.rtl;
     final monthHeaderControls = Row(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -143,12 +144,20 @@ class CalendarScreen extends ConsumerWidget {
         IconButton(
           visualDensity: VisualDensity.compact,
           onPressed: () => calNotifier.shiftPeriod(-1, isJalali: isFa),
-          icon: Icon(Icons.chevron_left_rounded, size: 20, color: tokens.lightZoneTextSecondary),
+          icon: Icon(
+            isRtl ? Icons.chevron_right_rounded : Icons.chevron_left_rounded,
+            size: 20,
+            color: tokens.lightZoneTextSecondary,
+          ),
         ),
         IconButton(
           visualDensity: VisualDensity.compact,
           onPressed: () => calNotifier.shiftPeriod(1, isJalali: isFa),
-          icon: Icon(Icons.chevron_right_rounded, size: 20, color: tokens.lightZoneTextSecondary),
+          icon: Icon(
+            isRtl ? Icons.chevron_left_rounded : Icons.chevron_right_rounded,
+            size: 20,
+            color: tokens.lightZoneTextSecondary,
+          ),
         ),
       ],
     );
@@ -203,7 +212,7 @@ class CalendarScreen extends ConsumerWidget {
 
     return DamchinDualToneScaffold(
       polarity: DualTonePolarity.lightTopDarkBottom,
-      bottomSafePadding: 118,
+      bottomSafePadding: 124,
       bottomNavigationBar: bottomNavigationBar,
       topZoneChild: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -356,11 +365,15 @@ class CalendarScreen extends ConsumerWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       SizedBox(
-                        width: 46,
+                        width: (48 * textScale.clamp(1.0, 1.35)),
                         child: Padding(
                           padding: const EdgeInsets.only(top: 10),
                           child: Text(
                             hourLabel,
+                            maxLines: 1,
+                            softWrap: false,
+                            textDirection: TextDirection.ltr,
+                            textAlign: TextAlign.center,
                             style: context.textTheme.labelSmall?.copyWith(
                               color: isHovering
                                   ? context.colorScheme.primary
@@ -597,9 +610,35 @@ class _HourlyScheduleBlock extends StatelessWidget {
                   style: context.textTheme.titleMedium?.copyWith(color: tokens.lightZoneTextPrimary),
                 ),
                 const SizedBox(height: 2),
-                Text(
-                  '$spaceTitle • ${l10n.durationMinutesShort(DamchinFormatters.formatDigits(context, task.durationMinutes))}',
-                  style: context.textTheme.bodySmall?.copyWith(color: tokens.lightZoneTextSecondary),
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 2,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    Text(
+                      '$spaceTitle • ${l10n.durationMinutesShort(DamchinFormatters.formatDigits(context, task.durationMinutes))}',
+                      style: context.textTheme.bodySmall?.copyWith(color: tokens.lightZoneTextSecondary),
+                    ),
+                    if (task.startMinuteOfDay != null)
+                      Text(
+                        DamchinFormatters.formatDigits(
+                          context,
+                          '${(task.startMinuteOfDay! ~/ 60).toString().padLeft(2, '0')}:${(task.startMinuteOfDay! % 60).toString().padLeft(2, '0')}',
+                        ),
+                        textDirection: TextDirection.ltr,
+                        style: context.textTheme.labelSmall?.copyWith(
+                          color: accent,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    if (task.alarmTime != null)
+                      Text(
+                        l10n.alarmPrefix(DamchinFormatters.formatTime(context, task.alarmTime!)),
+                        style: context.textTheme.labelSmall?.copyWith(
+                          color: tokens.lightZoneTextSecondary,
+                        ),
+                      ),
+                  ],
                 ),
               ],
             ),

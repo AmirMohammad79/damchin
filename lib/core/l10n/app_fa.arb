@@ -52,7 +52,7 @@
   "priorityUrgent": "فوری",
   "badgeRoutine": "روتین",
   "repeatDaily": "تکرار روزانه",
-  "subtasksProgress": "{done}/{total} زیرکار",
+  "subtasksProgress": "{done} از {total} زیرکار",
   "@subtasksProgress": {
     "placeholders": {
       "done": {
@@ -63,7 +63,7 @@
       }
     }
   },
-  "durationMinutesShort": "{minutes} د",
+  "durationMinutesShort": "{minutes} دقیقه",
   "@durationMinutesShort": {
     "placeholders": {
       "minutes": {
@@ -117,7 +117,7 @@
       }
     }
   },
-  "snoozePrefix": "تعویق: {minutes} د",
+  "snoozePrefix": "تعویق: {minutes} دقیقه",
   "@snoozePrefix": {
     "placeholders": {
       "minutes": {
@@ -306,8 +306,8 @@
   "onboardingStart": "شروع با دم‌چین",
   "onboardingReplayTitle": "مشاهده مجدد راهنمای شروع",
   "onboarding1Badge": "برنامه‌ریزی هوشمند",
-  "onboarding1Title": "به دم‌چین خوش اومدی؛ روزت رو بچین!",
-  "onboarding1Desc": "کارهات رو فقط لیست نکن؛ با ۳ اولویت برتر و جدول ساعتی، برای هر لحظه از روزت جای مشخصی بچین تا ذهنت سبک و آروم بمونه.",
+  "onboarding1Title": "به دم‌چین خوش اومدی!",
+  "onboarding1Desc": "کارهای مهمت رو مشخص کن، برای هر کدوم وقت بذار و با خیال راحت به کارهات برس.",
   "onboarding2Badge": "پومودورو و آرامش",
   "onboarding2Title": "با آرامش، غرقِ کارت شو",
   "onboarding2Desc": "هر کار رو مستقیم به تایمر پومودورو وصل کن، موسیقی آرامش‌بخش رو روشن بذار و بدون حواس‌پرتی، کارهای مهمت رو یکی‌یکی تموم کن.",
@@ -480,5 +480,27 @@
   "focusDownloadPdfCta": "دانلود گزارش PDF تمرکز",
   "focusDownloadPdfSubtitle": "تحلیل کامل تمام روزهای تمرکز همراه با نمودارهای آماری",
   "focusPdfSavedSuccess": "گزارش تحلیلی تمرکز (PDF) با موفقیت ذخیره شد",
-  "focusFreeSessionTitle": "جلسه تمرکز پومودورو"
+  "focusFreeSessionTitle": "جلسه تمرکز پومودورو",
+  "statsCompletedOfTotal": "{done} از {total} کار",
+  "@statsCompletedOfTotal": {
+    "placeholders": {
+      "done": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "statsRatioShort": "{done} از {total}",
+  "@statsRatioShort": {
+    "placeholders": {
+      "done": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  }
 }

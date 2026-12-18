@@ -191,7 +191,7 @@ class FocusScreen extends ConsumerWidget {
 
     return DamchinDualToneScaffold(
       polarity: DualTonePolarity.lightTopDarkBottom,
-      bottomSafePadding: 118,
+      bottomSafePadding: 128,
       bottomNavigationBar: bottomNavigationBar,
       topZoneChild: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -689,6 +689,7 @@ class _FocusTimerOrbState extends ConsumerState<_FocusTimerOrb>
               children: [
                 Text(
                   DamchinFormatters.formatTimerSeconds(context, remainingSeconds),
+                  textDirection: TextDirection.ltr,
                   style: context.textTheme.displayLarge?.copyWith(color: DamchinColors.pureWhite),
                 ),
                 const SizedBox(height: 4),
@@ -1099,9 +1100,10 @@ class _FocusHistorySectionState extends ConsumerState<_FocusHistorySection> {
       return mins > best ? mins : best;
     });
 
-    final durationText = isFa
-        ? '${DamchinFormatters.formatDigits(context, filteredMinutes)} د'
-        : '${filteredMinutes}m';
+    final durationText = DamchinFormatters.formatDurationReadable(
+      context,
+      filteredMinutes,
+    );
 
     return DarkGlassCard(
       key: const ValueKey('focus_history_card'),
@@ -1318,9 +1320,10 @@ class _FocusHistorySectionState extends ConsumerState<_FocusHistorySection> {
                 );
                 final timeLabel =
                     DamchinFormatters.formatTime(context, s.completedAt);
-                final durLabel = isFa
-                    ? '${DamchinFormatters.formatDigits(context, s.durationMinutes)} د'
-                    : '${s.durationMinutes}m';
+                final durLabel = DamchinFormatters.formatDurationReadable(
+                  context,
+                  s.durationMinutes,
+                );
 
                 return Padding(
                   padding: const EdgeInsets.only(bottom: 8),

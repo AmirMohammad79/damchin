@@ -108,4 +108,41 @@ abstract final class DamchinFormatters {
     final s = (totalSeconds % 60).toString().padLeft(2, '0');
     return formatDigits(context, '$m:$s');
   }
+
+  static String formatDurationReadable(
+    BuildContext context,
+    int totalMinutes, {
+    bool compact = false,
+  }) {
+    final isFa = Localizations.localeOf(context).languageCode == 'fa';
+    return formatDurationReadableByLocale(
+      totalMinutes,
+      isFa: isFa,
+      compact: compact,
+    );
+  }
+
+  static String formatDurationReadableByLocale(
+    int totalMinutes, {
+    required bool isFa,
+    bool compact = false,
+  }) {
+    final safeMinutes = totalMinutes < 0 ? 0 : totalMinutes;
+    final hours = safeMinutes ~/ 60;
+    final mins = safeMinutes % 60;
+    if (!isFa) {
+      if (hours == 0) return '${mins}m';
+      if (mins == 0) return '${hours}h';
+      return '${hours}h ${mins}m';
+    }
+    final hStr = formatDigitsByLocale(hours, isFa: true);
+    final mStr = formatDigitsByLocale(mins, isFa: true);
+    if (hours == 0) {
+      return compact ? '$mStr د' : '$mStr دقیقه';
+    }
+    if (mins == 0) {
+      return compact ? '$hStr س' : '$hStr ساعت';
+    }
+    return compact ? '$hStr س $mStr د' : '$hStr ساعت و $mStr دقیقه';
+  }
 }
