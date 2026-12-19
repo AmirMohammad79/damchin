@@ -9,6 +9,7 @@ import 'package:damchin/core/providers/damchin_providers.dart';
 import 'package:damchin/core/services/focus_audio_service.dart';
 import 'package:damchin/core/settings/app_settings_provider.dart';
 import 'package:damchin/core/theme/damchin_theme.dart';
+import 'package:damchin/core/widgets/damchin_app_tour_dialog.dart';
 import 'package:damchin/core/widgets/damchin_asset_icon.dart';
 import 'package:damchin/core/widgets/damchin_bottom_navigation.dart';
 import 'package:damchin/features/calendar/presentation/calendar_screen.dart';
@@ -186,6 +187,15 @@ void main() {
         db: db,
         prefs: prefs,
         child: const Scaffold(body: DamchinTaskEditorSheet()),
+      );
+
+      await _pumpResponsiveScreen(
+        tester,
+        size: vp.size,
+        textScale: vp.scale,
+        db: db,
+        prefs: prefs,
+        child: const Scaffold(body: DamchinAppTourDialog(isReplay: true)),
       );
     });
   }
