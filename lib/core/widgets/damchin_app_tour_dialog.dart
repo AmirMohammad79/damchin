@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -88,18 +89,27 @@ class _DamchinAppTourDialogState extends ConsumerState<DamchinAppTourDialog> {
     final tokens = context.damchinTokens;
     final isFa = Localizations.localeOf(context).languageCode == 'fa';
     final media = MediaQuery.sizeOf(context);
-    final isCompactWidth = media.width < 360;
-    final isCompactHeight = media.height < 640;
+    final mediaPadding = MediaQuery.paddingOf(context);
+    final availW = math.max(240.0, media.width - mediaPadding.horizontal);
+    final availH = math.max(240.0, media.height - mediaPadding.vertical);
+    final isCompactWidth = availW < 360;
+    final isCompactHeight = availH < 640;
 
     final steps = _buildTourSteps(l10n, isFa: isFa);
     final activeStep = steps[_currentIndex];
 
+    final insetH = isCompactWidth ? 11.0 : 18.0;
+    final insetV = isCompactHeight ? 12.0 : 20.0;
+    final maxDialogW = math.max(240.0, availW - insetH * 2);
+    final maxDialogH = math.max(220.0, availH - insetV * 2);
     final dialogWidth =
-        (media.width - (isCompactWidth ? 22 : 36)).clamp(284.0, 440.0);
-    final dialogHeight =
-        (media.height * (isCompactHeight ? 0.90 : 0.84)).clamp(380.0, 648.0);
-    final stageHeight =
-        (dialogHeight * (isCompactHeight ? 0.36 : 0.39)).clamp(142.0, 232.0);
+        math.min(maxDialogW, isCompactWidth ? maxDialogW : 440.0);
+    final double dialogHeight = (maxDialogH * (isCompactHeight ? 0.94 : 0.86))
+        .clamp(math.min(220.0, maxDialogH), math.min(648.0, maxDialogH))
+        .toDouble();
+    final stageRatio = availH < 460 ? 0.27 : (isCompactHeight ? 0.34 : 0.39);
+    final double stageHeight =
+        (dialogHeight * stageRatio).clamp(84.0, 232.0).toDouble();
 
     final dialogRadius = BorderRadius.circular(DamchinRadius.xl);
     final outerBorderColor = context.isDarkMode
@@ -110,8 +120,8 @@ class _DamchinAppTourDialogState extends ConsumerState<DamchinAppTourDialog> {
       key: const ValueKey('damchin_app_tour_dialog'),
       backgroundColor: Colors.transparent,
       insetPadding: EdgeInsets.symmetric(
-        horizontal: isCompactWidth ? 11 : 18,
-        vertical: isCompactHeight ? 12 : 20,
+        horizontal: insetH,
+        vertical: insetV,
       ),
       child: SizedBox(
         width: dialogWidth,
@@ -148,6 +158,7 @@ class _DamchinAppTourDialogState extends ConsumerState<DamchinAppTourDialog> {
                     DamchinFormatters.formatDigits(context, _totalSteps),
                   ),
                   skipLabel: l10n.tourSkip,
+                  isCompact: isCompactWidth || isCompactHeight,
                   onSkip: _completeAndClose,
                 ),
                 Expanded(
@@ -277,6 +288,7 @@ class _TourMidnightHeader extends StatelessWidget {
   final Color accentColor;
   final String stepBadgeLabel;
   final String skipLabel;
+  final bool isCompact;
   final VoidCallback onSkip;
 
   const _TourMidnightHeader({
@@ -284,6 +296,7 @@ class _TourMidnightHeader extends StatelessWidget {
     required this.accentColor,
     required this.stepBadgeLabel,
     required this.skipLabel,
+    this.isCompact = false,
     required this.onSkip,
   });
 
@@ -292,15 +305,21 @@ class _TourMidnightHeader extends StatelessWidget {
     final tokens = context.damchinTokens;
 
     return Container(
-      padding: const EdgeInsets.fromLTRB(14, 12, 14, 6),
+      padding: EdgeInsets.fromLTRB(
+        isCompact ? 12 : 14,
+        isCompact ? 10 : 11,
+        isCompact ? 12 : 14,
+        6,
+      ),
       decoration: BoxDecoration(
         color: tokens.darkZoneTopStart,
       ),
       child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
           Container(
-            width: 30,
-            height: 30,
+            width: isCompact ? 28 : 30,
+            height: isCompact ? 28 : 30,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
               color: DamchinColors.pureWhite.withValues(alpha: 0.08),
@@ -308,49 +327,45 @@ class _TourMidnightHeader extends StatelessWidget {
                 color: DamchinColors.pureWhite.withValues(alpha: 0.16),
               ),
             ),
-            child: const Center(child: DamchinAppLogo(size: 19)),
+            child: Center(child: DamchinAppLogo(size: isCompact ? 17 : 19)),
           ),
           const SizedBox(width: 8),
-          Flexible(
-            child: AnimatedContainer(
-              duration: DamchinMotion.tabSwitch,
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-              decoration: BoxDecoration(
-                color: accentColor.withValues(alpha: 0.18),
-                borderRadius: BorderRadius.circular(DamchinRadius.full),
-                border: Border.all(
-                  color: accentColor.withValues(alpha: 0.45),
-                  width: 1,
+          Expanded(
+            child: Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: AnimatedContainer(
+                duration: DamchinMotion.tabSwitch,
+                padding: EdgeInsets.symmetric(
+                  horizontal: isCompact ? 8 : 10,
+                  vertical: 4,
                 ),
-              ),
-              child: Text(
-                '$stepBadgeLabel • $sectionLabel',
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: context.textTheme.labelSmall?.copyWith(
-                  color: DamchinColors.pureWhite,
-                  fontWeight: FontWeight.w700,
+                decoration: BoxDecoration(
+                  color: accentColor.withValues(alpha: 0.18),
+                  borderRadius: BorderRadius.circular(DamchinRadius.full),
+                  border: Border.all(
+                    color: accentColor.withValues(alpha: 0.45),
+                    width: 1,
+                  ),
+                ),
+                child: Text(
+                  '$stepBadgeLabel • $sectionLabel',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: context.textTheme.labelSmall?.copyWith(
+                    color: DamchinColors.pureWhite,
+                    fontWeight: FontWeight.w700,
+                    fontSize: isCompact ? 10.5 : 11,
+                  ),
                 ),
               ),
             ),
           ),
-          const SizedBox(width: 6),
-          TextButton(
+          const SizedBox(width: 8),
+          DamchinSkipPill(
             key: const ValueKey('tour_skip_btn'),
-            onPressed: onSkip,
-            style: TextButton.styleFrom(
-              foregroundColor: DamchinColors.lavenderMuted,
-              minimumSize: const Size(0, 34),
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-            ),
-            child: Text(
-              skipLabel,
-              style: context.textTheme.labelMedium?.copyWith(
-                color: DamchinColors.lavenderMuted,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
+            label: skipLabel,
+            isCompact: isCompact,
+            onTap: onSkip,
           ),
         ],
       ),
@@ -375,7 +390,9 @@ class _TourSlidePage extends StatelessWidget {
   Widget build(BuildContext context) {
     final tokens = context.damchinTokens;
     const seamHeight = 26.0;
-    final illustrationHeight = (stageHeight - seamHeight).clamp(108.0, 200.0);
+    final maxStage = math.max(58.0, stageHeight - seamHeight);
+    final double illustrationHeight =
+        maxStage.clamp(math.min(58.0, maxStage), 200.0).toDouble();
 
     return Column(
       children: [

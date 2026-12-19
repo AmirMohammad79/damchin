@@ -98,6 +98,15 @@ void main() {
       expect(find.byType(AppPermissionsDialog), findsNothing);
       expect(find.byType(DamchinAppTourDialog), findsOneWidget);
 
+      // Verify Skip button sits cleanly at top-left corner of the tour container
+      final tourContainerRect =
+          tester.getRect(find.byKey(const ValueKey('tour_dialog_container')));
+      final tourSkipRect =
+          tester.getRect(find.byKey(const ValueKey('tour_skip_btn')));
+      expect(tourSkipRect.left - tourContainerRect.left, lessThanOrEqualTo(24));
+      expect(tourSkipRect.top - tourContainerRect.top, lessThanOrEqualTo(24));
+      expect(tourSkipRect.height, lessThanOrEqualTo(40));
+
       // Slide 1: Home
       expect(find.text('روزت رو با آرامش و تمرکز بچین'), findsOneWidget);
       await tester.tap(find.byKey(const ValueKey('tour_next_btn')));

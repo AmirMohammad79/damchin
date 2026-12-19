@@ -224,7 +224,7 @@ class Damchin3DButton extends StatelessWidget {
     final content = Container(
       constraints: const BoxConstraints(minHeight: 48),
       width: expand ? double.infinity : null,
-      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       decoration: BoxDecoration(
         gradient: DamchinColors.primary3dButtonGradient,
         borderRadius: BorderRadius.circular(DamchinRadius.full),
@@ -244,15 +244,17 @@ class Damchin3DButton extends StatelessWidget {
         mainAxisSize: expand ? MainAxisSize.max : MainAxisSize.min,
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          if (icon != null) ...[icon!, const SizedBox(width: 8)],
+          if (icon != null) ...[icon!, const SizedBox(width: 7)],
           Flexible(
-            child: Text(
-              label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: context.textTheme.labelLarge?.copyWith(
-                color: DamchinColors.pureWhite,
-                fontWeight: FontWeight.w700,
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                label,
+                maxLines: 1,
+                style: context.textTheme.labelLarge?.copyWith(
+                  color: DamchinColors.pureWhite,
+                  fontWeight: FontWeight.w700,
+                ),
               ),
             ),
           ),
@@ -313,5 +315,75 @@ class DamchinCircleIconButton extends StatelessWidget {
 
     if (tooltip == null) return button;
     return Tooltip(message: tooltip!, child: button);
+  }
+}
+
+/// Sleek, responsive capsule action button for Skip/Dismiss in midnight or light headers.
+class DamchinSkipPill extends StatelessWidget {
+  final String label;
+  final VoidCallback? onTap;
+  final bool onDarkSurface;
+  final bool isCompact;
+
+  const DamchinSkipPill({
+    super.key,
+    required this.label,
+    required this.onTap,
+    this.onDarkSurface = true,
+    this.isCompact = false,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = context.damchinTokens;
+    final fgColor = onDarkSurface
+        ? DamchinColors.pureWhite.withValues(alpha: 0.88)
+        : tokens.lightZoneTextSecondary;
+    final bgColor = onDarkSurface
+        ? DamchinColors.pureWhite.withValues(alpha: 0.08)
+        : tokens.recessedLightBg;
+    final borderColor = onDarkSurface
+        ? DamchinColors.pureWhite.withValues(alpha: 0.18)
+        : tokens.neoCardBorder;
+
+    return Semantics(
+      button: true,
+      label: label,
+      child: DamchinTapScale(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 4),
+          child: Container(
+            constraints: BoxConstraints(
+              maxWidth: isCompact ? 76 : 96,
+              minHeight: isCompact ? 24 : 26,
+            ),
+            padding: EdgeInsets.symmetric(
+              horizontal: isCompact ? 9 : 11,
+              vertical: isCompact ? 3.5 : 4.5,
+            ),
+            decoration: BoxDecoration(
+              color: bgColor,
+              borderRadius: BorderRadius.circular(DamchinRadius.full),
+              border: Border.all(color: borderColor, width: 0.9),
+            ),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                label,
+                maxLines: 1,
+                textAlign: TextAlign.center,
+                style: context.textTheme.labelSmall?.copyWith(
+                  color: fgColor,
+                  fontWeight: FontWeight.w600,
+                  fontSize: isCompact ? 10.5 : 11.5,
+                  height: 1.15,
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
   }
 }
