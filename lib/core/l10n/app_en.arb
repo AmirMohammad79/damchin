@@ -273,5 +273,21 @@
   "focusPdfSavedSuccess": "Focus analytics PDF report saved successfully",
   "focusFreeSessionTitle": "Pomodoro Focus Sprint",
   "statsCompletedOfTotal": "{done} of {total} tasks",
-  "statsRatioShort": "{done} of {total}"
+  "statsRatioShort": "{done} of {total}",
+  "alarmOffLabel": "Off",
+  "alarmTurnOffTooltip": "Turn off reminder",
+  "durationTitle": "Planned Duration",
+  "durationLabel": "Duration: {duration}",
+  "hoursUnit": "Hours",
+  "minutesUnit": "Minutes",
+  "presetCustom": "Custom",
+  "focusCustomTitle": "Customize Focus Timer",
+  "focusWorkDurationLabel": "Focus Duration (Hours & Minutes)",
+  "focusBreakDurationLabel": "Break Duration (Minutes)",
+  "focusUnlinkTask": "Detach task from timer",
+  "applyLabel": "Apply",
+  "focusModePomodoro": "Pomodoro Technique",
+  "focusModeCustom": "Custom Timer",
+  "focusBreakOffLabel": "No break",
+  "focusEditCustomButton": "Set Hours & Min"
 }

@@ -502,5 +502,28 @@
         "type": "String"
       }
     }
-  }
+  },
+  "alarmOffLabel": "خاموش",
+  "alarmTurnOffTooltip": "خاموش کردن یادآور",
+  "durationTitle": "مدت زمان در نظر گرفته‌شده",
+  "durationLabel": "مدت: {duration}",
+  "@durationLabel": {
+    "placeholders": {
+      "duration": {
+        "type": "String"
+      }
+    }
+  },
+  "hoursUnit": "ساعت",
+  "minutesUnit": "دقیقه",
+  "presetCustom": "سفارشی",
+  "focusCustomTitle": "شخصی‌سازی زمان تمرکز",
+  "focusWorkDurationLabel": "مدت تمرکز (ساعت و دقیقه)",
+  "focusBreakDurationLabel": "مدت استراحت (دقیقه)",
+  "focusUnlinkTask": "جدا کردن کار از تایمر",
+  "applyLabel": "تأیید",
+  "focusModePomodoro": "تکنیک پومودورو",
+  "focusModeCustom": "تایمر شخصی",
+  "focusBreakOffLabel": "بدون استراحت",
+  "focusEditCustomButton": "تنظیم ساعت و دقیقه"
 }

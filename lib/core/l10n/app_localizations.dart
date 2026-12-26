@@ -1639,6 +1639,102 @@ abstract class AppLocalizations {
   /// In fa, this message translates to:
   /// **'{done} از {total}'**
   String statsRatioShort(String done, String total);
+
+  /// No description provided for @alarmOffLabel.
+  ///
+  /// In fa, this message translates to:
+  /// **'خاموش'**
+  String get alarmOffLabel;
+
+  /// No description provided for @alarmTurnOffTooltip.
+  ///
+  /// In fa, this message translates to:
+  /// **'خاموش کردن یادآور'**
+  String get alarmTurnOffTooltip;
+
+  /// No description provided for @durationTitle.
+  ///
+  /// In fa, this message translates to:
+  /// **'مدت زمان در نظر گرفته‌شده'**
+  String get durationTitle;
+
+  /// No description provided for @durationLabel.
+  ///
+  /// In fa, this message translates to:
+  /// **'مدت: {duration}'**
+  String durationLabel(String duration);
+
+  /// No description provided for @hoursUnit.
+  ///
+  /// In fa, this message translates to:
+  /// **'ساعت'**
+  String get hoursUnit;
+
+  /// No description provided for @minutesUnit.
+  ///
+  /// In fa, this message translates to:
+  /// **'دقیقه'**
+  String get minutesUnit;
+
+  /// No description provided for @presetCustom.
+  ///
+  /// In fa, this message translates to:
+  /// **'سفارشی'**
+  String get presetCustom;
+
+  /// No description provided for @focusCustomTitle.
+  ///
+  /// In fa, this message translates to:
+  /// **'شخصی‌سازی زمان تمرکز'**
+  String get focusCustomTitle;
+
+  /// No description provided for @focusWorkDurationLabel.
+  ///
+  /// In fa, this message translates to:
+  /// **'مدت تمرکز (ساعت و دقیقه)'**
+  String get focusWorkDurationLabel;
+
+  /// No description provided for @focusBreakDurationLabel.
+  ///
+  /// In fa, this message translates to:
+  /// **'مدت استراحت (دقیقه)'**
+  String get focusBreakDurationLabel;
+
+  /// No description provided for @focusUnlinkTask.
+  ///
+  /// In fa, this message translates to:
+  /// **'جدا کردن کار از تایمر'**
+  String get focusUnlinkTask;
+
+  /// No description provided for @applyLabel.
+  ///
+  /// In fa, this message translates to:
+  /// **'تأیید'**
+  String get applyLabel;
+
+  /// No description provided for @focusModePomodoro.
+  ///
+  /// In fa, this message translates to:
+  /// **'تکنیک پومودورو'**
+  String get focusModePomodoro;
+
+  /// No description provided for @focusModeCustom.
+  ///
+  /// In fa, this message translates to:
+  /// **'تایمر شخصی'**
+  String get focusModeCustom;
+
+  /// No description provided for @focusBreakOffLabel.
+  ///
+  /// In fa, this message translates to:
+  /// **'بدون استراحت'**
+  String get focusBreakOffLabel;
+
+  /// No description provided for @focusEditCustomButton.
+  ///
+  /// In fa, this message translates to:
+  /// **'تنظیم ساعت و دقیقه'**
+  String get focusEditCustomButton;
 }
 
 class _AppLocalizationsDelegate

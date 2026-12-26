@@ -104,8 +104,16 @@ abstract final class DamchinFormatters {
   }
 
   static String formatTimerSeconds(BuildContext context, int totalSeconds) {
-    final m = (totalSeconds ~/ 60).toString().padLeft(2, '0');
-    final s = (totalSeconds % 60).toString().padLeft(2, '0');
+    final safe = totalSeconds < 0 ? 0 : totalSeconds;
+    final hours = safe ~/ 3600;
+    final remMinutes = (safe % 3600) ~/ 60;
+    final s = (safe % 60).toString().padLeft(2, '0');
+    if (hours > 0) {
+      final hh = hours.toString().padLeft(2, '0');
+      final mm = remMinutes.toString().padLeft(2, '0');
+      return formatDigits(context, '$hh:$mm:$s');
+    }
+    final m = (safe ~/ 60).toString().padLeft(2, '0');
     return formatDigits(context, '$m:$s');
   }
 

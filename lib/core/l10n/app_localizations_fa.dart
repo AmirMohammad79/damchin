@@ -869,4 +869,54 @@ class AppLocalizationsFa extends AppLocalizations {
   String statsRatioShort(String done, String total) {
     return '$done از $total';
   }
+
+  @override
+  String get alarmOffLabel => 'خاموش';
+
+  @override
+  String get alarmTurnOffTooltip => 'خاموش کردن یادآور';
+
+  @override
+  String get durationTitle => 'مدت زمان در نظر گرفته‌شده';
+
+  @override
+  String durationLabel(String duration) {
+    return 'مدت: $duration';
+  }
+
+  @override
+  String get hoursUnit => 'ساعت';
+
+  @override
+  String get minutesUnit => 'دقیقه';
+
+  @override
+  String get presetCustom => 'سفارشی';
+
+  @override
+  String get focusCustomTitle => 'شخصی‌سازی زمان تمرکز';
+
+  @override
+  String get focusWorkDurationLabel => 'مدت تمرکز (ساعت و دقیقه)';
+
+  @override
+  String get focusBreakDurationLabel => 'مدت استراحت (دقیقه)';
+
+  @override
+  String get focusUnlinkTask => 'جدا کردن کار از تایمر';
+
+  @override
+  String get applyLabel => 'تأیید';
+
+  @override
+  String get focusModePomodoro => 'تکنیک پومودورو';
+
+  @override
+  String get focusModeCustom => 'تایمر شخصی';
+
+  @override
+  String get focusBreakOffLabel => 'بدون استراحت';
+
+  @override
+  String get focusEditCustomButton => 'تنظیم ساعت و دقیقه';
 }

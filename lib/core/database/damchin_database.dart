@@ -9,7 +9,7 @@ import 'package:path_provider/path_provider.dart';
 part 'damchin_database.g.dart';
 
 enum TaskPriority { low, medium, high, urgent }
-enum FocusPreset { classic25, deep50, freeflow }
+enum FocusPreset { classic25, deep50, freeflow, custom }
 
 class Spaces extends Table {
   TextColumn get id => text()();
@@ -426,6 +426,15 @@ class DamchinDatabase extends _$DamchinDatabase {
       TasksCompanion(
         scheduledDate: Value(DateTime(date.year, date.month, date.day)),
         alarmTime: alarmTime == null ? const Value.absent() : Value(alarmTime),
+      ),
+    );
+  }
+
+  Future<void> clearTaskAlarm(String taskId) async {
+    await (update(tasks)..where((t) => t.id.equals(taskId))).write(
+      const TasksCompanion(
+        alarmTime: Value(null),
+        startMinuteOfDay: Value(null),
       ),
     );
   }

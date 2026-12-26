@@ -869,4 +869,54 @@ class AppLocalizationsEn extends AppLocalizations {
   String statsRatioShort(String done, String total) {
     return '$done of $total';
   }
+
+  @override
+  String get alarmOffLabel => 'Off';
+
+  @override
+  String get alarmTurnOffTooltip => 'Turn off reminder';
+
+  @override
+  String get durationTitle => 'Planned Duration';
+
+  @override
+  String durationLabel(String duration) {
+    return 'Duration: $duration';
+  }
+
+  @override
+  String get hoursUnit => 'Hours';
+
+  @override
+  String get minutesUnit => 'Minutes';
+
+  @override
+  String get presetCustom => 'Custom';
+
+  @override
+  String get focusCustomTitle => 'Customize Focus Timer';
+
+  @override
+  String get focusWorkDurationLabel => 'Focus Duration (Hours & Minutes)';
+
+  @override
+  String get focusBreakDurationLabel => 'Break Duration (Minutes)';
+
+  @override
+  String get focusUnlinkTask => 'Detach task from timer';
+
+  @override
+  String get applyLabel => 'Apply';
+
+  @override
+  String get focusModePomodoro => 'Pomodoro Technique';
+
+  @override
+  String get focusModeCustom => 'Custom Timer';
+
+  @override
+  String get focusBreakOffLabel => 'No break';
+
+  @override
+  String get focusEditCustomButton => 'Set Hours & Min';
 }
