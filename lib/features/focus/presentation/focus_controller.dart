@@ -11,6 +11,8 @@ import '../../../core/settings/app_settings_provider.dart';
 @immutable
 class FocusState {
   final FocusPreset preset;
+  final int customFocusMinutes;
+  final int customBreakMinutes;
   final int totalSeconds;
   final int remainingSeconds;
   final bool isRunning;
@@ -24,6 +26,8 @@ class FocusState {
 
   const FocusState({
     this.preset = FocusPreset.classic25,
+    this.customFocusMinutes = 90,
+    this.customBreakMinutes = 15,
     this.totalSeconds = 25 * 60,
     this.remainingSeconds = 25 * 60,
     this.isRunning = false,
@@ -46,6 +50,8 @@ class FocusState {
 
   FocusState copyWith({
     FocusPreset? preset,
+    int? customFocusMinutes,
+    int? customBreakMinutes,
     int? totalSeconds,
     int? remainingSeconds,
     bool? isRunning,
@@ -60,6 +66,8 @@ class FocusState {
   }) {
     return FocusState(
       preset: preset ?? this.preset,
+      customFocusMinutes: customFocusMinutes ?? this.customFocusMinutes,
+      customBreakMinutes: customBreakMinutes ?? this.customBreakMinutes,
       totalSeconds: totalSeconds ?? this.totalSeconds,
       remainingSeconds: remainingSeconds ?? this.remainingSeconds,
       isRunning: isRunning ?? this.isRunning,
@@ -96,13 +104,37 @@ class FocusController extends Notifier<FocusState> {
         FocusPreset.classic25 => 25 * 60,
         FocusPreset.deep50 => 50 * 60,
         FocusPreset.freeflow => 0,
+        FocusPreset.custom => state.customFocusMinutes * 60,
       };
 
   int _breakDurationFor(FocusPreset preset) => switch (preset) {
         FocusPreset.classic25 => 5 * 60,
         FocusPreset.deep50 => 10 * 60,
         FocusPreset.freeflow => 0,
+        FocusPreset.custom => state.customBreakMinutes * 60,
       };
+
+  void setCustomDurations({
+    required int focusMinutes,
+    required int breakMinutes,
+  }) {
+    final safeFocus = focusMinutes.clamp(1, 12 * 60);
+    final safeBreak = breakMinutes.clamp(0, 60);
+    if (state.hapticEnabled) HapticFeedback.selectionClick();
+    _ticker?.cancel();
+    _ticker = null;
+    state = state.copyWith(
+      preset: FocusPreset.custom,
+      customFocusMinutes: safeFocus,
+      customBreakMinutes: safeBreak,
+      totalSeconds: safeFocus * 60,
+      remainingSeconds: safeFocus * 60,
+      isRunning: false,
+      isBreakPhase: false,
+      currentSession: 1,
+    );
+    unawaited(_syncDeviceEffects());
+  }
 
   void selectPreset(FocusPreset preset) {
     if (state.hapticEnabled) HapticFeedback.selectionClick();
@@ -229,12 +261,25 @@ class FocusController extends Notifier<FocusState> {
 
     if (!state.isBreakPhase) {
       final breakSec = _breakDurationFor(state.preset);
-      state = state.copyWith(
-        isRunning: false,
-        isBreakPhase: true,
-        totalSeconds: breakSec,
-        remainingSeconds: breakSec,
-      );
+      if (breakSec > 0) {
+        state = state.copyWith(
+          isRunning: false,
+          isBreakPhase: true,
+          totalSeconds: breakSec,
+          remainingSeconds: breakSec,
+        );
+      } else {
+        final nextSession =
+            state.currentSession >= state.totalSessions ? 1 : state.currentSession + 1;
+        final focusSec = _focusDurationFor(state.preset);
+        state = state.copyWith(
+          isRunning: false,
+          isBreakPhase: false,
+          currentSession: nextSession,
+          totalSeconds: focusSec,
+          remainingSeconds: focusSec,
+        );
+      }
     } else {
       final nextSession =
           state.currentSession >= state.totalSessions ? 1 : state.currentSession + 1;

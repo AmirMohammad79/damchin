@@ -9,6 +9,7 @@ import '../../../core/theme/damchin_theme.dart';
 import '../../../core/theme/damchin_tokens.dart';
 import '../../../core/widgets/damchin_controls.dart';
 import '../../../core/widgets/damchin_dual_tone_scaffold.dart';
+import '../../../core/widgets/damchin_duration_picker_dialog.dart';
 import '../../../core/widgets/damchin_surfaces.dart';
 import 'focus_controller.dart';
 
@@ -128,6 +129,35 @@ class FocusScreen extends ConsumerWidget {
                   style: context.textTheme.titleLarge?.copyWith(color: tokens.lightZoneTextPrimary),
                 ),
                 const SizedBox(height: 12),
+                if (currentTaskId != null) ...[
+                  NeoCard(
+                    key: const ValueKey('focus_unlink_task_btn'),
+                    onTap: () {
+                      ref.read(focusControllerProvider.notifier).setLinkedTask(null);
+                      Navigator.of(ctx).pop();
+                    },
+                    child: Row(
+                      children: [
+                        const Icon(
+                          Icons.link_off_rounded,
+                          size: 19,
+                          color: DamchinColors.urgentCoral,
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Text(
+                            l10n.focusUnlinkTask,
+                            style: context.textTheme.titleSmall?.copyWith(
+                              color: DamchinColors.urgentCoral,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                ],
                 if (tasks.isEmpty)
                   Padding(
                     padding: const EdgeInsets.symmetric(vertical: 20),
@@ -182,6 +212,12 @@ class FocusScreen extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final tokens = context.damchinTokens;
     final preset = ref.watch(focusControllerProvider.select((s) => s.preset));
+    final customFocusMinutes = ref.watch(
+      focusControllerProvider.select((s) => s.customFocusMinutes),
+    );
+    final customBreakMinutes = ref.watch(
+      focusControllerProvider.select((s) => s.customBreakMinutes),
+    );
     final isRunning = ref.watch(focusControllerProvider.select((s) => s.isRunning));
     final rainSoundEnabled = ref.watch(focusControllerProvider.select((s) => s.rainSoundEnabled));
     final hapticEnabled = ref.watch(focusControllerProvider.select((s) => s.hapticEnabled));
@@ -256,36 +292,67 @@ class FocusScreen extends ConsumerWidget {
               ),
             ],
           ),
-          const SizedBox(height: DamchinSpacing.gutterMd),
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            physics: const BouncingScrollPhysics(),
-            child: Row(
+          const SizedBox(height: 8),
+          _FocusModeToggle(
+            isCustomMode: preset == FocusPreset.custom,
+            pomodoroLabel: l10n.focusModePomodoro,
+            customLabel: l10n.focusModeCustom,
+            onSelectPomodoro: () {
+              if (preset == FocusPreset.custom) {
+                controller.selectPreset(FocusPreset.classic25);
+              }
+            },
+            onSelectCustom: () {
+              if (preset != FocusPreset.custom) {
+                controller.selectPreset(FocusPreset.custom);
+              }
+            },
+          ),
+          const SizedBox(height: 6),
+          if (preset != FocusPreset.custom)
+            Wrap(
+              spacing: 8,
+              runSpacing: 6,
               children: [
                 _PresetPill(
                   label: l10n.presetClassic,
                   isSelected: preset == FocusPreset.classic25,
                   onTap: () => controller.selectPreset(FocusPreset.classic25),
                 ),
-                const SizedBox(width: 8),
                 _PresetPill(
                   label: l10n.presetDeep,
                   isSelected: preset == FocusPreset.deep50,
                   onTap: () => controller.selectPreset(FocusPreset.deep50),
                 ),
-                const SizedBox(width: 8),
                 _PresetPill(
                   label: l10n.presetFreeflow,
                   isSelected: preset == FocusPreset.freeflow,
                   onTap: () => controller.selectPreset(FocusPreset.freeflow),
                 ),
               ],
+            )
+          else
+            _CustomFocusSummaryBar(
+              focusMinutes: customFocusMinutes,
+              breakMinutes: customBreakMinutes,
+              onCustomize: () async {
+                final picked = await showDamchinFocusCustomDialog(
+                  context,
+                  initialFocusMinutes: customFocusMinutes,
+                  initialBreakMinutes: customBreakMinutes,
+                );
+                if (picked != null) {
+                  controller.setCustomDurations(
+                    focusMinutes: picked.focusMinutes,
+                    breakMinutes: picked.breakMinutes,
+                  );
+                }
+              },
             ),
-          ),
-          const SizedBox(height: DamchinSpacing.gutterLg),
+          const SizedBox(height: 10),
           NeoCard(
             borderRadius: DamchinRadius.xl,
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
             child: Row(
               children: [
                 Expanded(
@@ -402,9 +469,9 @@ class FocusScreen extends ConsumerWidget {
       bottomZoneChild: Column(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          const SizedBox(height: 8),
+          const SizedBox(height: 4),
           const RepaintBoundary(child: _FocusTimerOrb()),
-          SizedBox(height: MediaQuery.sizeOf(context).height < 700 ? 18 : 28),
+          SizedBox(height: MediaQuery.sizeOf(context).height < 700 ? 14 : 20),
           Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
@@ -450,7 +517,7 @@ class FocusScreen extends ConsumerWidget {
               ),
             ],
           ),
-          const SizedBox(height: 26),
+          const SizedBox(height: 18),
           const RepaintBoundary(
             child: _FocusHistorySection(),
           ),
@@ -473,9 +540,253 @@ class FocusScreen extends ConsumerWidget {
       parts.add(l10n.alarmPrefix(DamchinFormatters.formatTime(context, item.task.alarmTime!)));
     }
     if (parts.isEmpty) {
-      parts.add(l10n.durationPrefix(DamchinFormatters.formatDigits(context, item.task.durationMinutes)));
+      parts.add(
+        l10n.durationLabel(
+          DamchinFormatters.formatDurationReadable(
+            context,
+            item.task.durationMinutes,
+          ),
+        ),
+      );
     }
     return parts.join(' • ');
+  }
+}
+
+class _FocusModeToggle extends StatelessWidget {
+  final bool isCustomMode;
+  final String pomodoroLabel;
+  final String customLabel;
+  final VoidCallback onSelectPomodoro;
+  final VoidCallback onSelectCustom;
+
+  const _FocusModeToggle({
+    required this.isCustomMode,
+    required this.pomodoroLabel,
+    required this.customLabel,
+    required this.onSelectPomodoro,
+    required this.onSelectCustom,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = context.damchinTokens;
+
+    Widget buildTab({
+      required Key key,
+      required String label,
+      required IconData icon,
+      required bool selected,
+      required VoidCallback onTap,
+    }) {
+      return Expanded(
+        child: GestureDetector(
+          key: key,
+          behavior: HitTestBehavior.opaque,
+          onTap: onTap,
+          child: AnimatedContainer(
+            duration: DamchinMotion.tabSwitch,
+            height: 36,
+            padding: const EdgeInsets.symmetric(horizontal: 8),
+            decoration: BoxDecoration(
+              color: selected ? tokens.neoCardBg : Colors.transparent,
+              borderRadius: BorderRadius.circular(DamchinRadius.full),
+              boxShadow: selected
+                  ? [
+                      BoxShadow(
+                        color: tokens.neoCardShadow,
+                        blurRadius: 8,
+                        offset: const Offset(0, 2),
+                      ),
+                    ]
+                  : null,
+            ),
+            alignment: Alignment.center,
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    icon,
+                    size: 15,
+                    color: selected
+                        ? context.colorScheme.primary
+                        : tokens.lightZoneTextSecondary,
+                  ),
+                  const SizedBox(width: 6),
+                  Text(
+                    label,
+                    maxLines: 1,
+                    style: context.textTheme.labelMedium?.copyWith(
+                      color: selected
+                          ? tokens.lightZoneTextPrimary
+                          : tokens.lightZoneTextSecondary,
+                      fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    return RecessedContainer(
+      isDarkSurface: false,
+      padding: const EdgeInsets.all(4),
+      child: Row(
+        children: [
+          buildTab(
+            key: const ValueKey('focus_mode_pomodoro'),
+            label: pomodoroLabel,
+            icon: Icons.timer_rounded,
+            selected: !isCustomMode,
+            onTap: onSelectPomodoro,
+          ),
+          buildTab(
+            key: const ValueKey('focus_mode_custom'),
+            label: customLabel,
+            icon: Icons.tune_rounded,
+            selected: isCustomMode,
+            onTap: onSelectCustom,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _CustomFocusSummaryBar extends StatelessWidget {
+  final int focusMinutes;
+  final int breakMinutes;
+  final VoidCallback onCustomize;
+
+  const _CustomFocusSummaryBar({
+    required this.focusMinutes,
+    required this.breakMinutes,
+    required this.onCustomize,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final tokens = context.damchinTokens;
+    final focusText =
+        DamchinFormatters.formatDurationReadable(context, focusMinutes);
+    final breakText = breakMinutes == 0
+        ? l10n.focusBreakOffLabel
+        : DamchinFormatters.formatDurationReadable(context, breakMinutes);
+
+    final editPill = DamchinTapScale(
+      onTap: onCustomize,
+      child: Container(
+        key: const ValueKey('preset_custom_pill'),
+        constraints: const BoxConstraints(minHeight: 38),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+        decoration: BoxDecoration(
+          color: context.colorScheme.primary,
+          borderRadius: BorderRadius.circular(DamchinRadius.full),
+        ),
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(
+                Icons.edit_rounded,
+                size: 14,
+                color: DamchinColors.pureWhite,
+              ),
+              const SizedBox(width: 5),
+              Text(
+                l10n.focusEditCustomButton,
+                maxLines: 1,
+                style: context.textTheme.labelSmall?.copyWith(
+                  color: DamchinColors.pureWhite,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+
+    final infoContent = Row(
+      children: [
+        Container(
+          width: 32,
+          height: 32,
+          decoration: BoxDecoration(
+            color: DamchinColors.routineAmber.withValues(alpha: 0.14),
+            borderRadius: BorderRadius.circular(DamchinRadius.md),
+          ),
+          child: const Icon(
+            Icons.tune_rounded,
+            size: 17,
+            color: DamchinColors.routineAmber,
+          ),
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                '${l10n.focusModeCustom}: $focusText',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: context.textTheme.labelLarge?.copyWith(
+                  color: tokens.lightZoneTextPrimary,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              Text(
+                '${l10n.focusBreakDurationLabel}: $breakText',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: context.textTheme.labelSmall?.copyWith(
+                  color: tokens.lightZoneTextSecondary,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+
+    return NeoCard(
+      borderRadius: DamchinRadius.xl,
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final stackVertically = constraints.maxWidth < 305;
+          if (stackVertically) {
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                infoContent,
+                const SizedBox(height: 8),
+                Align(
+                  alignment: AlignmentDirectional.centerEnd,
+                  child: editPill,
+                ),
+              ],
+            );
+          }
+          return Row(
+            children: [
+              Expanded(child: infoContent),
+              const SizedBox(width: 10),
+              editPill,
+            ],
+          );
+        },
+      ),
+    );
   }
 }
 
@@ -484,7 +795,11 @@ class _PresetPill extends StatelessWidget {
   final bool isSelected;
   final VoidCallback onTap;
 
-  const _PresetPill({required this.label, required this.isSelected, required this.onTap});
+  const _PresetPill({
+    required this.label,
+    required this.isSelected,
+    required this.onTap,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -1027,12 +1342,14 @@ class _FocusHistorySectionState extends ConsumerState<_FocusHistorySection> {
         FocusPreset.classic25 => l10n.presetClassic,
         FocusPreset.deep50 => l10n.presetDeep,
         FocusPreset.freeflow => l10n.presetFreeflow,
+        FocusPreset.custom => l10n.focusModeCustom,
       };
 
   Color _presetColor(FocusPreset preset) => switch (preset) {
         FocusPreset.classic25 => DamchinColors.violetBloom,
         FocusPreset.deep50 => DamchinColors.doneEmerald,
         FocusPreset.freeflow => DamchinColors.cyanTint,
+        FocusPreset.custom => DamchinColors.routineAmber,
       };
 
   String _dayShortLetter(DateTime date, bool isFa) {
@@ -1111,55 +1428,58 @@ class _FocusHistorySectionState extends ConsumerState<_FocusHistorySection> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Wrap(
-            spacing: 8,
-            runSpacing: 6,
-            alignment: WrapAlignment.spaceBetween,
-            crossAxisAlignment: WrapCrossAlignment.center,
+          Row(
             children: [
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Container(
-                    width: 30,
-                    height: 30,
-                    decoration: BoxDecoration(
-                      color: DamchinColors.violetMid.withValues(alpha: 0.24),
-                      borderRadius: BorderRadius.circular(DamchinRadius.md),
-                      border: Border.all(
-                        color: DamchinColors.violetBloom.withValues(alpha: 0.45),
-                      ),
-                    ),
-                    child: const Icon(
-                      Icons.history_rounded,
-                      size: 16,
-                      color: DamchinColors.violetBloom,
-                    ),
+              Container(
+                width: 30,
+                height: 30,
+                decoration: BoxDecoration(
+                  color: DamchinColors.violetMid.withValues(alpha: 0.24),
+                  borderRadius: BorderRadius.circular(DamchinRadius.md),
+                  border: Border.all(
+                    color: DamchinColors.violetBloom.withValues(alpha: 0.45),
                   ),
-                  const SizedBox(width: 8),
-                  Flexible(
+                ),
+                child: const Icon(
+                  Icons.history_rounded,
+                  size: 16,
+                  color: DamchinColors.violetBloom,
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  l10n.focusHistoryTitle,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: context.textTheme.titleMedium?.copyWith(
+                    color: DamchinColors.pureWhite,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Flexible(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 4,
+                    ),
+                    decoration: BoxDecoration(
+                      color: DamchinColors.midnightDeep.withValues(alpha: 0.72),
+                      borderRadius: BorderRadius.circular(DamchinRadius.full),
+                      border: Border.all(color: DamchinColors.darkOutlineVariant),
+                    ),
                     child: Text(
-                      l10n.focusHistoryTitle,
-                      style: context.textTheme.titleMedium?.copyWith(
-                        color: DamchinColors.pureWhite,
+                      '${l10n.focusHistorySessionsCount(DamchinFormatters.formatDigits(context, filteredSessions.length))} • $durationText',
+                      maxLines: 1,
+                      style: context.textTheme.labelSmall?.copyWith(
+                        color: DamchinColors.violetBloom,
                         fontWeight: FontWeight.w700,
                       ),
                     ),
-                  ),
-                ],
-              ),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                decoration: BoxDecoration(
-                  color: DamchinColors.midnightDeep.withValues(alpha: 0.72),
-                  borderRadius: BorderRadius.circular(DamchinRadius.full),
-                  border: Border.all(color: DamchinColors.darkOutlineVariant),
-                ),
-                child: Text(
-                  '${l10n.focusHistorySessionsCount(DamchinFormatters.formatDigits(context, filteredSessions.length))} • $durationText',
-                  style: context.textTheme.labelSmall?.copyWith(
-                    color: DamchinColors.violetBloom,
-                    fontWeight: FontWeight.w700,
                   ),
                 ),
               ),

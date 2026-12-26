@@ -1272,6 +1272,7 @@ class HistoryPdfService {
           FocusPreset.classic25 => isFa ? 'پومودورو ۲۵/۵' : 'Classic 25/5',
           FocusPreset.deep50 => isFa ? 'عمیق ۵۰/۱۰' : 'Deep 50/10',
           FocusPreset.freeflow => isFa ? 'جریان آزاد' : 'Freeflow',
+          FocusPreset.custom => isFa ? 'تایمر شخصی‌سازی‌شده' : 'Custom Timer',
         };
 
     final totalMinutes =
@@ -1294,11 +1295,13 @@ class HistoryPdfService {
       FocusPreset.classic25: 0,
       FocusPreset.deep50: 0,
       FocusPreset.freeflow: 0,
+      FocusPreset.custom: 0,
     };
     final presetMinutes = <FocusPreset, int>{
       FocusPreset.classic25: 0,
       FocusPreset.deep50: 0,
       FocusPreset.freeflow: 0,
+      FocusPreset.custom: 0,
     };
     final spaceMinutes = <String, int>{};
     final spaceSessions = <String, int>{};
@@ -1983,6 +1986,22 @@ class HistoryPdfService {
                         isFa: isFa,
                         txt: txt,
                       ),
+                      if ((presetCounts[FocusPreset.custom] ?? 0) > 0) ...[
+                        pw.SizedBox(height: 7),
+                        _buildHorizontalRatioBar(
+                          label: presetLabel(FocusPreset.custom),
+                          countText: isFa
+                              ? '${_fmtNum(presetCounts[FocusPreset.custom] ?? 0, true)} (${_fmtNum(presetMinutes[FocusPreset.custom] ?? 0, true)} د)'
+                              : '${presetCounts[FocusPreset.custom] ?? 0} (${presetMinutes[FocusPreset.custom] ?? 0}m)',
+                          ratio: totalSessions == 0
+                              ? 0.0
+                              : (presetCounts[FocusPreset.custom] ?? 0) /
+                                  totalSessions,
+                          color: _routineAmber,
+                          isFa: isFa,
+                          txt: txt,
+                        ),
+                      ],
                     ],
                   ),
                 ),
@@ -2383,6 +2402,7 @@ class HistoryPdfService {
         FocusPreset.classic25 => _violetMid,
         FocusPreset.deep50 => _doneEmerald,
         FocusPreset.freeflow => _cyanAccent,
+        FocusPreset.custom => _routineAmber,
       };
       final rowBg = i.isEven ? PdfColors.white : _lavenderMist;
 
