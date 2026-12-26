@@ -14,6 +14,7 @@ import '../../../core/theme/damchin_theme.dart';
 import '../../../core/theme/damchin_tokens.dart';
 import '../../../core/widgets/damchin_asset_icon.dart';
 import '../../../core/widgets/damchin_date_picker_dialog.dart';
+import '../../../core/widgets/damchin_duration_picker_dialog.dart';
 import '../../../core/widgets/damchin_surfaces.dart';
 import '../../today/presentation/today_controller.dart';
 
@@ -286,9 +287,21 @@ class _DamchinTaskEditorSheetState extends ConsumerState<DamchinTaskEditorSheet>
     setState(() => _snoozeMinutes = options[(options.indexOf(_snoozeMinutes) + 1) % options.length]);
   }
 
-  void _cycleDuration() {
-    const options = [15, 30, 45, 60, 90];
-    setState(() => _durationMinutes = options[(options.indexOf(_durationMinutes) + 1) % options.length]);
+  void _clearAlarmTime() {
+    HapticFeedback.selectionClick();
+    setState(() => _alarmTime = null);
+  }
+
+  Future<void> _pickCustomDuration() async {
+    final l10n = AppLocalizations.of(context);
+    final picked = await showDamchinDurationPickerDialog(
+      context,
+      initialMinutes: _durationMinutes,
+      title: l10n.durationTitle,
+    );
+    if (picked != null && picked >= 1) {
+      setState(() => _durationMinutes = picked);
+    }
   }
 
   void _cycleRepeat() {
@@ -818,17 +831,25 @@ class _DamchinTaskEditorSheetState extends ConsumerState<DamchinTaskEditorSheet>
                               ),
                               const SizedBox(width: 8),
                               _EditorPillChip(
+                                key: const ValueKey('task_editor_alarm_pill'),
                                 label: _alarmTime == null
-                                    ? l10n.alarmPrefix('--:--')
+                                    ? l10n.alarmPrefix(l10n.alarmOffLabel)
                                     : l10n.alarmPrefix(
                                         DamchinFormatters.formatDigits(
                                           context,
                                           '${_alarmTime!.hour.toString().padLeft(2, '0')}:${_alarmTime!.minute.toString().padLeft(2, '0')}',
                                         ),
                                       ),
-                                icon: Icons.alarm_rounded,
+                                icon: _alarmTime == null
+                                    ? Icons.notifications_off_outlined
+                                    : Icons.alarm_rounded,
                                 isSelected: _alarmTime != null,
                                 onTap: _pickAlarmTime,
+                                clearButtonKey:
+                                    const ValueKey('task_editor_clear_alarm_btn'),
+                                clearTooltip: l10n.alarmTurnOffTooltip,
+                                onClear:
+                                    _alarmTime == null ? null : _clearAlarmTime,
                               ),
                               const SizedBox(width: 8),
                               _EditorPillChip(
@@ -839,10 +860,16 @@ class _DamchinTaskEditorSheetState extends ConsumerState<DamchinTaskEditorSheet>
                               ),
                               const SizedBox(width: 8),
                               _EditorPillChip(
-                                label: l10n.durationPrefix(DamchinFormatters.formatDigits(context, _durationMinutes)),
+                                key: const ValueKey('task_editor_duration_pill'),
+                                label: l10n.durationLabel(
+                                  DamchinFormatters.formatDurationReadable(
+                                    context,
+                                    _durationMinutes,
+                                  ),
+                                ),
                                 icon: Icons.schedule_rounded,
-                                isSelected: false,
-                                onTap: _cycleDuration,
+                                isSelected: true,
+                                onTap: _pickCustomDuration,
                               ),
                             ],
                           ),
@@ -1080,13 +1107,20 @@ class _EditorPillChip extends StatelessWidget {
   final Color? iconColor;
   final bool isSelected;
   final VoidCallback onTap;
+  final VoidCallback? onClear;
+  final Key? clearButtonKey;
+  final String? clearTooltip;
 
   const _EditorPillChip({
+    super.key,
     required this.label,
     this.icon,
     this.iconColor,
     required this.isSelected,
     required this.onTap,
+    this.onClear,
+    this.clearButtonKey,
+    this.clearTooltip,
   });
 
   @override
@@ -1097,8 +1131,13 @@ class _EditorPillChip extends StatelessWidget {
       onTap: onTap,
       child: AnimatedContainer(
         duration: DamchinMotion.tabSwitch,
-        constraints: const BoxConstraints(minHeight: 40, maxWidth: 260),
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+        constraints: const BoxConstraints(minHeight: 40, maxWidth: 290),
+        padding: EdgeInsetsDirectional.fromSTEB(
+          14,
+          8,
+          onClear != null ? 8 : 14,
+          8,
+        ),
         decoration: BoxDecoration(
           color: isSelected ? context.colorScheme.primary : tokens.neoCardBg,
           borderRadius: BorderRadius.circular(DamchinRadius.full),
@@ -1132,6 +1171,35 @@ class _EditorPillChip extends StatelessWidget {
                 ),
               ),
             ),
+            if (onClear != null) ...[
+              const SizedBox(width: 6),
+              Tooltip(
+                message: clearTooltip ?? '',
+                child: GestureDetector(
+                  key: clearButtonKey,
+                  behavior: HitTestBehavior.opaque,
+                  onTap: onClear,
+                  child: Container(
+                    width: 22,
+                    height: 22,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: (isSelected
+                              ? context.colorScheme.onPrimary
+                              : tokens.lightZoneTextSecondary)
+                          .withValues(alpha: 0.22),
+                    ),
+                    child: Icon(
+                      Icons.close_rounded,
+                      size: 14,
+                      color: isSelected
+                          ? context.colorScheme.onPrimary
+                          : tokens.lightZoneTextPrimary,
+                    ),
+                  ),
+                ),
+              ),
+            ],
           ],
         ),
       ),

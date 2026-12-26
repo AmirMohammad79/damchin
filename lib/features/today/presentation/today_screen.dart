@@ -1580,8 +1580,9 @@ class _TodayTaskCard extends StatelessWidget {
                       ] else ...[
                         Text('•', style: TextStyle(color: tokens.lightZoneTextSecondary)),
                         Text(
-                          l10n.durationMinutesShort(
-                            DamchinFormatters.formatDigits(context, task.durationMinutes),
+                          DamchinFormatters.formatDurationReadable(
+                            context,
+                            task.durationMinutes,
                           ),
                           style: context.textTheme.bodySmall?.copyWith(
                             color: tokens.lightZoneTextSecondary,

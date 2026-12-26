@@ -520,14 +520,27 @@ class DamchinTaskDetailDialog extends ConsumerWidget {
                                   context,
                                   task.alarmTime!,
                                 ),
+                                clearKey: !task.isCompleted
+                                    ? const ValueKey('task_detail_clear_alarm_btn')
+                                    : null,
+                                clearTooltip: l10n.alarmTurnOffTooltip,
+                                onClear: !task.isCompleted
+                                    ? () async {
+                                        HapticFeedback.selectionClick();
+                                        await ref
+                                            .read(localAlarmServiceProvider)
+                                            .cancelTaskAlarm(task.id);
+                                        await ref
+                                            .read(damchinDatabaseProvider)
+                                            .clearTaskAlarm(task.id);
+                                      }
+                                    : null,
                               ),
                             _MetaPill(
                               icon: Icons.schedule_rounded,
-                              label: l10n.durationMinutesShort(
-                                DamchinFormatters.formatDigits(
-                                  context,
-                                  task.durationMinutes,
-                                ),
+                              label: DamchinFormatters.formatDurationReadable(
+                                context,
+                                task.durationMinutes,
                               ),
                             ),
                             if (task.repeatRule != 'none')
@@ -722,15 +735,29 @@ class DamchinTaskDetailDialog extends ConsumerWidget {
 class _MetaPill extends StatelessWidget {
   final IconData icon;
   final String label;
+  final VoidCallback? onClear;
+  final Key? clearKey;
+  final String? clearTooltip;
 
-  const _MetaPill({required this.icon, required this.label});
+  const _MetaPill({
+    required this.icon,
+    required this.label,
+    this.onClear,
+    this.clearKey,
+    this.clearTooltip,
+  });
 
   @override
   Widget build(BuildContext context) {
     final tokens = context.damchinTokens;
 
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+      padding: EdgeInsetsDirectional.fromSTEB(
+        10,
+        5,
+        onClear != null ? 6 : 10,
+        5,
+      ),
       decoration: BoxDecoration(
         color: tokens.recessedLightBg,
         borderRadius: BorderRadius.circular(DamchinRadius.full),
@@ -750,6 +777,30 @@ class _MetaPill extends StatelessWidget {
               ),
             ),
           ),
+          if (onClear != null) ...[
+            const SizedBox(width: 6),
+            Tooltip(
+              message: clearTooltip ?? '',
+              child: GestureDetector(
+                key: clearKey,
+                behavior: HitTestBehavior.opaque,
+                onTap: onClear,
+                child: Container(
+                  width: 18,
+                  height: 18,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: DamchinColors.urgentCoral.withValues(alpha: 0.16),
+                  ),
+                  child: const Icon(
+                    Icons.close_rounded,
+                    size: 12,
+                    color: DamchinColors.urgentCoral,
+                  ),
+                ),
+              ),
+            ),
+          ],
         ],
       ),
     );

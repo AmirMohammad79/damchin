@@ -616,7 +616,7 @@ class _HourlyScheduleBlock extends StatelessWidget {
                   crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
                     Text(
-                      '$spaceTitle • ${l10n.durationMinutesShort(DamchinFormatters.formatDigits(context, task.durationMinutes))}',
+                      '$spaceTitle • ${DamchinFormatters.formatDurationReadable(context, task.durationMinutes)}',
                       style: context.textTheme.bodySmall?.copyWith(color: tokens.lightZoneTextSecondary),
                     ),
                     if (task.startMinuteOfDay != null)
